@@ -1,0 +1,134 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.api.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/api/v1;apiv1";
+option java_multiple_files = true;
+option java_outer_classname = "ProjectProto";
+option java_package = "run.holos.api.v1";
+
+// ProjectService reads projects and sets the organization a project belongs
+// to. Projects are made by the platform's project claims, not through this
+// service.
+service ProjectService {
+  // The host is a placeholder. Each platform serves the API at a host of
+  // its own, which clients are configured with.
+  option (google.api.default_host) = "api.example.com";
+
+  // Gets a project.
+  rpc GetProject(GetProjectRequest) returns (Project) {
+    option (google.api.http) = {get: "/v1/{name=projects/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the projects the caller can see.
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse) {
+    option (google.api.http) = {get: "/v1/projects"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Updates a project. Only `parent` can be changed, which moves the project
+  // into an organization, from one organization to another, or out of its
+  // organization when set to the empty string.
+  rpc UpdateProject(UpdateProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      patch: "/v1/{project.name=projects/*}"
+      body: "project"
+    };
+    option (google.api.method_signature) = "project,update_mask";
+  }
+}
+
+// Project is a unit of ownership and access on the platform. Every resource of
+// the Holos API but an organization lives in a project, and access to it is
+// access to the project.
+message Project {
+  option (google.api.resource) = {
+    type: "api.holos.run/Project"
+    pattern: "projects/{project}"
+    singular: "project"
+    plural: "projects"
+  };
+
+  // The resource name of the project, such as `projects/my-project`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // A UUID the server assigns to the project.
+  string uid = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The resource name of the organization the project belongs to, such as
+  // `organizations/my-organization`, or empty when it belongs to none. A
+  // project belongs to at most one organization.
+  string parent = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "api.holos.run/Organization"
+  ];
+
+  // A human-readable name of the project.
+  string display_name = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the project was created.
+  google.protobuf.Timestamp create_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A checksum of the project's current state, which an update can name so
+  // that it fails if the project changed in the meantime.
+  string etag = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ProjectService.GetProject.
+message GetProjectRequest {
+  // The resource name of the project, such as `projects/my-project`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "api.holos.run/Project"
+  ];
+}
+
+// The request of ProjectService.ListProjects.
+message ListProjectsRequest {
+  // The most projects to return in one page. The server may return fewer.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // An AIP-160 filter on the projects, such as
+  // `parent = "organizations/my-organization"`.
+  string filter = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ProjectService.ListProjects.
+message ListProjectsResponse {
+  // The projects of this page.
+  repeated Project projects = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// The request of ProjectService.UpdateProject.
+message UpdateProjectRequest {
+  // The project to update. Its name says which project.
+  Project project = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update. Only `parent` is allowed; any other path is refused
+  // with INVALID_ARGUMENT. Unset means `parent`.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
