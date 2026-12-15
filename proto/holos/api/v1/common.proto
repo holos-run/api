@@ -1,0 +1,95 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.api.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/api/v1;apiv1";
+option java_multiple_files = true;
+option java_outer_classname = "CommonProto";
+option java_package = "run.holos.api.v1";
+
+// Condition is one observation of the state of a resource, in the shape of a
+// Kubernetes status condition. A resource lists its conditions so a client can
+// see why it is in the state it is in.
+message Condition {
+  // Status says whether a condition holds.
+  //
+  // (-- api-linter: core::0216::synonyms=disabled
+  //     aip.dev/not-precedent: This is not a lifecycle state. It is the status
+  //     of a Kubernetes condition, True, False or Unknown, and keeps that
+  //     name so it reads the same as the records it comes from. --)
+  enum Status {
+    // The status is not set.
+    STATUS_UNSPECIFIED = 0;
+    // The condition holds.
+    STATUS_TRUE = 1;
+    // The condition does not hold.
+    STATUS_FALSE = 2;
+    // Whether the condition holds is not known yet.
+    STATUS_UNKNOWN = 3;
+  }
+
+  // The type of the condition, in CamelCase, such as `Ready`.
+  string type = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the condition holds.
+  Status status = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A machine-readable reason for the last change of status, in CamelCase.
+  string reason = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A human-readable message that says more about the condition.
+  string message = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the condition last changed status.
+  google.protobuf.Timestamp last_transition_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// OperationMetadata is the metadata of every long-running operation of the
+// Holos API. An operation is derived from the status of the resource it
+// changes: it names the resource and the generation of it that the change
+// made, and it is done once the resource reports that it is ready at that
+// generation, or that it failed.
+message OperationMetadata {
+  // When the operation was started.
+  google.protobuf.Timestamp create_time = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the operation finished. Unset while it runs.
+  google.protobuf.Timestamp end_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The resource name of the resource the operation changes, such as
+  // `projects/my-project/stacks/my-stack`.
+  string target = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The verb of the method that started the operation: `create`, `update` or
+  // `delete`.
+  string verb = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The generation of the target that the operation waits for.
+  int64 generation = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A human-readable status of the operation, such as the reason of the
+  // condition that holds it back.
+  string status_message = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The version of the API that started the operation, such as `v1`.
+  string api_version = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// LogEntry is one line that a container wrote to its standard output or its
+// standard error.
+message LogEntry {
+  // The name of the container that wrote the line, as its kind names it.
+  string container = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the container wrote the line.
+  google.protobuf.Timestamp write_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The text of the line, without its line ending.
+  string text = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
