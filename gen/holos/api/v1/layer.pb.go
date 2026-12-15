@@ -111,9 +111,9 @@ type Layer struct {
 	// below it in every stack that lists it.
 	//
 	// (-- api-linter: core::0121::no-mutable-cycles=disabled
-	//     aip.dev/not-precedent: A layer depends on layers below it, which is a
-	//     reference from Layer to Layer. The field is immutable and may name
-	//     only layers that exist, so a cycle cannot form. --)
+	// aip.dev/not-precedent: A layer depends on layers below it, which is a
+	// reference from Layer to Layer. The field is immutable and may name
+	// only layers that exist, so a cycle cannot form. --)
 	DependsOn []string `protobuf:"bytes,6,rep,name=depends_on,json=dependsOn,proto3" json:"depends_on,omitempty"`
 	// The schema revision the layer's data is at, such as a git commit of the
 	// migrations. List filters on it to find the layers of a branch.

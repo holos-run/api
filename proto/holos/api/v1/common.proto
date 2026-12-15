@@ -20,9 +20,9 @@ message Condition {
   // Status says whether a condition holds.
   //
   // (-- api-linter: core::0216::synonyms=disabled
-  //     aip.dev/not-precedent: This is not a lifecycle state. It is the status
-  //     of a Kubernetes condition, True, False or Unknown, and keeps that
-  //     name so it reads the same as the records it comes from. --)
+  // aip.dev/not-precedent: This is not a lifecycle state. It is the status
+  // of a Kubernetes condition, True, False or Unknown, and keeps that
+  // name so it reads the same as the records it comes from. --)
   enum Status {
     // The status is not set.
     STATUS_UNSPECIFIED = 0;

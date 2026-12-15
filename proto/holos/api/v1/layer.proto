@@ -131,9 +131,9 @@ message Layer {
   // below it in every stack that lists it.
   //
   // (-- api-linter: core::0121::no-mutable-cycles=disabled
-  //     aip.dev/not-precedent: A layer depends on layers below it, which is a
-  //     reference from Layer to Layer. The field is immutable and may name
-  //     only layers that exist, so a cycle cannot form. --)
+  // aip.dev/not-precedent: A layer depends on layers below it, which is a
+  // reference from Layer to Layer. The field is immutable and may name
+  // only layers that exist, so a cycle cannot form. --)
   repeated string depends_on = 6 [
     (google.api.field_behavior) = OPTIONAL,
     (google.api.field_behavior) = IMMUTABLE,

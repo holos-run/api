@@ -127,8 +127,8 @@ message Kind {
 // Container is one container of a kind.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//     aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//     `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 message Container {
   // The name of the container, unique within its kind, such as `api`.
   string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -172,8 +172,8 @@ message Container {
 // Port is a port a container listens on.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//     aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//     `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 message Port {
   // Protocol is the protocol a port serves.
   enum Protocol {
@@ -255,8 +255,8 @@ message DurableDir {
 // resource of its own in the layer's project.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//     aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//     `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 message DataService {
   // Type is the type of a data service.
   enum Type {
@@ -280,8 +280,8 @@ message DataService {
 // Parameter is a parameter that a kind takes.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//     aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//     `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 message Parameter {
   // The name of the parameter, such as `schema`.
   string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -299,8 +299,8 @@ message Parameter {
 // SecretGiven is a secret that a layer gives to the stacks that list it.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//     aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//     `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 message SecretGiven {
   // The name of the secret, unique within its kind, such as `postgres`.
   string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -316,8 +316,8 @@ message SecretGiven {
 // it.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//     aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//     `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 message SecretTaken {
   // The name of the secret, as the giving kind names it.
   string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -348,8 +348,8 @@ message EgressRule {
 // it and never returns it through the API.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//     aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//     `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 message Credential {
   // The name of the credential, such as `model-provider`.
   string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];

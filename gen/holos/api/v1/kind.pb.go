@@ -388,9 +388,8 @@ func (x *Kind) GetUpdateTime() *timestamppb.Timestamp {
 // Container is one container of a kind.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//	`name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 type Container struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the container, unique within its kind, such as `api`.
@@ -528,9 +527,8 @@ func (x *Container) GetDependsOn() []string {
 // Port is a port a container listens on.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//	`name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 type Port struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the port, unique within its container, such as `http`.
@@ -788,9 +786,8 @@ func (x *DurableDir) GetSize() string {
 // resource of its own in the layer's project.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//	`name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 type DataService struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the data service, unique within its kind, such as `db`.
@@ -848,9 +845,8 @@ func (x *DataService) GetType() DataService_Type {
 // Parameter is a parameter that a kind takes.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//	`name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 type Parameter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the parameter, such as `schema`.
@@ -926,9 +922,8 @@ func (x *Parameter) GetDefaultValue() string {
 // SecretGiven is a secret that a layer gives to the stacks that list it.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//	`name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 type SecretGiven struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the secret, unique within its kind, such as `postgres`.
@@ -996,9 +991,8 @@ func (x *SecretGiven) GetKeys() []string {
 // it.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//	`name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 type SecretTaken struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the secret, as the giving kind names it.
@@ -1127,9 +1121,8 @@ func (x *EgressRule) GetPorts() []int32 {
 // it and never returns it through the API.
 //
 // (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
-//	`name` is unique only within the Kind, as in a Kubernetes pod spec. --)
+// aip.dev/not-precedent: This is a part of a Kind, not a resource. Its
+// `name` is unique only within the Kind, as in a Kubernetes pod spec. --)
 type Credential struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the credential, such as `model-provider`.
