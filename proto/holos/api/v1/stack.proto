@@ -54,7 +54,8 @@ service StackService {
     };
   }
 
-  // Updates a stack. The fields `image`, `layers` and `parameters` can be
+  // Updates a stack. The fields `image`, `images`, `labels`, `layers` and
+  // `parameters` can be
   // changed; the same checks as at create apply.
   rpc UpdateStack(UpdateStackRequest) returns (google.longrunning.Operation) {
     option (google.api.http) = {
@@ -148,7 +149,8 @@ message Stack {
   // The image reference that the containers of the kind that take a stack's
   // image run, such as `registry.example.com/app:v1`. It must be on the
   // platform's registry allow list. It is required when the stack's kind has
-  // a container that takes a stack's image, and refused when it has none.
+  // a container that takes a stack's image and `images` does not cover every
+  // such container, and refused when it has none.
   string image = 5 [(google.api.field_behavior) = OPTIONAL];
 
   // The values of the kind's parameters, by parameter name.
@@ -172,6 +174,19 @@ message Stack {
   // A checksum of the stack's current state. An update or a delete can name
   // it so that it fails if the stack changed in the meantime.
   string etag = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // Image references by container name, for the containers of the kind that
+  // take a stack's image, such as `{"web": "registry.example.com/web:v1"}`.
+  // An entry here wins over `image` for its container, so one stack can run
+  // a different image in each such container. Each key must name a
+  // container that takes a stack's image, and each reference must be on the
+  // platform's registry allow list.
+  map<string, string> images = 13 [(google.api.field_behavior) = OPTIONAL];
+
+  // Labels the caller sets to organize stacks, such as `pr: "42"`, in the
+  // style of AIP-148. Keys and values follow Kubernetes label rules.
+  // ListStacks filters on them.
+  map<string, string> labels = 14 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of StackService.GetStack.
@@ -201,8 +216,9 @@ message ListStacksRequest {
   // token.
   string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
 
-  // An AIP-160 filter on the stacks. The fields `kind`, `layers` and `state`
-  // can be filtered on, such as `layers:"projects/my-project/layers/my-layer"`.
+  // An AIP-160 filter on the stacks. The fields `kind`, `layers`, `state`
+  // and `labels` can be filtered on, such as
+  // `layers:"projects/my-project/layers/my-layer"` or `labels.pr = "42"`.
   string filter = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -238,8 +254,9 @@ message UpdateStackRequest {
   // must match the stack's current etag.
   Stack stack = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // The fields to update: any of `image`, `layers` and `parameters`. Any
-  // other path is refused with INVALID_ARGUMENT. Unset means all three.
+  // The fields to update: any of `image`, `images`, `labels`, `layers` and
+  // `parameters`. Any other path is refused with INVALID_ARGUMENT. Unset
+  // means all five.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 

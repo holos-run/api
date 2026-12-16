@@ -419,7 +419,14 @@ type Container struct {
 	// has each role, below the layer that runs the container; the server
 	// resolves each role to that layer. A dependency on the container's own
 	// layer or a layer above is refused.
-	DependsOn     []string `protobuf:"bytes,10,rep,name=depends_on,json=dependsOn,proto3" json:"depends_on,omitempty"`
+	DependsOn []string `protobuf:"bytes,10,rep,name=depends_on,json=dependsOn,proto3" json:"depends_on,omitempty"`
+	// The entrypoint the container runs in place of the image's, as in a
+	// Kubernetes container. Empty keeps the image's entrypoint. Two containers
+	// that run one image, such as an API and an MCP server, differ by it.
+	Command []string `protobuf:"bytes,11,rep,name=command,proto3" json:"command,omitempty"`
+	// The arguments to the entrypoint, as in a Kubernetes container. Empty
+	// keeps the image's arguments.
+	Args          []string `protobuf:"bytes,12,rep,name=args,proto3" json:"args,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -520,6 +527,20 @@ func (x *Container) GetDurableDirs() []*DurableDir {
 func (x *Container) GetDependsOn() []string {
 	if x != nil {
 		return x.DependsOn
+	}
+	return nil
+}
+
+func (x *Container) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *Container) GetArgs() []string {
+	if x != nil {
+		return x.Args
 	}
 	return nil
 }
@@ -1731,7 +1752,7 @@ const file_holos_api_v1_kind_proto_rawDesc = "" +
 	"TYPE_LAYER\x10\x01\x12\x0e\n" +
 	"\n" +
 	"TYPE_STACK\x10\x02:E\xeaAB\n" +
-	"\x12api.holos.run/Kind\x12\x1fprojects/{project}/kinds/{kind}*\x05kinds2\x04kind\"\xc7\x03\n" +
+	"\x12api.holos.run/Kind\x12\x1fprojects/{project}/kinds/{kind}*\x05kinds2\x04kind\"\x81\x04\n" +
 	"\tContainer\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12\x1a\n" +
 	"\x05image\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x05image\x120\n" +
@@ -1744,7 +1765,9 @@ const file_holos_api_v1_kind_proto_rawDesc = "" +
 	"\fdurable_dirs\x18\t \x03(\v2\x18.holos.api.v1.DurableDirB\x04\xe2A\x01\x03R\vdurableDirs\x12#\n" +
 	"\n" +
 	"depends_on\x18\n" +
-	" \x03(\tB\x04\xe2A\x01\x03R\tdependsOn\"\xf7\x01\n" +
+	" \x03(\tB\x04\xe2A\x01\x03R\tdependsOn\x12\x1e\n" +
+	"\acommand\x18\v \x03(\tB\x04\xe2A\x01\x03R\acommand\x12\x18\n" +
+	"\x04args\x18\f \x03(\tB\x04\xe2A\x01\x03R\x04args\"\xf7\x01\n" +
 	"\x04Port\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12+\n" +
 	"\x0econtainer_port\x18\x02 \x01(\x05B\x04\xe2A\x01\x03R\rcontainerPort\x12=\n" +
