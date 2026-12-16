@@ -25,14 +25,15 @@ option java_package = "run.holos.dashboard.v1";
 service EnrollmentTokenService {
   option (google.api.default_host) = "console.holos.run";
 
-  // Gets an enrollment token. The response never holds the secret.
+  // Gets an enrollment token. The response never holds the secret. A deleted
+  // token is returned too, with delete_time set.
   rpc GetEnrollmentToken(GetEnrollmentTokenRequest) returns (EnrollmentToken) {
     option (google.api.http) = {get: "/v1/{name=projects/*/enrollmentTokens/*}"};
     option (google.api.method_signature) = "name";
   }
 
   // Lists the enrollment tokens of a project. The response never holds a
-  // secret.
+  // secret. It leaves deleted tokens out unless show_deleted is set.
   rpc ListEnrollmentTokens(ListEnrollmentTokensRequest) returns (ListEnrollmentTokensResponse) {
     option (google.api.http) = {get: "/v1/{parent=projects/*}/enrollmentTokens"};
     option (google.api.method_signature) = "parent";
@@ -53,11 +54,22 @@ service EnrollmentTokenService {
   // Deletes an enrollment token, so that it can no longer be exchanged. It
   // does not revoke an agent that the token already enrolled; use
   // AgentService.RevokeAgent for that. The project's owners and the owners
-  // of its organization may call it, and so may Holos staff, so that a leaked secret can be
-  // stopped when no owner can be reached. A token that was used cannot be
-  // deleted, and is refused with FAILED_PRECONDITION, so that its agent can
-  // still retry ExchangeEnrollmentToken and Agent.enrollment_token keeps
-  // naming it.
+  // of its organization may call it, and so may Holos staff, so that a
+  // leaked secret can be stopped when no owner can be reached.
+  //
+  // A token can be deleted whether or not it was used. The deletion is soft:
+  // the token is kept, with delete_time set. GetEnrollmentToken still
+  // returns it; ListEnrollmentTokens leaves it out unless show_deleted is
+  // set. Deleting a deleted token is refused with NOT_FOUND, and there is no
+  // undelete. Its ID is never taken again, so a CreateEnrollmentToken with
+  // the same ID is refused with ALREADY_EXISTS. The agent that a used token
+  // enrolled stays enrolled, its Agent.enrollment_token keeps naming the
+  // token, and it can still be revoked. A deleted token cannot be
+  // exchanged, not even to retry an exchange whose response was lost:
+  // ExchangeEnrollmentToken refuses it with TOKEN_INVALID.
+  //
+  // The response is Empty, not the deleted token as AIP-164 suggests, to
+  // keep the v0 contract stable; GetEnrollmentToken returns the deleted token.
   rpc DeleteEnrollmentToken(DeleteEnrollmentTokenRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/v1/{name=projects/*/enrollmentTokens/*}"};
     option (google.api.method_signature) = "name";
@@ -85,6 +97,9 @@ message EnrollmentToken {
     STATE_USED = 2;
     // The token expired before an agent exchanged it.
     STATE_EXPIRED = 3;
+    // The token was deleted, whether or not it was used. It cannot be used,
+    // and delete_time says when it was deleted.
+    STATE_DELETED = 4;
   }
 
   // The resource name of the enrollment token, such as
@@ -105,12 +120,13 @@ message EnrollmentToken {
   // is empty in every other response.
   string secret = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The state of the token.
+  // The state of the token. A deleted token is STATE_DELETED, whatever it
+  // was before; use_time and agent still say whether it was used.
   State state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The resource name of the agent that the token enrolled, such as
   // `projects/my-project/agents/0f8b...`. Empty until an agent exchanges
-  // the token.
+  // the token. A deleted token keeps naming the agent it enrolled.
   string agent = 6 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "dashboard.holos.run/Agent"
@@ -124,6 +140,10 @@ message EnrollmentToken {
 
   // When an agent exchanged the token. Unset until then.
   google.protobuf.Timestamp use_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token was deleted. Unset unless the token is deleted; a deleted
+  // token's state is STATE_DELETED. A deleted token is never purged.
+  google.protobuf.Timestamp delete_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of EnrollmentTokenService.GetEnrollmentToken.
@@ -153,6 +173,10 @@ message ListEnrollmentTokensRequest {
   // The other fields of the request must match the request that gave the
   // token.
   string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether to list deleted tokens too. Unset lists only the tokens that are
+  // not deleted.
+  bool show_deleted = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The response of EnrollmentTokenService.ListEnrollmentTokens.
