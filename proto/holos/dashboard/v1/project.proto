@@ -1,0 +1,227 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+// Package holos.dashboard.v1 is the contract of the Holos Dashboard, the
+// hosted service where Holos staff set up a customer, where the customer's
+// product owner enrolls an agent and sees usage, and where the agent in the
+// customer's cluster reports usage.
+//
+// Organizations, projects and billing accounts are top-level collections, as
+// in Google Cloud. A project names its parent organization and the billing
+// account it is billed to. Agents and enrollment tokens sit under the project
+// they serve.
+//
+// A project here is a dashboard project, `dashboard.holos.run/Project`. It is
+// not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
+// live in the same repository and both name it `projects/{project}`.
+//
+// ClusterAgentService documents how the agent signs its calls.
+package holos.dashboard.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option java_multiple_files = true;
+option java_outer_classname = "ProjectProto";
+option java_package = "run.holos.dashboard.v1";
+
+// ProjectService manages dashboard projects and reports their usage.
+service ProjectService {
+  option (google.api.default_host) = "console.holos.run";
+
+  // Gets a project.
+  rpc GetProject(GetProjectRequest) returns (Project) {
+    option (google.api.http) = {get: "/v1/{name=projects/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the projects the caller can see: the projects of the organizations
+  // the caller is a member of. Holos staff see every project.
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse) {
+    option (google.api.http) = {get: "/v1/projects"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Creates a project in an organization, billed to a billing account. Only
+  // Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED.
+  rpc CreateProject(CreateProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      post: "/v1/projects"
+      body: "project"
+    };
+    option (google.api.method_signature) = "project,project_id";
+  }
+
+  // Updates a project. Only `display_name` and `billing_account` can be
+  // changed. Only Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED.
+  rpc UpdateProject(UpdateProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      patch: "/v1/{project.name=projects/*}"
+      body: "project"
+    };
+    option (google.api.method_signature) = "project,update_mask";
+  }
+
+  // Gets the usage of a project over a time range: the preview-hours and the
+  // workspace-hours. The server adds them up from the snapshots of every
+  // agent the project has had in the range. Since a project has at most one
+  // active agent at a time, the agents' reports do not overlap.
+  rpc QueryProjectUsage(QueryProjectUsageRequest) returns (QueryProjectUsageResponse) {
+    option (google.api.http) = {get: "/v1/{name=projects/*}:queryUsage"};
+    option (google.api.method_signature) = "name,start_time,end_time";
+  }
+}
+
+// Project is one project that a customer claimed on its platform: one
+// namespace, with at most one active agent at a time. When a new agent
+// enrolls, the old one is revoked. A project belongs to one organization and
+// is billed to one billing account.
+//
+// This is a dashboard project. It is not a `holos.api.v1` project.
+message Project {
+  option (google.api.resource) = {
+    type: "dashboard.holos.run/Project"
+    pattern: "projects/{project}"
+    singular: "project"
+    plural: "projects"
+  };
+
+  // The resource name of the project, such as `projects/my-project`. The ID
+  // is unique across all organizations.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // A UUID the server assigns to the project.
+  string uid = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The resource name of the organization the project belongs to, such as
+  // `organizations/my-organization`.
+  string parent = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "dashboard.holos.run/Organization"
+  ];
+
+  // The resource name of the billing account the project is billed to, such
+  // as `billingAccounts/my-billing-account`.
+  string billing_account = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dashboard.holos.run/BillingAccount"
+  ];
+
+  // A human-readable name of the project, up to 63 characters.
+  string display_name = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The URL of the project's MCP connector, such as
+  // `https://console.holos.run/mcp/organizations/my-organization/projects/my-project`.
+  // A person adds it to Claude as a connector.
+  string mcp_uri = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the project was created.
+  google.protobuf.Timestamp create_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the project was last changed.
+  google.protobuf.Timestamp update_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ProjectService.GetProject.
+message GetProjectRequest {
+  // The resource name of the project, such as `projects/my-project`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+  ];
+}
+
+// The request of ProjectService.ListProjects.
+message ListProjectsRequest {
+  // The most projects to return in one page. The server may return fewer.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+  // negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // An AIP-160 filter on the projects. The fields `parent` and
+  // `billing_account` can be filtered on, such as
+  // `parent = "organizations/my-organization"`.
+  string filter = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ProjectService.ListProjects.
+message ListProjectsResponse {
+  // The projects of this page.
+  repeated Project projects = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// The request of ProjectService.CreateProject.
+message CreateProjectRequest {
+  // The project to create. Its name is ignored; project_id names it. Its
+  // parent and billing_account must name resources that exist.
+  Project project = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the project, which becomes the last part of its resource name.
+  // It must be unique across all organizations, and 1 to 63 lower-case
+  // letters, digits or hyphens, start with a letter and end with a letter or
+  // digit.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of ProjectService.UpdateProject.
+message UpdateProjectRequest {
+  // The project to update. Its name says which project.
+  Project project = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update. Only `display_name` and `billing_account` are
+  // allowed; any other path is refused with INVALID_ARGUMENT. Unset means
+  // the allowed fields that are set in project.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ProjectService.QueryProjectUsage.
+message QueryProjectUsageRequest {
+  // The resource name of the project, such as `projects/my-project`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+  ];
+
+  // The start of the time range, included.
+  google.protobuf.Timestamp start_time = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The end of the time range, not included. It must be after start_time.
+  google.protobuf.Timestamp end_time = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ProjectService.QueryProjectUsage.
+message QueryProjectUsageResponse {
+  // The preview-hours of the time range: for each moment of the range, the
+  // number of active previews, added up over the range, in hours.
+  double preview_hours = 1;
+
+  // The workspace-hours of the time range: for each moment of the range, the
+  // number of running workspaces, added up over the range, in hours.
+  double workspace_hours = 2;
+
+  // When the server last received a usage snapshot from an agent of the
+  // project. Unset when it has received none.
+  google.protobuf.Timestamp last_report_time = 3;
+}

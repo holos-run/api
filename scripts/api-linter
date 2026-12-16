@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs Google's api-linter over the protos of holos.api.v1. buf export
-# writes the module and its dependencies, such as googleapis, into a
-# temporary directory, so api-linter can resolve every import.
+# Runs Google's api-linter over the protos of holos.api.v1 and
+# holos.dashboard.v1. buf export writes the module and its dependencies, such
+# as googleapis, into a temporary directory, so api-linter can resolve every
+# import.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,4 +11,6 @@ trap 'rm -rf "$tmp"' EXIT
 
 buf export "$root" --output "$tmp"
 cd "$tmp"
-api-linter --set-exit-status --output-format=summary holos/api/v1/*.proto
+api-linter --set-exit-status --output-format=summary \
+  holos/api/v1/*.proto \
+  holos/dashboard/v1/*.proto

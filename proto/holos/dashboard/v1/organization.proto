@@ -1,0 +1,122 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.dashboard.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option java_multiple_files = true;
+option java_outer_classname = "OrganizationProto";
+option java_package = "run.holos.dashboard.v1";
+
+// OrganizationService manages the organizations of the Holos Dashboard. An
+// organization is one customer. People sign in to it as an owner or a member.
+service OrganizationService {
+  option (google.api.default_host) = "console.holos.run";
+
+  // Gets an organization.
+  rpc GetOrganization(GetOrganizationRequest) returns (Organization) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the organizations the caller is a member of. Holos staff see every
+  // organization.
+  rpc ListOrganizations(ListOrganizationsRequest) returns (ListOrganizationsResponse) {
+    option (google.api.http) = {get: "/v1/organizations"};
+    option (google.api.method_signature) = "";
+  }
+
+  // Creates an organization with no members. Only Holos staff may call it.
+  // Other callers are refused with PERMISSION_DENIED.
+  rpc CreateOrganization(CreateOrganizationRequest) returns (Organization) {
+    option (google.api.http) = {
+      post: "/v1/organizations"
+      body: "organization"
+    };
+    option (google.api.method_signature) = "organization,organization_id";
+  }
+}
+
+// Organization is one customer of the Holos Dashboard. It is the parent of the
+// customer's projects and billing accounts. Its members sign in through
+// WorkOS.
+message Organization {
+  option (google.api.resource) = {
+    type: "dashboard.holos.run/Organization"
+    pattern: "organizations/{organization}"
+    singular: "organization"
+    plural: "organizations"
+  };
+
+  // The resource name of the organization, such as
+  // `organizations/my-organization`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // A UUID the server assigns to the organization.
+  string uid = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // A human-readable name of the organization, up to 63 characters.
+  string display_name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // When the organization was created.
+  google.protobuf.Timestamp create_time = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the organization was last changed.
+  google.protobuf.Timestamp update_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of OrganizationService.GetOrganization.
+message GetOrganizationRequest {
+  // The resource name of the organization, such as
+  // `organizations/my-organization`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dashboard.holos.run/Organization"
+  ];
+}
+
+// The request of OrganizationService.ListOrganizations.
+message ListOrganizationsRequest {
+  // The most organizations to return in one page. The server may return
+  // fewer. Unset or 0 means a default of 50; values above 1000 are read as
+  // 1000. A negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of OrganizationService.ListOrganizations.
+message ListOrganizationsResponse {
+  // The organizations of this page.
+  repeated Organization organizations = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// The request of OrganizationService.CreateOrganization.
+message CreateOrganizationRequest {
+  // The organization to create. Its name is ignored; organization_id names it.
+  Organization organization = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the organization, which becomes the last part of its resource
+  // name, such as the customer's short name. It must be 1 to 63 lower-case
+  // letters, digits or hyphens, start with a letter and end with a letter or
+  // digit.
+  string organization_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
