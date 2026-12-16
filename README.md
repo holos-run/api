@@ -42,6 +42,7 @@ Create, Update and Delete of layers, stacks and data services return a
 |---|---|---|
 | Organization | `organizations/{organization}` | Get, List, Create (staff) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
+| Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Create (staff), Update (staff), QueryProjectUsage |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
@@ -51,6 +52,12 @@ Create, Update and Delete of layers, stacks and data services return a
 Organizations, projects and billing accounts are top-level, as in Google
 Cloud. A project names its parent organization and the billing account it is
 billed to. Methods marked staff are for Holos staff only.
+
+Staff add a person to an organization as a member, by email and role, with
+no invitation; the person signs in the first time with an email code or a
+password. A member is a WorkOS organization membership, and its ID is that
+membership's id in lower case with a hyphen for the underscore.
+Invitations need a WorkOS plan that sends email.
 
 A project here is a dashboard project, `dashboard.holos.run/Project`. It is
 not a `holos.api.v1` project, `api.holos.run/Project`, though both are named
