@@ -4,9 +4,10 @@ The public contracts of Holos: the protobuf definitions, and the Go and
 Connect code generated from them. The repository holds two packages:
 
 - `holos.api.v1`, the Holos API, which the platform serves.
-- `holos.dashboard.v1`, the Holos Dashboard, the hosted service at
-  `console.holos.run`, and the agent that reports usage to it from a
-  customer's cluster.
+- `holos.console.v1`, the Holos Console, the hosted service at
+  `console.holos.build` and each organization's `<org>.holos.build`, and
+  the agent that reports usage to it from a customer's cluster. It was
+  `holos.dashboard.v1` before v0.7.0.
 
 Both are resource-oriented and follow the Google
 [AIPs](https://google.aip.dev). The servers that implement them are
@@ -36,7 +37,7 @@ depend only on layers below its own.
 Create, Update and Delete of layers, stacks and data services return a
 `google.longrunning.Operation` whose metadata is `OperationMetadata`.
 
-## holos.dashboard.v1 resources
+## holos.console.v1 resources
 
 | Resource | Name | Methods |
 |---|---|---|
@@ -59,7 +60,7 @@ password. A member is a WorkOS organization membership, and its ID is that
 membership's id in lower case with a hyphen for the underscore.
 Invitations need a WorkOS plan that sends email.
 
-A project here is a dashboard project, `dashboard.holos.run/Project`. It is
+A project here is a console project, `console.holos.run/Project`. It is
 not a `holos.api.v1` project, `api.holos.run/Project`, though both are named
 `projects/{project}`.
 
@@ -67,18 +68,18 @@ The agent in a customer's cluster calls `ClusterAgentService`: it exchanges an
 enrollment token for an enrolled agent with `ExchangeEnrollmentToken`, then
 sends counts with `ReportUsageSnapshot`. It signs every call with its Ed25519
 key. The comment on `ClusterAgentService` in
-`proto/holos/dashboard/v1/cluster_agent.proto` says exactly what it signs.
+`proto/holos/console/v1/cluster_agent.proto` says exactly what it signs.
 
 ## Layout
 
-- `proto/holos/api/v1/` and `proto/holos/dashboard/v1/` hold the `.proto`
+- `proto/holos/api/v1/` and `proto/holos/console/v1/` hold the `.proto`
   files.
 - `gen/holos/api/v1/` holds the generated Go messages of `holos.api.v1`,
   package `apiv1`, and `gen/holos/api/v1/apiv1connect/` its Connect clients
   and handlers.
-- `gen/holos/dashboard/v1/` holds the generated Go messages of
-  `holos.dashboard.v1`, package `dashboardv1`, and
-  `gen/holos/dashboard/v1/dashboardv1connect/` its Connect clients and
+- `gen/holos/console/v1/` holds the generated Go messages of
+  `holos.console.v1`, package `consolev1`, and
+  `gen/holos/console/v1/consolev1connect/` its Connect clients and
   handlers.
 
 The generated code is checked in, so a consumer needs only:

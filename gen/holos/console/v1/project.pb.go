@@ -5,9 +5,9 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: holos/dashboard/v1/project.proto
+// source: holos/console/v1/project.proto
 
-// Package holos.dashboard.v1 is the contract of the Holos Dashboard, the
+// Package holos.console.v1 is the contract of the Holos Console, the
 // hosted service where Holos staff set up a customer, where the customer's
 // product owner enrolls an agent and sees usage, and where the agent in the
 // customer's cluster reports usage.
@@ -17,13 +17,13 @@
 // account it is billed to. Agents and enrollment tokens sit under the project
 // they serve.
 //
-// A project here is a dashboard project, `dashboard.holos.run/Project`. It is
+// A project here is a console project, `console.holos.run/Project`. It is
 // not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
 // live in the same repository and both name it `projects/{project}`.
 //
 // ClusterAgentService documents how the agent signs its calls.
 
-package dashboardv1
+package consolev1
 
 import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -49,7 +49,7 @@ const (
 // enrolls, the old one is revoked. A project belongs to one organization and
 // is billed to one billing account.
 //
-// This is a dashboard project. It is not a `holos.api.v1` project.
+// This is a console project. It is not a `holos.api.v1` project.
 //
 // (-- api-linter: core::0164::resource-expire-time-field=disabled
 // aip.dev/not-precedent: A deleted project is kept, not purged, since its
@@ -91,7 +91,7 @@ type Project struct {
 
 func (x *Project) Reset() {
 	*x = Project{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[0]
+	mi := &file_holos_console_v1_project_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -103,7 +103,7 @@ func (x *Project) String() string {
 func (*Project) ProtoMessage() {}
 
 func (x *Project) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[0]
+	mi := &file_holos_console_v1_project_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -116,7 +116,7 @@ func (x *Project) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Project.ProtoReflect.Descriptor instead.
 func (*Project) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{0}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Project) GetName() string {
@@ -205,7 +205,7 @@ type ProjectOwner struct {
 
 func (x *ProjectOwner) Reset() {
 	*x = ProjectOwner{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[1]
+	mi := &file_holos_console_v1_project_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -217,7 +217,7 @@ func (x *ProjectOwner) String() string {
 func (*ProjectOwner) ProtoMessage() {}
 
 func (x *ProjectOwner) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[1]
+	mi := &file_holos_console_v1_project_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -230,7 +230,7 @@ func (x *ProjectOwner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectOwner.ProtoReflect.Descriptor instead.
 func (*ProjectOwner) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{1}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ProjectOwner) GetUserId() string {
@@ -265,7 +265,7 @@ type GetProjectRequest struct {
 
 func (x *GetProjectRequest) Reset() {
 	*x = GetProjectRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[2]
+	mi := &file_holos_console_v1_project_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -277,7 +277,7 @@ func (x *GetProjectRequest) String() string {
 func (*GetProjectRequest) ProtoMessage() {}
 
 func (x *GetProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[2]
+	mi := &file_holos_console_v1_project_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -290,7 +290,7 @@ func (x *GetProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetProjectRequest) GetName() string {
@@ -324,7 +324,7 @@ type ListProjectsRequest struct {
 
 func (x *ListProjectsRequest) Reset() {
 	*x = ListProjectsRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[3]
+	mi := &file_holos_console_v1_project_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -336,7 +336,7 @@ func (x *ListProjectsRequest) String() string {
 func (*ListProjectsRequest) ProtoMessage() {}
 
 func (x *ListProjectsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[3]
+	mi := &file_holos_console_v1_project_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -349,7 +349,7 @@ func (x *ListProjectsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProjectsRequest.ProtoReflect.Descriptor instead.
 func (*ListProjectsRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListProjectsRequest) GetPageSize() int32 {
@@ -393,7 +393,7 @@ type ListProjectsResponse struct {
 
 func (x *ListProjectsResponse) Reset() {
 	*x = ListProjectsResponse{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[4]
+	mi := &file_holos_console_v1_project_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -405,7 +405,7 @@ func (x *ListProjectsResponse) String() string {
 func (*ListProjectsResponse) ProtoMessage() {}
 
 func (x *ListProjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[4]
+	mi := &file_holos_console_v1_project_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -418,7 +418,7 @@ func (x *ListProjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProjectsResponse.ProtoReflect.Descriptor instead.
 func (*ListProjectsResponse) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListProjectsResponse) GetProjects() []*Project {
@@ -453,7 +453,7 @@ type CreateProjectRequest struct {
 
 func (x *CreateProjectRequest) Reset() {
 	*x = CreateProjectRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[5]
+	mi := &file_holos_console_v1_project_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -465,7 +465,7 @@ func (x *CreateProjectRequest) String() string {
 func (*CreateProjectRequest) ProtoMessage() {}
 
 func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[5]
+	mi := &file_holos_console_v1_project_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -478,7 +478,7 @@ func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProjectRequest.ProtoReflect.Descriptor instead.
 func (*CreateProjectRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateProjectRequest) GetProject() *Project {
@@ -510,7 +510,7 @@ type UpdateProjectRequest struct {
 
 func (x *UpdateProjectRequest) Reset() {
 	*x = UpdateProjectRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[6]
+	mi := &file_holos_console_v1_project_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -522,7 +522,7 @@ func (x *UpdateProjectRequest) String() string {
 func (*UpdateProjectRequest) ProtoMessage() {}
 
 func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[6]
+	mi := &file_holos_console_v1_project_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -535,7 +535,7 @@ func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProjectRequest.ProtoReflect.Descriptor instead.
 func (*UpdateProjectRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{6}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateProjectRequest) GetProject() *Project {
@@ -567,7 +567,7 @@ type DeleteProjectRequest struct {
 
 func (x *DeleteProjectRequest) Reset() {
 	*x = DeleteProjectRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[7]
+	mi := &file_holos_console_v1_project_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +579,7 @@ func (x *DeleteProjectRequest) String() string {
 func (*DeleteProjectRequest) ProtoMessage() {}
 
 func (x *DeleteProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[7]
+	mi := &file_holos_console_v1_project_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -592,7 +592,7 @@ func (x *DeleteProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProjectRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProjectRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{7}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DeleteProjectRequest) GetName() string {
@@ -620,7 +620,7 @@ type UndeleteProjectRequest struct {
 
 func (x *UndeleteProjectRequest) Reset() {
 	*x = UndeleteProjectRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[8]
+	mi := &file_holos_console_v1_project_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -632,7 +632,7 @@ func (x *UndeleteProjectRequest) String() string {
 func (*UndeleteProjectRequest) ProtoMessage() {}
 
 func (x *UndeleteProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[8]
+	mi := &file_holos_console_v1_project_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -645,7 +645,7 @@ func (x *UndeleteProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UndeleteProjectRequest.ProtoReflect.Descriptor instead.
 func (*UndeleteProjectRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{8}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *UndeleteProjectRequest) GetName() string {
@@ -670,7 +670,7 @@ type QueryProjectUsageRequest struct {
 
 func (x *QueryProjectUsageRequest) Reset() {
 	*x = QueryProjectUsageRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[9]
+	mi := &file_holos_console_v1_project_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -682,7 +682,7 @@ func (x *QueryProjectUsageRequest) String() string {
 func (*QueryProjectUsageRequest) ProtoMessage() {}
 
 func (x *QueryProjectUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[9]
+	mi := &file_holos_console_v1_project_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -695,7 +695,7 @@ func (x *QueryProjectUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryProjectUsageRequest.ProtoReflect.Descriptor instead.
 func (*QueryProjectUsageRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{9}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *QueryProjectUsageRequest) GetName() string {
@@ -741,7 +741,7 @@ type QueryProjectUsageResponse struct {
 
 func (x *QueryProjectUsageResponse) Reset() {
 	*x = QueryProjectUsageResponse{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[10]
+	mi := &file_holos_console_v1_project_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -753,7 +753,7 @@ func (x *QueryProjectUsageResponse) String() string {
 func (*QueryProjectUsageResponse) ProtoMessage() {}
 
 func (x *QueryProjectUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[10]
+	mi := &file_holos_console_v1_project_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -766,7 +766,7 @@ func (x *QueryProjectUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryProjectUsageResponse.ProtoReflect.Descriptor instead.
 func (*QueryProjectUsageResponse) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{10}
+	return file_holos_console_v1_project_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *QueryProjectUsageResponse) GetPreviewHours() float64 {
@@ -797,18 +797,18 @@ func (x *QueryProjectUsageResponse) GetGapDuration() *durationpb.Duration {
 	return nil
 }
 
-var File_holos_dashboard_v1_project_proto protoreflect.FileDescriptor
+var File_holos_console_v1_project_proto protoreflect.FileDescriptor
 
-const file_holos_dashboard_v1_project_proto_rawDesc = "" +
+const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\n" +
-	" holos/dashboard/v1/project.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf7\x04\n" +
+	"\x1eholos/console/v1/project.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xef\x04\n" +
 	"\aProject\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
-	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12B\n" +
-	"\x06parent\x18\x03 \x01(\tB*\xe2A\x02\x02\x05\xfaA\"\n" +
-	" dashboard.holos.run/OrganizationR\x06parent\x12T\n" +
-	"\x0fbilling_account\x18\x04 \x01(\tB+\xe2A\x01\x02\xfaA$\n" +
-	"\"dashboard.holos.run/BillingAccountR\x0ebillingAccount\x12'\n" +
+	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12@\n" +
+	"\x06parent\x18\x03 \x01(\tB(\xe2A\x02\x02\x05\xfaA \n" +
+	"\x1econsole.holos.run/OrganizationR\x06parent\x12R\n" +
+	"\x0fbilling_account\x18\x04 \x01(\tB)\xe2A\x01\x02\xfaA\"\n" +
+	" console.holos.run/BillingAccountR\x0ebillingAccount\x12'\n" +
 	"\fdisplay_name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12\x1d\n" +
 	"\amcp_uri\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\x06mcpUri\x12A\n" +
 	"\vcreate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -816,45 +816,45 @@ const file_holos_dashboard_v1_project_proto_rawDesc = "" +
 	"\vupdate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12A\n" +
 	"\vdelete_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"deleteTime\x12>\n" +
+	"deleteTime\x12<\n" +
 	"\x06owners\x18\n" +
-	" \x03(\v2 .holos.dashboard.v1.ProjectOwnerB\x04\xe2A\x01\x03R\x06owners:G\xeaAD\n" +
-	"\x1bdashboard.holos.run/Project\x12\x12projects/{project}*\bprojects2\aproject\"\x8c\x01\n" +
+	" \x03(\v2\x1e.holos.console.v1.ProjectOwnerB\x04\xe2A\x01\x03R\x06owners:E\xeaAB\n" +
+	"\x19console.holos.run/Project\x12\x12projects/{project}*\bprojects2\aproject\"\x8c\x01\n" +
 	"\fProjectOwner\x12\x1d\n" +
 	"\auser_id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06userId\x12\x1a\n" +
 	"\x05email\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x05email\x12A\n" +
 	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"createTime\"M\n" +
-	"\x11GetProjectRequest\x128\n" +
-	"\x04name\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
-	"\x1bdashboard.holos.run/ProjectR\x04name\"\xa4\x01\n" +
+	"createTime\"K\n" +
+	"\x11GetProjectRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19console.holos.run/ProjectR\x04name\"\xa4\x01\n" +
 	"\x13ListProjectsRequest\x12!\n" +
 	"\tpage_size\x18\x01 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
 	"page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1c\n" +
 	"\x06filter\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x06filter\x12'\n" +
-	"\fshow_deleted\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\vshowDeleted\"w\n" +
-	"\x14ListProjectsResponse\x127\n" +
-	"\bprojects\x18\x01 \x03(\v2\x1b.holos.dashboard.v1.ProjectR\bprojects\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"x\n" +
-	"\x14CreateProjectRequest\x12;\n" +
-	"\aproject\x18\x01 \x01(\v2\x1b.holos.dashboard.v1.ProjectB\x04\xe2A\x01\x02R\aproject\x12#\n" +
+	"\fshow_deleted\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\vshowDeleted\"u\n" +
+	"\x14ListProjectsResponse\x125\n" +
+	"\bprojects\x18\x01 \x03(\v2\x19.holos.console.v1.ProjectR\bprojects\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"v\n" +
+	"\x14CreateProjectRequest\x129\n" +
+	"\aproject\x18\x01 \x01(\v2\x19.holos.console.v1.ProjectB\x04\xe2A\x01\x02R\aproject\x12#\n" +
 	"\n" +
-	"project_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tprojectId\"\x96\x01\n" +
-	"\x14UpdateProjectRequest\x12;\n" +
-	"\aproject\x18\x01 \x01(\v2\x1b.holos.dashboard.v1.ProjectB\x04\xe2A\x01\x02R\aproject\x12A\n" +
+	"project_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tprojectId\"\x94\x01\n" +
+	"\x14UpdateProjectRequest\x129\n" +
+	"\aproject\x18\x01 \x01(\v2\x19.holos.console.v1.ProjectB\x04\xe2A\x01\x02R\aproject\x12A\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
-	"updateMask\"l\n" +
-	"\x14DeleteProjectRequest\x128\n" +
-	"\x04name\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
-	"\x1bdashboard.holos.run/ProjectR\x04name\x12\x1a\n" +
-	"\x05force\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\x05force\"R\n" +
-	"\x16UndeleteProjectRequest\x128\n" +
-	"\x04name\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
-	"\x1bdashboard.holos.run/ProjectR\x04name\"\xd2\x01\n" +
-	"\x18QueryProjectUsageRequest\x128\n" +
-	"\x04name\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
-	"\x1bdashboard.holos.run/ProjectR\x04name\x12?\n" +
+	"updateMask\"j\n" +
+	"\x14DeleteProjectRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19console.holos.run/ProjectR\x04name\x12\x1a\n" +
+	"\x05force\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\x05force\"P\n" +
+	"\x16UndeleteProjectRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19console.holos.run/ProjectR\x04name\"\xd0\x01\n" +
+	"\x18QueryProjectUsageRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19console.holos.run/ProjectR\x04name\x12?\n" +
 	"\n" +
 	"start_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\tstartTime\x12;\n" +
 	"\bend_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\aendTime\"\xed\x01\n" +
@@ -862,75 +862,75 @@ const file_holos_dashboard_v1_project_proto_rawDesc = "" +
 	"\rpreview_hours\x18\x01 \x01(\x01R\fpreviewHours\x12'\n" +
 	"\x0fworkspace_hours\x18\x02 \x01(\x01R\x0eworkspaceHours\x12D\n" +
 	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime\x12<\n" +
-	"\fgap_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\vgapDuration2\x84\b\n" +
-	"\x0eProjectService\x12v\n" +
+	"\fgap_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\vgapDuration2\xea\a\n" +
+	"\x0eProjectService\x12r\n" +
 	"\n" +
-	"GetProject\x12%.holos.dashboard.v1.GetProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=projects/*}\x12z\n" +
-	"\fListProjects\x12'.holos.dashboard.v1.ListProjectsRequest\x1a(.holos.dashboard.v1.ListProjectsResponse\"\x17\xdaA\x00\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/projects\x12\x8a\x01\n" +
-	"\rCreateProject\x12(.holos.dashboard.v1.CreateProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"2\xdaA\x12project,project_id\x82\xd3\xe4\x93\x02\x17:\aproject\"\f/v1/projects\x12\x9c\x01\n" +
-	"\rUpdateProject\x12(.holos.dashboard.v1.UpdateProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"D\xdaA\x13project,update_mask\x82\xd3\xe4\x93\x02(:\aproject2\x1d/v1/{project.name=projects/*}\x12|\n" +
-	"\rDeleteProject\x12(.holos.dashboard.v1.DeleteProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17*\x15/v1/{name=projects/*}\x12\x85\x01\n" +
-	"\x0fUndeleteProject\x12*.holos.dashboard.v1.UndeleteProjectRequest\x1a\x1b.holos.dashboard.v1.Project\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=projects/*}:undelete\x12\xb5\x01\n" +
-	"\x11QueryProjectUsage\x12,.holos.dashboard.v1.QueryProjectUsageRequest\x1a-.holos.dashboard.v1.QueryProjectUsageResponse\"C\xdaA\x18name,start_time,end_time\x82\xd3\xe4\x93\x02\"\x12 /v1/{name=projects/*}:queryUsage\x1a\x14\xcaA\x11console.holos.runBe\n" +
-	"\x16run.holos.dashboard.v1B\fProjectProtoP\x01Z;github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1b\x06proto3"
+	"GetProject\x12#.holos.console.v1.GetProjectRequest\x1a\x19.holos.console.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=projects/*}\x12v\n" +
+	"\fListProjects\x12%.holos.console.v1.ListProjectsRequest\x1a&.holos.console.v1.ListProjectsResponse\"\x17\xdaA\x00\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/projects\x12\x86\x01\n" +
+	"\rCreateProject\x12&.holos.console.v1.CreateProjectRequest\x1a\x19.holos.console.v1.Project\"2\xdaA\x12project,project_id\x82\xd3\xe4\x93\x02\x17:\aproject\"\f/v1/projects\x12\x98\x01\n" +
+	"\rUpdateProject\x12&.holos.console.v1.UpdateProjectRequest\x1a\x19.holos.console.v1.Project\"D\xdaA\x13project,update_mask\x82\xd3\xe4\x93\x02(:\aproject2\x1d/v1/{project.name=projects/*}\x12x\n" +
+	"\rDeleteProject\x12&.holos.console.v1.DeleteProjectRequest\x1a\x19.holos.console.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17*\x15/v1/{name=projects/*}\x12\x81\x01\n" +
+	"\x0fUndeleteProject\x12(.holos.console.v1.UndeleteProjectRequest\x1a\x19.holos.console.v1.Project\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=projects/*}:undelete\x12\xb1\x01\n" +
+	"\x11QueryProjectUsage\x12*.holos.console.v1.QueryProjectUsageRequest\x1a+.holos.console.v1.QueryProjectUsageResponse\"C\xdaA\x18name,start_time,end_time\x82\xd3\xe4\x93\x02\"\x12 /v1/{name=projects/*}:queryUsage\x1a\x16\xcaA\x13console.holos.buildB_\n" +
+	"\x14run.holos.console.v1B\fProjectProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
-	file_holos_dashboard_v1_project_proto_rawDescOnce sync.Once
-	file_holos_dashboard_v1_project_proto_rawDescData []byte
+	file_holos_console_v1_project_proto_rawDescOnce sync.Once
+	file_holos_console_v1_project_proto_rawDescData []byte
 )
 
-func file_holos_dashboard_v1_project_proto_rawDescGZIP() []byte {
-	file_holos_dashboard_v1_project_proto_rawDescOnce.Do(func() {
-		file_holos_dashboard_v1_project_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_project_proto_rawDesc), len(file_holos_dashboard_v1_project_proto_rawDesc)))
+func file_holos_console_v1_project_proto_rawDescGZIP() []byte {
+	file_holos_console_v1_project_proto_rawDescOnce.Do(func() {
+		file_holos_console_v1_project_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_console_v1_project_proto_rawDesc), len(file_holos_console_v1_project_proto_rawDesc)))
 	})
-	return file_holos_dashboard_v1_project_proto_rawDescData
+	return file_holos_console_v1_project_proto_rawDescData
 }
 
-var file_holos_dashboard_v1_project_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
-var file_holos_dashboard_v1_project_proto_goTypes = []any{
-	(*Project)(nil),                   // 0: holos.dashboard.v1.Project
-	(*ProjectOwner)(nil),              // 1: holos.dashboard.v1.ProjectOwner
-	(*GetProjectRequest)(nil),         // 2: holos.dashboard.v1.GetProjectRequest
-	(*ListProjectsRequest)(nil),       // 3: holos.dashboard.v1.ListProjectsRequest
-	(*ListProjectsResponse)(nil),      // 4: holos.dashboard.v1.ListProjectsResponse
-	(*CreateProjectRequest)(nil),      // 5: holos.dashboard.v1.CreateProjectRequest
-	(*UpdateProjectRequest)(nil),      // 6: holos.dashboard.v1.UpdateProjectRequest
-	(*DeleteProjectRequest)(nil),      // 7: holos.dashboard.v1.DeleteProjectRequest
-	(*UndeleteProjectRequest)(nil),    // 8: holos.dashboard.v1.UndeleteProjectRequest
-	(*QueryProjectUsageRequest)(nil),  // 9: holos.dashboard.v1.QueryProjectUsageRequest
-	(*QueryProjectUsageResponse)(nil), // 10: holos.dashboard.v1.QueryProjectUsageResponse
+var file_holos_console_v1_project_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_holos_console_v1_project_proto_goTypes = []any{
+	(*Project)(nil),                   // 0: holos.console.v1.Project
+	(*ProjectOwner)(nil),              // 1: holos.console.v1.ProjectOwner
+	(*GetProjectRequest)(nil),         // 2: holos.console.v1.GetProjectRequest
+	(*ListProjectsRequest)(nil),       // 3: holos.console.v1.ListProjectsRequest
+	(*ListProjectsResponse)(nil),      // 4: holos.console.v1.ListProjectsResponse
+	(*CreateProjectRequest)(nil),      // 5: holos.console.v1.CreateProjectRequest
+	(*UpdateProjectRequest)(nil),      // 6: holos.console.v1.UpdateProjectRequest
+	(*DeleteProjectRequest)(nil),      // 7: holos.console.v1.DeleteProjectRequest
+	(*UndeleteProjectRequest)(nil),    // 8: holos.console.v1.UndeleteProjectRequest
+	(*QueryProjectUsageRequest)(nil),  // 9: holos.console.v1.QueryProjectUsageRequest
+	(*QueryProjectUsageResponse)(nil), // 10: holos.console.v1.QueryProjectUsageResponse
 	(*timestamppb.Timestamp)(nil),     // 11: google.protobuf.Timestamp
 	(*fieldmaskpb.FieldMask)(nil),     // 12: google.protobuf.FieldMask
 	(*durationpb.Duration)(nil),       // 13: google.protobuf.Duration
 }
-var file_holos_dashboard_v1_project_proto_depIdxs = []int32{
-	11, // 0: holos.dashboard.v1.Project.create_time:type_name -> google.protobuf.Timestamp
-	11, // 1: holos.dashboard.v1.Project.update_time:type_name -> google.protobuf.Timestamp
-	11, // 2: holos.dashboard.v1.Project.delete_time:type_name -> google.protobuf.Timestamp
-	1,  // 3: holos.dashboard.v1.Project.owners:type_name -> holos.dashboard.v1.ProjectOwner
-	11, // 4: holos.dashboard.v1.ProjectOwner.create_time:type_name -> google.protobuf.Timestamp
-	0,  // 5: holos.dashboard.v1.ListProjectsResponse.projects:type_name -> holos.dashboard.v1.Project
-	0,  // 6: holos.dashboard.v1.CreateProjectRequest.project:type_name -> holos.dashboard.v1.Project
-	0,  // 7: holos.dashboard.v1.UpdateProjectRequest.project:type_name -> holos.dashboard.v1.Project
-	12, // 8: holos.dashboard.v1.UpdateProjectRequest.update_mask:type_name -> google.protobuf.FieldMask
-	11, // 9: holos.dashboard.v1.QueryProjectUsageRequest.start_time:type_name -> google.protobuf.Timestamp
-	11, // 10: holos.dashboard.v1.QueryProjectUsageRequest.end_time:type_name -> google.protobuf.Timestamp
-	11, // 11: holos.dashboard.v1.QueryProjectUsageResponse.last_report_time:type_name -> google.protobuf.Timestamp
-	13, // 12: holos.dashboard.v1.QueryProjectUsageResponse.gap_duration:type_name -> google.protobuf.Duration
-	2,  // 13: holos.dashboard.v1.ProjectService.GetProject:input_type -> holos.dashboard.v1.GetProjectRequest
-	3,  // 14: holos.dashboard.v1.ProjectService.ListProjects:input_type -> holos.dashboard.v1.ListProjectsRequest
-	5,  // 15: holos.dashboard.v1.ProjectService.CreateProject:input_type -> holos.dashboard.v1.CreateProjectRequest
-	6,  // 16: holos.dashboard.v1.ProjectService.UpdateProject:input_type -> holos.dashboard.v1.UpdateProjectRequest
-	7,  // 17: holos.dashboard.v1.ProjectService.DeleteProject:input_type -> holos.dashboard.v1.DeleteProjectRequest
-	8,  // 18: holos.dashboard.v1.ProjectService.UndeleteProject:input_type -> holos.dashboard.v1.UndeleteProjectRequest
-	9,  // 19: holos.dashboard.v1.ProjectService.QueryProjectUsage:input_type -> holos.dashboard.v1.QueryProjectUsageRequest
-	0,  // 20: holos.dashboard.v1.ProjectService.GetProject:output_type -> holos.dashboard.v1.Project
-	4,  // 21: holos.dashboard.v1.ProjectService.ListProjects:output_type -> holos.dashboard.v1.ListProjectsResponse
-	0,  // 22: holos.dashboard.v1.ProjectService.CreateProject:output_type -> holos.dashboard.v1.Project
-	0,  // 23: holos.dashboard.v1.ProjectService.UpdateProject:output_type -> holos.dashboard.v1.Project
-	0,  // 24: holos.dashboard.v1.ProjectService.DeleteProject:output_type -> holos.dashboard.v1.Project
-	0,  // 25: holos.dashboard.v1.ProjectService.UndeleteProject:output_type -> holos.dashboard.v1.Project
-	10, // 26: holos.dashboard.v1.ProjectService.QueryProjectUsage:output_type -> holos.dashboard.v1.QueryProjectUsageResponse
+var file_holos_console_v1_project_proto_depIdxs = []int32{
+	11, // 0: holos.console.v1.Project.create_time:type_name -> google.protobuf.Timestamp
+	11, // 1: holos.console.v1.Project.update_time:type_name -> google.protobuf.Timestamp
+	11, // 2: holos.console.v1.Project.delete_time:type_name -> google.protobuf.Timestamp
+	1,  // 3: holos.console.v1.Project.owners:type_name -> holos.console.v1.ProjectOwner
+	11, // 4: holos.console.v1.ProjectOwner.create_time:type_name -> google.protobuf.Timestamp
+	0,  // 5: holos.console.v1.ListProjectsResponse.projects:type_name -> holos.console.v1.Project
+	0,  // 6: holos.console.v1.CreateProjectRequest.project:type_name -> holos.console.v1.Project
+	0,  // 7: holos.console.v1.UpdateProjectRequest.project:type_name -> holos.console.v1.Project
+	12, // 8: holos.console.v1.UpdateProjectRequest.update_mask:type_name -> google.protobuf.FieldMask
+	11, // 9: holos.console.v1.QueryProjectUsageRequest.start_time:type_name -> google.protobuf.Timestamp
+	11, // 10: holos.console.v1.QueryProjectUsageRequest.end_time:type_name -> google.protobuf.Timestamp
+	11, // 11: holos.console.v1.QueryProjectUsageResponse.last_report_time:type_name -> google.protobuf.Timestamp
+	13, // 12: holos.console.v1.QueryProjectUsageResponse.gap_duration:type_name -> google.protobuf.Duration
+	2,  // 13: holos.console.v1.ProjectService.GetProject:input_type -> holos.console.v1.GetProjectRequest
+	3,  // 14: holos.console.v1.ProjectService.ListProjects:input_type -> holos.console.v1.ListProjectsRequest
+	5,  // 15: holos.console.v1.ProjectService.CreateProject:input_type -> holos.console.v1.CreateProjectRequest
+	6,  // 16: holos.console.v1.ProjectService.UpdateProject:input_type -> holos.console.v1.UpdateProjectRequest
+	7,  // 17: holos.console.v1.ProjectService.DeleteProject:input_type -> holos.console.v1.DeleteProjectRequest
+	8,  // 18: holos.console.v1.ProjectService.UndeleteProject:input_type -> holos.console.v1.UndeleteProjectRequest
+	9,  // 19: holos.console.v1.ProjectService.QueryProjectUsage:input_type -> holos.console.v1.QueryProjectUsageRequest
+	0,  // 20: holos.console.v1.ProjectService.GetProject:output_type -> holos.console.v1.Project
+	4,  // 21: holos.console.v1.ProjectService.ListProjects:output_type -> holos.console.v1.ListProjectsResponse
+	0,  // 22: holos.console.v1.ProjectService.CreateProject:output_type -> holos.console.v1.Project
+	0,  // 23: holos.console.v1.ProjectService.UpdateProject:output_type -> holos.console.v1.Project
+	0,  // 24: holos.console.v1.ProjectService.DeleteProject:output_type -> holos.console.v1.Project
+	0,  // 25: holos.console.v1.ProjectService.UndeleteProject:output_type -> holos.console.v1.Project
+	10, // 26: holos.console.v1.ProjectService.QueryProjectUsage:output_type -> holos.console.v1.QueryProjectUsageResponse
 	20, // [20:27] is the sub-list for method output_type
 	13, // [13:20] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
@@ -938,26 +938,26 @@ var file_holos_dashboard_v1_project_proto_depIdxs = []int32{
 	0,  // [0:13] is the sub-list for field type_name
 }
 
-func init() { file_holos_dashboard_v1_project_proto_init() }
-func file_holos_dashboard_v1_project_proto_init() {
-	if File_holos_dashboard_v1_project_proto != nil {
+func init() { file_holos_console_v1_project_proto_init() }
+func file_holos_console_v1_project_proto_init() {
+	if File_holos_console_v1_project_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_project_proto_rawDesc), len(file_holos_dashboard_v1_project_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_project_proto_rawDesc), len(file_holos_console_v1_project_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_holos_dashboard_v1_project_proto_goTypes,
-		DependencyIndexes: file_holos_dashboard_v1_project_proto_depIdxs,
-		MessageInfos:      file_holos_dashboard_v1_project_proto_msgTypes,
+		GoTypes:           file_holos_console_v1_project_proto_goTypes,
+		DependencyIndexes: file_holos_console_v1_project_proto_depIdxs,
+		MessageInfos:      file_holos_console_v1_project_proto_msgTypes,
 	}.Build()
-	File_holos_dashboard_v1_project_proto = out.File
-	file_holos_dashboard_v1_project_proto_goTypes = nil
-	file_holos_dashboard_v1_project_proto_depIdxs = nil
+	File_holos_console_v1_project_proto = out.File
+	file_holos_console_v1_project_proto_goTypes = nil
+	file_holos_console_v1_project_proto_depIdxs = nil
 }

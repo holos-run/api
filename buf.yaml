@@ -16,3 +16,8 @@ lint:
 breaking:
   use:
     - FILE
+  # holos.dashboard.v1 was renamed holos.console.v1 before any client but the
+  # console and its test agent used it, so its removal is not a break to
+  # check. Remove this entry once main no longer holds that package.
+  ignore:
+    - proto/holos/dashboard

@@ -5,9 +5,9 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: holos/dashboard/v1/invitation.proto
+// source: holos/console/v1/invitation.proto
 
-package dashboardv1
+package consolev1
 
 import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -64,11 +64,11 @@ func (x Role) String() string {
 }
 
 func (Role) Descriptor() protoreflect.EnumDescriptor {
-	return file_holos_dashboard_v1_invitation_proto_enumTypes[0].Descriptor()
+	return file_holos_console_v1_invitation_proto_enumTypes[0].Descriptor()
 }
 
 func (Role) Type() protoreflect.EnumType {
-	return &file_holos_dashboard_v1_invitation_proto_enumTypes[0]
+	return &file_holos_console_v1_invitation_proto_enumTypes[0]
 }
 
 func (x Role) Number() protoreflect.EnumNumber {
@@ -77,7 +77,7 @@ func (x Role) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Role.Descriptor instead.
 func (Role) EnumDescriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_invitation_proto_rawDescGZIP(), []int{0}
+	return file_holos_console_v1_invitation_proto_rawDescGZIP(), []int{0}
 }
 
 // State is the state of an invitation.
@@ -121,11 +121,11 @@ func (x Invitation_State) String() string {
 }
 
 func (Invitation_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_holos_dashboard_v1_invitation_proto_enumTypes[1].Descriptor()
+	return file_holos_console_v1_invitation_proto_enumTypes[1].Descriptor()
 }
 
 func (Invitation_State) Type() protoreflect.EnumType {
-	return &file_holos_dashboard_v1_invitation_proto_enumTypes[1]
+	return &file_holos_console_v1_invitation_proto_enumTypes[1]
 }
 
 func (x Invitation_State) Number() protoreflect.EnumNumber {
@@ -134,7 +134,7 @@ func (x Invitation_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Invitation_State.Descriptor instead.
 func (Invitation_State) EnumDescriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_invitation_proto_rawDescGZIP(), []int{0, 0}
+	return file_holos_console_v1_invitation_proto_rawDescGZIP(), []int{0, 0}
 }
 
 // Invitation asks a person to join an organization with a role. The person
@@ -149,9 +149,9 @@ type Invitation struct {
 	// The email address of the person to invite.
 	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	// The role the person gets when they accept.
-	Role Role `protobuf:"varint,4,opt,name=role,proto3,enum=holos.dashboard.v1.Role" json:"role,omitempty"`
+	Role Role `protobuf:"varint,4,opt,name=role,proto3,enum=holos.console.v1.Role" json:"role,omitempty"`
 	// The state of the invitation.
-	State Invitation_State `protobuf:"varint,5,opt,name=state,proto3,enum=holos.dashboard.v1.Invitation_State" json:"state,omitempty"`
+	State Invitation_State `protobuf:"varint,5,opt,name=state,proto3,enum=holos.console.v1.Invitation_State" json:"state,omitempty"`
 	// When the invitation was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// When the invitation expires, if the person does not accept it first.
@@ -162,7 +162,7 @@ type Invitation struct {
 
 func (x *Invitation) Reset() {
 	*x = Invitation{}
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[0]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -174,7 +174,7 @@ func (x *Invitation) String() string {
 func (*Invitation) ProtoMessage() {}
 
 func (x *Invitation) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[0]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -187,7 +187,7 @@ func (x *Invitation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Invitation.ProtoReflect.Descriptor instead.
 func (*Invitation) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_invitation_proto_rawDescGZIP(), []int{0}
+	return file_holos_console_v1_invitation_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Invitation) GetName() string {
@@ -250,7 +250,7 @@ type GetInvitationRequest struct {
 
 func (x *GetInvitationRequest) Reset() {
 	*x = GetInvitationRequest{}
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[1]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -262,7 +262,7 @@ func (x *GetInvitationRequest) String() string {
 func (*GetInvitationRequest) ProtoMessage() {}
 
 func (x *GetInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[1]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -275,7 +275,7 @@ func (x *GetInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvitationRequest.ProtoReflect.Descriptor instead.
 func (*GetInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_invitation_proto_rawDescGZIP(), []int{1}
+	return file_holos_console_v1_invitation_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetInvitationRequest) GetName() string {
@@ -305,7 +305,7 @@ type ListInvitationsRequest struct {
 
 func (x *ListInvitationsRequest) Reset() {
 	*x = ListInvitationsRequest{}
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[2]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -317,7 +317,7 @@ func (x *ListInvitationsRequest) String() string {
 func (*ListInvitationsRequest) ProtoMessage() {}
 
 func (x *ListInvitationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[2]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -330,7 +330,7 @@ func (x *ListInvitationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInvitationsRequest.ProtoReflect.Descriptor instead.
 func (*ListInvitationsRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_invitation_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_v1_invitation_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListInvitationsRequest) GetParent() string {
@@ -367,7 +367,7 @@ type ListInvitationsResponse struct {
 
 func (x *ListInvitationsResponse) Reset() {
 	*x = ListInvitationsResponse{}
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[3]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -379,7 +379,7 @@ func (x *ListInvitationsResponse) String() string {
 func (*ListInvitationsResponse) ProtoMessage() {}
 
 func (x *ListInvitationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[3]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -392,7 +392,7 @@ func (x *ListInvitationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInvitationsResponse.ProtoReflect.Descriptor instead.
 func (*ListInvitationsResponse) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_invitation_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_invitation_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListInvitationsResponse) GetInvitations() []*Invitation {
@@ -426,7 +426,7 @@ type CreateInvitationRequest struct {
 
 func (x *CreateInvitationRequest) Reset() {
 	*x = CreateInvitationRequest{}
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[4]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -438,7 +438,7 @@ func (x *CreateInvitationRequest) String() string {
 func (*CreateInvitationRequest) ProtoMessage() {}
 
 func (x *CreateInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_invitation_proto_msgTypes[4]
+	mi := &file_holos_console_v1_invitation_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -451,7 +451,7 @@ func (x *CreateInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInvitationRequest.ProtoReflect.Descriptor instead.
 func (*CreateInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_invitation_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_invitation_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateInvitationRequest) GetParent() string {
@@ -475,18 +475,18 @@ func (x *CreateInvitationRequest) GetInvitationId() string {
 	return ""
 }
 
-var File_holos_dashboard_v1_invitation_proto protoreflect.FileDescriptor
+var File_holos_console_v1_invitation_proto protoreflect.FileDescriptor
 
-const file_holos_dashboard_v1_invitation_proto_rawDesc = "" +
+const file_holos_console_v1_invitation_proto_rawDesc = "" +
 	"\n" +
-	"#holos/dashboard/v1/invitation.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaf\x04\n" +
+	"!holos/console/v1/invitation.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa9\x04\n" +
 	"\n" +
 	"Invitation\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12\x1b\n" +
-	"\x05email\x18\x03 \x01(\tB\x05\xe2A\x02\x02\x05R\x05email\x123\n" +
-	"\x04role\x18\x04 \x01(\x0e2\x18.holos.dashboard.v1.RoleB\x05\xe2A\x02\x02\x05R\x04role\x12@\n" +
-	"\x05state\x18\x05 \x01(\x0e2$.holos.dashboard.v1.Invitation.StateB\x04\xe2A\x01\x03R\x05state\x12A\n" +
+	"\x05email\x18\x03 \x01(\tB\x05\xe2A\x02\x02\x05R\x05email\x121\n" +
+	"\x04role\x18\x04 \x01(\x0e2\x16.holos.console.v1.RoleB\x05\xe2A\x02\x02\x05R\x04role\x12>\n" +
+	"\x05state\x18\x05 \x01(\x0e2\".holos.console.v1.Invitation.StateB\x04\xe2A\x01\x03R\x05state\x12A\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime\x12A\n" +
 	"\vexpire_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -495,75 +495,75 @@ const file_holos_dashboard_v1_invitation_proto_rawDesc = "" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_PENDING\x10\x01\x12\x12\n" +
 	"\x0eSTATE_ACCEPTED\x10\x02\x12\x11\n" +
-	"\rSTATE_EXPIRED\x10\x03:s\xeaAp\n" +
-	"\x1edashboard.holos.run/Invitation\x125organizations/{organization}/invitations/{invitation}*\vinvitations2\n" +
-	"invitation\"S\n" +
-	"\x14GetInvitationRequest\x12;\n" +
-	"\x04name\x18\x01 \x01(\tB'\xe2A\x01\x02\xfaA \n" +
-	"\x1edashboard.holos.run/InvitationR\x04name\"\xa1\x01\n" +
-	"\x16ListInvitationsRequest\x12?\n" +
-	"\x06parent\x18\x01 \x01(\tB'\xe2A\x01\x02\xfaA \x12\x1edashboard.holos.run/InvitationR\x06parent\x12!\n" +
+	"\rSTATE_EXPIRED\x10\x03:q\xeaAn\n" +
+	"\x1cconsole.holos.run/Invitation\x125organizations/{organization}/invitations/{invitation}*\vinvitations2\n" +
+	"invitation\"Q\n" +
+	"\x14GetInvitationRequest\x129\n" +
+	"\x04name\x18\x01 \x01(\tB%\xe2A\x01\x02\xfaA\x1e\n" +
+	"\x1cconsole.holos.run/InvitationR\x04name\"\x9f\x01\n" +
+	"\x16ListInvitationsRequest\x12=\n" +
+	"\x06parent\x18\x01 \x01(\tB%\xe2A\x01\x02\xfaA\x1e\x12\x1cconsole.holos.run/InvitationR\x06parent\x12!\n" +
 	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x83\x01\n" +
-	"\x17ListInvitationsResponse\x12@\n" +
-	"\vinvitations\x18\x01 \x03(\v2\x1e.holos.dashboard.v1.InvitationR\vinvitations\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xcb\x01\n" +
-	"\x17CreateInvitationRequest\x12?\n" +
-	"\x06parent\x18\x01 \x01(\tB'\xe2A\x01\x02\xfaA \x12\x1edashboard.holos.run/InvitationR\x06parent\x12D\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x81\x01\n" +
+	"\x17ListInvitationsResponse\x12>\n" +
+	"\vinvitations\x18\x01 \x03(\v2\x1c.holos.console.v1.InvitationR\vinvitations\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xc7\x01\n" +
+	"\x17CreateInvitationRequest\x12=\n" +
+	"\x06parent\x18\x01 \x01(\tB%\xe2A\x01\x02\xfaA\x1e\x12\x1cconsole.holos.run/InvitationR\x06parent\x12B\n" +
 	"\n" +
-	"invitation\x18\x02 \x01(\v2\x1e.holos.dashboard.v1.InvitationB\x04\xe2A\x01\x02R\n" +
+	"invitation\x18\x02 \x01(\v2\x1c.holos.console.v1.InvitationB\x04\xe2A\x01\x02R\n" +
 	"invitation\x12)\n" +
 	"\rinvitation_id\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\finvitationId*=\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
 	"ROLE_OWNER\x10\x01\x12\x0f\n" +
-	"\vROLE_MEMBER\x10\x022\xa8\x04\n" +
-	"\x11InvitationService\x12\x92\x01\n" +
-	"\rGetInvitation\x12(.holos.dashboard.v1.GetInvitationRequest\x1a\x1e.holos.dashboard.v1.Invitation\"7\xdaA\x04name\x82\xd3\xe4\x93\x02*\x12(/v1/{name=organizations/*/invitations/*}\x12\xa5\x01\n" +
-	"\x0fListInvitations\x12*.holos.dashboard.v1.ListInvitationsRequest\x1a+.holos.dashboard.v1.ListInvitationsResponse\"9\xdaA\x06parent\x82\xd3\xe4\x93\x02*\x12(/v1/{parent=organizations/*}/invitations\x12\xbf\x01\n" +
-	"\x10CreateInvitation\x12+.holos.dashboard.v1.CreateInvitationRequest\x1a\x1e.holos.dashboard.v1.Invitation\"^\xdaA\x1fparent,invitation,invitation_id\x82\xd3\xe4\x93\x026:\n" +
-	"invitation\"(/v1/{parent=organizations/*}/invitations\x1a\x14\xcaA\x11console.holos.runBh\n" +
-	"\x16run.holos.dashboard.v1B\x0fInvitationProtoP\x01Z;github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1b\x06proto3"
+	"\vROLE_MEMBER\x10\x022\x9e\x04\n" +
+	"\x11InvitationService\x12\x8e\x01\n" +
+	"\rGetInvitation\x12&.holos.console.v1.GetInvitationRequest\x1a\x1c.holos.console.v1.Invitation\"7\xdaA\x04name\x82\xd3\xe4\x93\x02*\x12(/v1/{name=organizations/*/invitations/*}\x12\xa1\x01\n" +
+	"\x0fListInvitations\x12(.holos.console.v1.ListInvitationsRequest\x1a).holos.console.v1.ListInvitationsResponse\"9\xdaA\x06parent\x82\xd3\xe4\x93\x02*\x12(/v1/{parent=organizations/*}/invitations\x12\xbb\x01\n" +
+	"\x10CreateInvitation\x12).holos.console.v1.CreateInvitationRequest\x1a\x1c.holos.console.v1.Invitation\"^\xdaA\x1fparent,invitation,invitation_id\x82\xd3\xe4\x93\x026:\n" +
+	"invitation\"(/v1/{parent=organizations/*}/invitations\x1a\x16\xcaA\x13console.holos.buildBb\n" +
+	"\x14run.holos.console.v1B\x0fInvitationProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
-	file_holos_dashboard_v1_invitation_proto_rawDescOnce sync.Once
-	file_holos_dashboard_v1_invitation_proto_rawDescData []byte
+	file_holos_console_v1_invitation_proto_rawDescOnce sync.Once
+	file_holos_console_v1_invitation_proto_rawDescData []byte
 )
 
-func file_holos_dashboard_v1_invitation_proto_rawDescGZIP() []byte {
-	file_holos_dashboard_v1_invitation_proto_rawDescOnce.Do(func() {
-		file_holos_dashboard_v1_invitation_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_invitation_proto_rawDesc), len(file_holos_dashboard_v1_invitation_proto_rawDesc)))
+func file_holos_console_v1_invitation_proto_rawDescGZIP() []byte {
+	file_holos_console_v1_invitation_proto_rawDescOnce.Do(func() {
+		file_holos_console_v1_invitation_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_console_v1_invitation_proto_rawDesc), len(file_holos_console_v1_invitation_proto_rawDesc)))
 	})
-	return file_holos_dashboard_v1_invitation_proto_rawDescData
+	return file_holos_console_v1_invitation_proto_rawDescData
 }
 
-var file_holos_dashboard_v1_invitation_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_holos_dashboard_v1_invitation_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
-var file_holos_dashboard_v1_invitation_proto_goTypes = []any{
-	(Role)(0),                       // 0: holos.dashboard.v1.Role
-	(Invitation_State)(0),           // 1: holos.dashboard.v1.Invitation.State
-	(*Invitation)(nil),              // 2: holos.dashboard.v1.Invitation
-	(*GetInvitationRequest)(nil),    // 3: holos.dashboard.v1.GetInvitationRequest
-	(*ListInvitationsRequest)(nil),  // 4: holos.dashboard.v1.ListInvitationsRequest
-	(*ListInvitationsResponse)(nil), // 5: holos.dashboard.v1.ListInvitationsResponse
-	(*CreateInvitationRequest)(nil), // 6: holos.dashboard.v1.CreateInvitationRequest
+var file_holos_console_v1_invitation_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_holos_console_v1_invitation_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_holos_console_v1_invitation_proto_goTypes = []any{
+	(Role)(0),                       // 0: holos.console.v1.Role
+	(Invitation_State)(0),           // 1: holos.console.v1.Invitation.State
+	(*Invitation)(nil),              // 2: holos.console.v1.Invitation
+	(*GetInvitationRequest)(nil),    // 3: holos.console.v1.GetInvitationRequest
+	(*ListInvitationsRequest)(nil),  // 4: holos.console.v1.ListInvitationsRequest
+	(*ListInvitationsResponse)(nil), // 5: holos.console.v1.ListInvitationsResponse
+	(*CreateInvitationRequest)(nil), // 6: holos.console.v1.CreateInvitationRequest
 	(*timestamppb.Timestamp)(nil),   // 7: google.protobuf.Timestamp
 }
-var file_holos_dashboard_v1_invitation_proto_depIdxs = []int32{
-	0, // 0: holos.dashboard.v1.Invitation.role:type_name -> holos.dashboard.v1.Role
-	1, // 1: holos.dashboard.v1.Invitation.state:type_name -> holos.dashboard.v1.Invitation.State
-	7, // 2: holos.dashboard.v1.Invitation.create_time:type_name -> google.protobuf.Timestamp
-	7, // 3: holos.dashboard.v1.Invitation.expire_time:type_name -> google.protobuf.Timestamp
-	2, // 4: holos.dashboard.v1.ListInvitationsResponse.invitations:type_name -> holos.dashboard.v1.Invitation
-	2, // 5: holos.dashboard.v1.CreateInvitationRequest.invitation:type_name -> holos.dashboard.v1.Invitation
-	3, // 6: holos.dashboard.v1.InvitationService.GetInvitation:input_type -> holos.dashboard.v1.GetInvitationRequest
-	4, // 7: holos.dashboard.v1.InvitationService.ListInvitations:input_type -> holos.dashboard.v1.ListInvitationsRequest
-	6, // 8: holos.dashboard.v1.InvitationService.CreateInvitation:input_type -> holos.dashboard.v1.CreateInvitationRequest
-	2, // 9: holos.dashboard.v1.InvitationService.GetInvitation:output_type -> holos.dashboard.v1.Invitation
-	5, // 10: holos.dashboard.v1.InvitationService.ListInvitations:output_type -> holos.dashboard.v1.ListInvitationsResponse
-	2, // 11: holos.dashboard.v1.InvitationService.CreateInvitation:output_type -> holos.dashboard.v1.Invitation
+var file_holos_console_v1_invitation_proto_depIdxs = []int32{
+	0, // 0: holos.console.v1.Invitation.role:type_name -> holos.console.v1.Role
+	1, // 1: holos.console.v1.Invitation.state:type_name -> holos.console.v1.Invitation.State
+	7, // 2: holos.console.v1.Invitation.create_time:type_name -> google.protobuf.Timestamp
+	7, // 3: holos.console.v1.Invitation.expire_time:type_name -> google.protobuf.Timestamp
+	2, // 4: holos.console.v1.ListInvitationsResponse.invitations:type_name -> holos.console.v1.Invitation
+	2, // 5: holos.console.v1.CreateInvitationRequest.invitation:type_name -> holos.console.v1.Invitation
+	3, // 6: holos.console.v1.InvitationService.GetInvitation:input_type -> holos.console.v1.GetInvitationRequest
+	4, // 7: holos.console.v1.InvitationService.ListInvitations:input_type -> holos.console.v1.ListInvitationsRequest
+	6, // 8: holos.console.v1.InvitationService.CreateInvitation:input_type -> holos.console.v1.CreateInvitationRequest
+	2, // 9: holos.console.v1.InvitationService.GetInvitation:output_type -> holos.console.v1.Invitation
+	5, // 10: holos.console.v1.InvitationService.ListInvitations:output_type -> holos.console.v1.ListInvitationsResponse
+	2, // 11: holos.console.v1.InvitationService.CreateInvitation:output_type -> holos.console.v1.Invitation
 	9, // [9:12] is the sub-list for method output_type
 	6, // [6:9] is the sub-list for method input_type
 	6, // [6:6] is the sub-list for extension type_name
@@ -571,27 +571,27 @@ var file_holos_dashboard_v1_invitation_proto_depIdxs = []int32{
 	0, // [0:6] is the sub-list for field type_name
 }
 
-func init() { file_holos_dashboard_v1_invitation_proto_init() }
-func file_holos_dashboard_v1_invitation_proto_init() {
-	if File_holos_dashboard_v1_invitation_proto != nil {
+func init() { file_holos_console_v1_invitation_proto_init() }
+func file_holos_console_v1_invitation_proto_init() {
+	if File_holos_console_v1_invitation_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_invitation_proto_rawDesc), len(file_holos_dashboard_v1_invitation_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_invitation_proto_rawDesc), len(file_holos_console_v1_invitation_proto_rawDesc)),
 			NumEnums:      2,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_holos_dashboard_v1_invitation_proto_goTypes,
-		DependencyIndexes: file_holos_dashboard_v1_invitation_proto_depIdxs,
-		EnumInfos:         file_holos_dashboard_v1_invitation_proto_enumTypes,
-		MessageInfos:      file_holos_dashboard_v1_invitation_proto_msgTypes,
+		GoTypes:           file_holos_console_v1_invitation_proto_goTypes,
+		DependencyIndexes: file_holos_console_v1_invitation_proto_depIdxs,
+		EnumInfos:         file_holos_console_v1_invitation_proto_enumTypes,
+		MessageInfos:      file_holos_console_v1_invitation_proto_msgTypes,
 	}.Build()
-	File_holos_dashboard_v1_invitation_proto = out.File
-	file_holos_dashboard_v1_invitation_proto_goTypes = nil
-	file_holos_dashboard_v1_invitation_proto_depIdxs = nil
+	File_holos_console_v1_invitation_proto = out.File
+	file_holos_console_v1_invitation_proto_goTypes = nil
+	file_holos_console_v1_invitation_proto_depIdxs = nil
 }

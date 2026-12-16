@@ -3,7 +3,7 @@
 
 syntax = "proto3";
 
-package holos.dashboard.v1;
+package holos.console.v1;
 
 import "google/api/annotations.proto";
 import "google/api/client.proto";
@@ -12,15 +12,15 @@ import "google/api/field_info.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
 option java_outer_classname = "OrganizationProto";
-option java_package = "run.holos.dashboard.v1";
+option java_package = "run.holos.console.v1";
 
-// OrganizationService manages the organizations of the Holos Dashboard. An
+// OrganizationService manages the organizations of the Holos Console. An
 // organization is one customer. People sign in to it as an owner or a member.
 service OrganizationService {
-  option (google.api.default_host) = "console.holos.run";
+  option (google.api.default_host) = "console.holos.build";
 
   // Gets an organization. A caller who is not staff can get only their
   // active organization, and gets PERMISSION_DENIED for any other.
@@ -49,12 +49,12 @@ service OrganizationService {
   }
 }
 
-// Organization is one customer of the Holos Dashboard. It is the parent of the
+// Organization is one customer of the Holos Console. It is the parent of the
 // customer's projects and billing accounts. Its members sign in through
 // WorkOS.
 message Organization {
   option (google.api.resource) = {
-    type: "dashboard.holos.run/Organization"
+    type: "console.holos.run/Organization"
     pattern: "organizations/{organization}"
     singular: "organization"
     plural: "organizations"
@@ -86,7 +86,7 @@ message GetOrganizationRequest {
   // `organizations/my-organization`.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Organization"
+    (google.api.resource_reference).type = "console.holos.run/Organization"
   ];
 }
 

@@ -3,7 +3,7 @@
 
 syntax = "proto3";
 
-package holos.dashboard.v1;
+package holos.console.v1;
 
 import "google/api/annotations.proto";
 import "google/api/client.proto";
@@ -13,14 +13,14 @@ import "google/api/resource.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
 option java_outer_classname = "BillingAccountProto";
-option java_package = "run.holos.dashboard.v1";
+option java_package = "run.holos.console.v1";
 
 // BillingAccountService manages billing accounts and their subscriptions.
 service BillingAccountService {
-  option (google.api.default_host) = "console.holos.run";
+  option (google.api.default_host) = "console.holos.build";
 
   // Gets a billing account.
   rpc GetBillingAccount(GetBillingAccountRequest) returns (BillingAccount) {
@@ -84,7 +84,7 @@ service BillingAccountService {
 // organization, and holds the subscriptions the organization pays for.
 message BillingAccount {
   option (google.api.resource) = {
-    type: "dashboard.holos.run/BillingAccount"
+    type: "console.holos.run/BillingAccount"
     pattern: "billingAccounts/{billing_account}"
     singular: "billingAccount"
     plural: "billingAccounts"
@@ -106,7 +106,7 @@ message BillingAccount {
   string parent = 3 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.field_behavior) = IMMUTABLE,
-    (google.api.resource_reference).type = "dashboard.holos.run/Organization"
+    (google.api.resource_reference).type = "console.holos.run/Organization"
   ];
 
   // A human-readable name of the billing account, up to 63 characters.
@@ -123,7 +123,7 @@ message BillingAccount {
 // to an optional end time.
 message Subscription {
   option (google.api.resource) = {
-    type: "dashboard.holos.run/Subscription"
+    type: "console.holos.run/Subscription"
     pattern: "billingAccounts/{billing_account}/subscriptions/{subscription}"
     singular: "subscription"
     plural: "subscriptions"
@@ -183,7 +183,7 @@ message GetBillingAccountRequest {
   // `billingAccounts/my-billing-account`.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/BillingAccount"
+    (google.api.resource_reference).type = "console.holos.run/BillingAccount"
   ];
 }
 
@@ -231,7 +231,7 @@ message GetSubscriptionRequest {
   // `billingAccounts/my-billing-account/subscriptions/pilot`.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Subscription"
+    (google.api.resource_reference).type = "console.holos.run/Subscription"
   ];
 }
 
@@ -241,7 +241,7 @@ message ListSubscriptionsRequest {
   // `billingAccounts/my-billing-account`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).child_type = "dashboard.holos.run/Subscription"
+    (google.api.resource_reference).child_type = "console.holos.run/Subscription"
   ];
 
   // The most subscriptions to return in one page. The server may return
@@ -270,7 +270,7 @@ message CreateSubscriptionRequest {
   // `billingAccounts/my-billing-account`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).child_type = "dashboard.holos.run/Subscription"
+    (google.api.resource_reference).child_type = "console.holos.run/Subscription"
   ];
 
   // The subscription to create. Its name is ignored; subscription_id names
