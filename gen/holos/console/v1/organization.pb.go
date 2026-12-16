@@ -41,9 +41,17 @@ type Organization struct {
 	// When the organization was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// When the organization was last changed.
-	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	// The ID of the WorkOS organization that backs the organization, such as
+	// `org_01HXYZ`. Set it on CreateOrganization to adopt an existing WorkOS
+	// organization, with its members, instead of creating one; the WorkOS
+	// organization must exist, must not back another organization and must
+	// not be the staff organization. Unset, the server creates a WorkOS
+	// organization. It is read back on every organization. Only Holos staff
+	// may set it.
+	WorkosOrganizationId string `protobuf:"bytes,6,opt,name=workos_organization_id,json=workosOrganizationId,proto3" json:"workos_organization_id,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Organization) Reset() {
@@ -109,6 +117,13 @@ func (x *Organization) GetUpdateTime() *timestamppb.Timestamp {
 		return x.UpdateTime
 	}
 	return nil
+}
+
+func (x *Organization) GetWorkosOrganizationId() string {
+	if x != nil {
+		return x.WorkosOrganizationId
+	}
+	return ""
 }
 
 // The request of OrganizationService.GetOrganization.
@@ -334,7 +349,7 @@ var File_holos_console_v1_organization_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_organization_proto_rawDesc = "" +
 	"\n" +
-	"#holos/console/v1/organization.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd7\x02\n" +
+	"#holos/console/v1/organization.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x94\x03\n" +
 	"\fOrganization\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -342,7 +357,8 @@ const file_holos_console_v1_organization_proto_rawDesc = "" +
 	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime\x12A\n" +
 	"\vupdate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"updateTime:^\xeaA[\n" +
+	"updateTime\x12;\n" +
+	"\x16workos_organization_id\x18\x06 \x01(\tB\x05\xe2A\x02\x05\x01R\x14workosOrganizationId:^\xeaA[\n" +
 	"\x1econsole.holos.run/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganization\"U\n" +
 	"\x16GetOrganizationRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe2A\x01\x02\xfaA \n" +
