@@ -25,6 +25,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/field_info.proto";
 import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -225,4 +226,9 @@ message QueryProjectUsageResponse {
   // When the server last received a usage snapshot from an agent of the
   // project. Unset when it has received none.
   google.protobuf.Timestamp last_report_time = 3;
+
+  // The part of the time range in which no usage snapshot held, because no
+  // agent reported. The hours of the range count nothing for it. The part of
+  // the range after the time of the query is not counted as a gap.
+  google.protobuf.Duration gap_duration = 4;
 }

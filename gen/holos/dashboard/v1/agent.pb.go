@@ -13,6 +13,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -79,6 +80,65 @@ func (Agent_State) EnumDescriptor() ([]byte, []int) {
 	return file_holos_dashboard_v1_agent_proto_rawDescGZIP(), []int{0, 0}
 }
 
+// ReportingState says whether an active agent reports its usage.
+type Agent_ReportingState int32
+
+const (
+	// The state is not set. A revoked agent has this state.
+	Agent_REPORTING_STATE_UNSPECIFIED Agent_ReportingState = 0
+	// The agent is active and has sent no usage snapshot yet.
+	Agent_REPORTING_STATE_WAITING Agent_ReportingState = 1
+	// The agent's last usage snapshot still holds: the server received it
+	// within hold_duration.
+	Agent_REPORTING_STATE_REPORTING Agent_ReportingState = 2
+	// The agent's last usage snapshot is older than hold_duration. Its counts
+	// no longer add to the project's hours.
+	Agent_REPORTING_STATE_SILENT Agent_ReportingState = 3
+)
+
+// Enum value maps for Agent_ReportingState.
+var (
+	Agent_ReportingState_name = map[int32]string{
+		0: "REPORTING_STATE_UNSPECIFIED",
+		1: "REPORTING_STATE_WAITING",
+		2: "REPORTING_STATE_REPORTING",
+		3: "REPORTING_STATE_SILENT",
+	}
+	Agent_ReportingState_value = map[string]int32{
+		"REPORTING_STATE_UNSPECIFIED": 0,
+		"REPORTING_STATE_WAITING":     1,
+		"REPORTING_STATE_REPORTING":   2,
+		"REPORTING_STATE_SILENT":      3,
+	}
+)
+
+func (x Agent_ReportingState) Enum() *Agent_ReportingState {
+	p := new(Agent_ReportingState)
+	*p = x
+	return p
+}
+
+func (x Agent_ReportingState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Agent_ReportingState) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_dashboard_v1_agent_proto_enumTypes[1].Descriptor()
+}
+
+func (Agent_ReportingState) Type() protoreflect.EnumType {
+	return &file_holos_dashboard_v1_agent_proto_enumTypes[1]
+}
+
+func (x Agent_ReportingState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Agent_ReportingState.Descriptor instead.
+func (Agent_ReportingState) EnumDescriptor() ([]byte, []int) {
+	return file_holos_dashboard_v1_agent_proto_rawDescGZIP(), []int{0, 1}
+}
+
 // Agent is the program that runs in the namespace of a project on the
 // customer's platform and reports its usage. A project has at most one active
 // agent: when a new agent enrolls, the old one is revoked. It is enrolled with an
@@ -113,7 +173,14 @@ type Agent struct {
 	// When the agent enrolled.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// When the agent's key was revoked. Unset while the agent is active.
-	RevokeTime    *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=revoke_time,json=revokeTime,proto3" json:"revoke_time,omitempty"`
+	RevokeTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=revoke_time,json=revokeTime,proto3" json:"revoke_time,omitempty"`
+	// Whether the agent reports its usage, derived by the server from the
+	// receive time of its last usage snapshot and the time it reads the agent.
+	ReportingState Agent_ReportingState `protobuf:"varint,12,opt,name=reporting_state,json=reportingState,proto3,enum=holos.dashboard.v1.Agent_ReportingState" json:"reporting_state,omitempty"`
+	// How long one usage snapshot of the agent holds when no other follows.
+	// The agent is silent when its last snapshot is older than this. Unset
+	// until the agent sends its first snapshot.
+	HoldDuration  *durationpb.Duration `protobuf:"bytes,13,opt,name=hold_duration,json=holdDuration,proto3" json:"hold_duration,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -221,6 +288,20 @@ func (x *Agent) GetCreateTime() *timestamppb.Timestamp {
 func (x *Agent) GetRevokeTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.RevokeTime
+	}
+	return nil
+}
+
+func (x *Agent) GetReportingState() Agent_ReportingState {
+	if x != nil {
+		return x.ReportingState
+	}
+	return Agent_REPORTING_STATE_UNSPECIFIED
+}
+
+func (x *Agent) GetHoldDuration() *durationpb.Duration {
+	if x != nil {
+		return x.HoldDuration
 	}
 	return nil
 }
@@ -518,7 +599,7 @@ var File_holos_dashboard_v1_agent_proto protoreflect.FileDescriptor
 
 const file_holos_dashboard_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/dashboard/v1/agent.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xde\x05\n" +
+	"\x1eholos/dashboard/v1/agent.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x89\b\n" +
 	"\x05Agent\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12;\n" +
@@ -535,11 +616,18 @@ const file_holos_dashboard_v1_agent_proto_rawDesc = "" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime\x12A\n" +
 	"\vrevoke_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"revokeTime\"C\n" +
+	"revokeTime\x12W\n" +
+	"\x0freporting_state\x18\f \x01(\x0e2(.holos.dashboard.v1.Agent.ReportingStateB\x04\xe2A\x01\x03R\x0ereportingState\x12D\n" +
+	"\rhold_duration\x18\r \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\fholdDuration\"C\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x11\n" +
-	"\rSTATE_REVOKED\x10\x02:P\xeaAM\n" +
+	"\rSTATE_REVOKED\x10\x02\"\x89\x01\n" +
+	"\x0eReportingState\x12\x1f\n" +
+	"\x1bREPORTING_STATE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17REPORTING_STATE_WAITING\x10\x01\x12\x1d\n" +
+	"\x19REPORTING_STATE_REPORTING\x10\x02\x12\x1a\n" +
+	"\x16REPORTING_STATE_SILENT\x10\x03:P\xeaAM\n" +
 	"\x19dashboard.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agent\"\x8f\x02\n" +
 	"\rUsageSnapshot\x126\n" +
 	"\x14active_preview_count\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x12activePreviewCount\x12<\n" +
@@ -580,37 +668,41 @@ func file_holos_dashboard_v1_agent_proto_rawDescGZIP() []byte {
 	return file_holos_dashboard_v1_agent_proto_rawDescData
 }
 
-var file_holos_dashboard_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_holos_dashboard_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_holos_dashboard_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_holos_dashboard_v1_agent_proto_goTypes = []any{
 	(Agent_State)(0),              // 0: holos.dashboard.v1.Agent.State
-	(*Agent)(nil),                 // 1: holos.dashboard.v1.Agent
-	(*UsageSnapshot)(nil),         // 2: holos.dashboard.v1.UsageSnapshot
-	(*GetAgentRequest)(nil),       // 3: holos.dashboard.v1.GetAgentRequest
-	(*ListAgentsRequest)(nil),     // 4: holos.dashboard.v1.ListAgentsRequest
-	(*ListAgentsResponse)(nil),    // 5: holos.dashboard.v1.ListAgentsResponse
-	(*RevokeAgentRequest)(nil),    // 6: holos.dashboard.v1.RevokeAgentRequest
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
+	(Agent_ReportingState)(0),     // 1: holos.dashboard.v1.Agent.ReportingState
+	(*Agent)(nil),                 // 2: holos.dashboard.v1.Agent
+	(*UsageSnapshot)(nil),         // 3: holos.dashboard.v1.UsageSnapshot
+	(*GetAgentRequest)(nil),       // 4: holos.dashboard.v1.GetAgentRequest
+	(*ListAgentsRequest)(nil),     // 5: holos.dashboard.v1.ListAgentsRequest
+	(*ListAgentsResponse)(nil),    // 6: holos.dashboard.v1.ListAgentsResponse
+	(*RevokeAgentRequest)(nil),    // 7: holos.dashboard.v1.RevokeAgentRequest
+	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),   // 9: google.protobuf.Duration
 }
 var file_holos_dashboard_v1_agent_proto_depIdxs = []int32{
 	0,  // 0: holos.dashboard.v1.Agent.state:type_name -> holos.dashboard.v1.Agent.State
-	2,  // 1: holos.dashboard.v1.Agent.last_usage_snapshot:type_name -> holos.dashboard.v1.UsageSnapshot
-	7,  // 2: holos.dashboard.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 3: holos.dashboard.v1.Agent.revoke_time:type_name -> google.protobuf.Timestamp
-	7,  // 4: holos.dashboard.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
-	7,  // 5: holos.dashboard.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
-	1,  // 6: holos.dashboard.v1.ListAgentsResponse.agents:type_name -> holos.dashboard.v1.Agent
-	3,  // 7: holos.dashboard.v1.AgentService.GetAgent:input_type -> holos.dashboard.v1.GetAgentRequest
-	4,  // 8: holos.dashboard.v1.AgentService.ListAgents:input_type -> holos.dashboard.v1.ListAgentsRequest
-	6,  // 9: holos.dashboard.v1.AgentService.RevokeAgent:input_type -> holos.dashboard.v1.RevokeAgentRequest
-	1,  // 10: holos.dashboard.v1.AgentService.GetAgent:output_type -> holos.dashboard.v1.Agent
-	5,  // 11: holos.dashboard.v1.AgentService.ListAgents:output_type -> holos.dashboard.v1.ListAgentsResponse
-	1,  // 12: holos.dashboard.v1.AgentService.RevokeAgent:output_type -> holos.dashboard.v1.Agent
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	3,  // 1: holos.dashboard.v1.Agent.last_usage_snapshot:type_name -> holos.dashboard.v1.UsageSnapshot
+	8,  // 2: holos.dashboard.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
+	8,  // 3: holos.dashboard.v1.Agent.revoke_time:type_name -> google.protobuf.Timestamp
+	1,  // 4: holos.dashboard.v1.Agent.reporting_state:type_name -> holos.dashboard.v1.Agent.ReportingState
+	9,  // 5: holos.dashboard.v1.Agent.hold_duration:type_name -> google.protobuf.Duration
+	8,  // 6: holos.dashboard.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
+	8,  // 7: holos.dashboard.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
+	2,  // 8: holos.dashboard.v1.ListAgentsResponse.agents:type_name -> holos.dashboard.v1.Agent
+	4,  // 9: holos.dashboard.v1.AgentService.GetAgent:input_type -> holos.dashboard.v1.GetAgentRequest
+	5,  // 10: holos.dashboard.v1.AgentService.ListAgents:input_type -> holos.dashboard.v1.ListAgentsRequest
+	7,  // 11: holos.dashboard.v1.AgentService.RevokeAgent:input_type -> holos.dashboard.v1.RevokeAgentRequest
+	2,  // 12: holos.dashboard.v1.AgentService.GetAgent:output_type -> holos.dashboard.v1.Agent
+	6,  // 13: holos.dashboard.v1.AgentService.ListAgents:output_type -> holos.dashboard.v1.ListAgentsResponse
+	2,  // 14: holos.dashboard.v1.AgentService.RevokeAgent:output_type -> holos.dashboard.v1.Agent
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_holos_dashboard_v1_agent_proto_init() }
@@ -623,7 +715,7 @@ func file_holos_dashboard_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_agent_proto_rawDesc), len(file_holos_dashboard_v1_agent_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
