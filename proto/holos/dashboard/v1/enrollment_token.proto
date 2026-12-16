@@ -95,8 +95,9 @@ message EnrollmentToken {
   // A human-readable note about what the token is for, up to 63 characters.
   string display_name = 3 [(google.api.field_behavior) = OPTIONAL];
 
-  // The secret the agent exchanges. It is set only in the response of
-  // CreateEnrollmentToken, and is empty in every other response.
+  // The secret the agent exchanges, an opaque ASCII string with no
+  // whitespace. It is set only in the response of CreateEnrollmentToken, and
+  // is empty in every other response.
   string secret = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The state of the token.
@@ -140,7 +141,7 @@ message ListEnrollmentTokensRequest {
 
   // The most enrollment tokens to return in one page. The server may return
   // fewer. Unset or 0 means a default of 50; values above 1000 are read as
-  // 1000.
+  // 1000. A negative value is refused with INVALID_ARGUMENT.
   int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // The next_page_token of a previous response, to get the page after it.

@@ -80,7 +80,8 @@ func (Agent_State) EnumDescriptor() ([]byte, []int) {
 }
 
 // Agent is the program that runs in the namespace of a project on the
-// customer's platform and reports its usage. It is enrolled with an
+// customer's platform and reports its usage. A project has at most one active
+// agent: when a new agent enrolls, the old one is revoked. It is enrolled with an
 // enrollment token, and signs every call with an Ed25519 key that it made in
 // the cluster. The private key never leaves the cluster.
 type Agent struct {
@@ -96,7 +97,8 @@ type Agent struct {
 	// The agent's Ed25519 public key, 32 bytes, as RFC 8032 encodes it.
 	PublicKey []byte `protobuf:"bytes,4,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	// The ID of the agent's key: the SHA-256 of public_key, in lower-case hex.
-	// The agent sends it in the `Holos-Agent-Key-Id` header of every call.
+	// The agent sends it in the `Holos-Agent-Key-Id` header of every call. No
+	// two agents have the same key ID.
 	KeyId string `protobuf:"bytes,5,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// The resource name of the enrollment token the agent exchanged.
 	EnrollmentToken string `protobuf:"bytes,6,opt,name=enrollment_token,json=enrollmentToken,proto3" json:"enrollment_token,omitempty"`
@@ -349,7 +351,8 @@ type ListAgentsRequest struct {
 	// The project whose agents to list, such as `projects/my-project`.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The most agents to return in one page. The server may return fewer.
-	// Unset or 0 means a default of 50; values above 1000 are read as 1000.
+	// Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+	// negative value is refused with INVALID_ARGUMENT.
 	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the

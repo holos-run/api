@@ -292,7 +292,8 @@ type ListInvitationsRequest struct {
 	// `organizations/my-organization`.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The most invitations to return in one page. The server may return fewer.
-	// Unset or 0 means a default of 50; values above 1000 are read as 1000.
+	// Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+	// negative value is refused with INVALID_ARGUMENT.
 	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the

@@ -54,6 +54,9 @@ const (
 	// BillingAccountServiceCreateSubscriptionProcedure is the fully-qualified name of the
 	// BillingAccountService's CreateSubscription RPC.
 	BillingAccountServiceCreateSubscriptionProcedure = "/holos.dashboard.v1.BillingAccountService/CreateSubscription"
+	// BillingAccountServiceUpdateSubscriptionProcedure is the fully-qualified name of the
+	// BillingAccountService's UpdateSubscription RPC.
+	BillingAccountServiceUpdateSubscriptionProcedure = "/holos.dashboard.v1.BillingAccountService/UpdateSubscription"
 )
 
 // BillingAccountServiceClient is a client for the holos.dashboard.v1.BillingAccountService service.
@@ -74,6 +77,10 @@ type BillingAccountServiceClient interface {
 	// Creates a subscription in a billing account. Only Holos staff may call
 	// it. Other callers are refused with PERMISSION_DENIED.
 	CreateSubscription(context.Context, *connect.Request[v1.CreateSubscriptionRequest]) (*connect.Response[v1.Subscription], error)
+	// Updates a subscription. Only `plan` and `end_time` can be changed. Only
+	// Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UpdateSubscription(context.Context, *connect.Request[v1.UpdateSubscriptionRequest]) (*connect.Response[v1.Subscription], error)
 }
 
 // NewBillingAccountServiceClient constructs a client for the
@@ -123,6 +130,12 @@ func NewBillingAccountServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(billingAccountServiceMethods.ByName("CreateSubscription")),
 			connect.WithClientOptions(opts...),
 		),
+		updateSubscription: connect.NewClient[v1.UpdateSubscriptionRequest, v1.Subscription](
+			httpClient,
+			baseURL+BillingAccountServiceUpdateSubscriptionProcedure,
+			connect.WithSchema(billingAccountServiceMethods.ByName("UpdateSubscription")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -134,6 +147,7 @@ type billingAccountServiceClient struct {
 	getSubscription      *connect.Client[v1.GetSubscriptionRequest, v1.Subscription]
 	listSubscriptions    *connect.Client[v1.ListSubscriptionsRequest, v1.ListSubscriptionsResponse]
 	createSubscription   *connect.Client[v1.CreateSubscriptionRequest, v1.Subscription]
+	updateSubscription   *connect.Client[v1.UpdateSubscriptionRequest, v1.Subscription]
 }
 
 // GetBillingAccount calls holos.dashboard.v1.BillingAccountService.GetBillingAccount.
@@ -166,6 +180,11 @@ func (c *billingAccountServiceClient) CreateSubscription(ctx context.Context, re
 	return c.createSubscription.CallUnary(ctx, req)
 }
 
+// UpdateSubscription calls holos.dashboard.v1.BillingAccountService.UpdateSubscription.
+func (c *billingAccountServiceClient) UpdateSubscription(ctx context.Context, req *connect.Request[v1.UpdateSubscriptionRequest]) (*connect.Response[v1.Subscription], error) {
+	return c.updateSubscription.CallUnary(ctx, req)
+}
+
 // BillingAccountServiceHandler is an implementation of the holos.dashboard.v1.BillingAccountService
 // service.
 type BillingAccountServiceHandler interface {
@@ -185,6 +204,10 @@ type BillingAccountServiceHandler interface {
 	// Creates a subscription in a billing account. Only Holos staff may call
 	// it. Other callers are refused with PERMISSION_DENIED.
 	CreateSubscription(context.Context, *connect.Request[v1.CreateSubscriptionRequest]) (*connect.Response[v1.Subscription], error)
+	// Updates a subscription. Only `plan` and `end_time` can be changed. Only
+	// Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UpdateSubscription(context.Context, *connect.Request[v1.UpdateSubscriptionRequest]) (*connect.Response[v1.Subscription], error)
 }
 
 // NewBillingAccountServiceHandler builds an HTTP handler from the service implementation. It
@@ -230,6 +253,12 @@ func NewBillingAccountServiceHandler(svc BillingAccountServiceHandler, opts ...c
 		connect.WithSchema(billingAccountServiceMethods.ByName("CreateSubscription")),
 		connect.WithHandlerOptions(opts...),
 	)
+	billingAccountServiceUpdateSubscriptionHandler := connect.NewUnaryHandler(
+		BillingAccountServiceUpdateSubscriptionProcedure,
+		svc.UpdateSubscription,
+		connect.WithSchema(billingAccountServiceMethods.ByName("UpdateSubscription")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/holos.dashboard.v1.BillingAccountService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case BillingAccountServiceGetBillingAccountProcedure:
@@ -244,6 +273,8 @@ func NewBillingAccountServiceHandler(svc BillingAccountServiceHandler, opts ...c
 			billingAccountServiceListSubscriptionsHandler.ServeHTTP(w, r)
 		case BillingAccountServiceCreateSubscriptionProcedure:
 			billingAccountServiceCreateSubscriptionHandler.ServeHTTP(w, r)
+		case BillingAccountServiceUpdateSubscriptionProcedure:
+			billingAccountServiceUpdateSubscriptionHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -275,4 +306,8 @@ func (UnimplementedBillingAccountServiceHandler) ListSubscriptions(context.Conte
 
 func (UnimplementedBillingAccountServiceHandler) CreateSubscription(context.Context, *connect.Request[v1.CreateSubscriptionRequest]) (*connect.Response[v1.Subscription], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.dashboard.v1.BillingAccountService.CreateSubscription is not implemented"))
+}
+
+func (UnimplementedBillingAccountServiceHandler) UpdateSubscription(context.Context, *connect.Request[v1.UpdateSubscriptionRequest]) (*connect.Response[v1.Subscription], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.dashboard.v1.BillingAccountService.UpdateSubscription is not implemented"))
 }

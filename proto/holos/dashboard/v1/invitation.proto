@@ -119,7 +119,8 @@ message ListInvitationsRequest {
   ];
 
   // The most invitations to return in one page. The server may return fewer.
-  // Unset or 0 means a default of 50; values above 1000 are read as 1000.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+  // negative value is refused with INVALID_ARGUMENT.
   int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // The next_page_token of a previous response, to get the page after it.

@@ -29,6 +29,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -42,9 +43,10 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Project is one project that a customer claimed on its platform, where the
-// customer runs one agent. It belongs to one organization and is billed to
-// one billing account.
+// Project is one project that a customer claimed on its platform: one
+// namespace, with at most one active agent at a time. When a new agent
+// enrolls, the old one is revoked. A project belongs to one organization and
+// is billed to one billing account.
 //
 // This is a dashboard project. It is not a `holos.api.v1` project.
 type Project struct {
@@ -210,7 +212,8 @@ func (x *GetProjectRequest) GetName() string {
 type ListProjectsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The most projects to return in one page. The server may return fewer.
-	// Unset or 0 means a default of 50; values above 1000 are read as 1000.
+	// Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+	// negative value is refused with INVALID_ARGUMENT.
 	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the
@@ -389,6 +392,63 @@ func (x *CreateProjectRequest) GetProjectId() string {
 	return ""
 }
 
+// The request of ProjectService.UpdateProject.
+type UpdateProjectRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The project to update. Its name says which project.
+	Project *Project `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// The fields to update. Only `display_name` and `billing_account` are
+	// allowed; any other path is refused with INVALID_ARGUMENT. Unset means
+	// the allowed fields that are set in project.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProjectRequest) Reset() {
+	*x = UpdateProjectRequest{}
+	mi := &file_holos_dashboard_v1_project_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProjectRequest) ProtoMessage() {}
+
+func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_dashboard_v1_project_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProjectRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProjectRequest) Descriptor() ([]byte, []int) {
+	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateProjectRequest) GetProject() *Project {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *UpdateProjectRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
 // The request of ProjectService.QueryProjectUsage.
 type QueryProjectUsageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -404,7 +464,7 @@ type QueryProjectUsageRequest struct {
 
 func (x *QueryProjectUsageRequest) Reset() {
 	*x = QueryProjectUsageRequest{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[5]
+	mi := &file_holos_dashboard_v1_project_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -416,7 +476,7 @@ func (x *QueryProjectUsageRequest) String() string {
 func (*QueryProjectUsageRequest) ProtoMessage() {}
 
 func (x *QueryProjectUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[5]
+	mi := &file_holos_dashboard_v1_project_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -429,7 +489,7 @@ func (x *QueryProjectUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryProjectUsageRequest.ProtoReflect.Descriptor instead.
 func (*QueryProjectUsageRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{5}
+	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *QueryProjectUsageRequest) GetName() string {
@@ -471,7 +531,7 @@ type QueryProjectUsageResponse struct {
 
 func (x *QueryProjectUsageResponse) Reset() {
 	*x = QueryProjectUsageResponse{}
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[6]
+	mi := &file_holos_dashboard_v1_project_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -483,7 +543,7 @@ func (x *QueryProjectUsageResponse) String() string {
 func (*QueryProjectUsageResponse) ProtoMessage() {}
 
 func (x *QueryProjectUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_project_proto_msgTypes[6]
+	mi := &file_holos_dashboard_v1_project_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -496,7 +556,7 @@ func (x *QueryProjectUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryProjectUsageResponse.ProtoReflect.Descriptor instead.
 func (*QueryProjectUsageResponse) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{6}
+	return file_holos_dashboard_v1_project_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *QueryProjectUsageResponse) GetPreviewHours() float64 {
@@ -524,7 +584,7 @@ var File_holos_dashboard_v1_project_proto protoreflect.FileDescriptor
 
 const file_holos_dashboard_v1_project_proto_rawDesc = "" +
 	"\n" +
-	" holos/dashboard/v1/project.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x03\n" +
+	" holos/dashboard/v1/project.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x03\n" +
 	"\aProject\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12B\n" +
@@ -553,7 +613,11 @@ const file_holos_dashboard_v1_project_proto_rawDesc = "" +
 	"\x14CreateProjectRequest\x12;\n" +
 	"\aproject\x18\x01 \x01(\v2\x1b.holos.dashboard.v1.ProjectB\x04\xe2A\x01\x02R\aproject\x12#\n" +
 	"\n" +
-	"project_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tprojectId\"\xd2\x01\n" +
+	"project_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tprojectId\"\x96\x01\n" +
+	"\x14UpdateProjectRequest\x12;\n" +
+	"\aproject\x18\x01 \x01(\v2\x1b.holos.dashboard.v1.ProjectB\x04\xe2A\x01\x02R\aproject\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask\"\xd2\x01\n" +
 	"\x18QueryProjectUsageRequest\x128\n" +
 	"\x04name\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bdashboard.holos.run/ProjectR\x04name\x12?\n" +
@@ -563,12 +627,13 @@ const file_holos_dashboard_v1_project_proto_rawDesc = "" +
 	"\x19QueryProjectUsageResponse\x12#\n" +
 	"\rpreview_hours\x18\x01 \x01(\x01R\fpreviewHours\x12'\n" +
 	"\x0fworkspace_hours\x18\x02 \x01(\x01R\x0eworkspaceHours\x12D\n" +
-	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime2\xdf\x04\n" +
+	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime2\xfe\x05\n" +
 	"\x0eProjectService\x12v\n" +
 	"\n" +
 	"GetProject\x12%.holos.dashboard.v1.GetProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=projects/*}\x12z\n" +
 	"\fListProjects\x12'.holos.dashboard.v1.ListProjectsRequest\x1a(.holos.dashboard.v1.ListProjectsResponse\"\x17\xdaA\x00\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/projects\x12\x8a\x01\n" +
-	"\rCreateProject\x12(.holos.dashboard.v1.CreateProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"2\xdaA\x12project,project_id\x82\xd3\xe4\x93\x02\x17:\aproject\"\f/v1/projects\x12\xb5\x01\n" +
+	"\rCreateProject\x12(.holos.dashboard.v1.CreateProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"2\xdaA\x12project,project_id\x82\xd3\xe4\x93\x02\x17:\aproject\"\f/v1/projects\x12\x9c\x01\n" +
+	"\rUpdateProject\x12(.holos.dashboard.v1.UpdateProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"D\xdaA\x13project,update_mask\x82\xd3\xe4\x93\x02(:\aproject2\x1d/v1/{project.name=projects/*}\x12\xb5\x01\n" +
 	"\x11QueryProjectUsage\x12,.holos.dashboard.v1.QueryProjectUsageRequest\x1a-.holos.dashboard.v1.QueryProjectUsageResponse\"C\xdaA\x18name,start_time,end_time\x82\xd3\xe4\x93\x02\"\x12 /v1/{name=projects/*}:queryUsage\x1a\x14\xcaA\x11console.holos.runBe\n" +
 	"\x16run.holos.dashboard.v1B\fProjectProtoP\x01Z;github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1b\x06proto3"
 
@@ -584,38 +649,44 @@ func file_holos_dashboard_v1_project_proto_rawDescGZIP() []byte {
 	return file_holos_dashboard_v1_project_proto_rawDescData
 }
 
-var file_holos_dashboard_v1_project_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_holos_dashboard_v1_project_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_holos_dashboard_v1_project_proto_goTypes = []any{
 	(*Project)(nil),                   // 0: holos.dashboard.v1.Project
 	(*GetProjectRequest)(nil),         // 1: holos.dashboard.v1.GetProjectRequest
 	(*ListProjectsRequest)(nil),       // 2: holos.dashboard.v1.ListProjectsRequest
 	(*ListProjectsResponse)(nil),      // 3: holos.dashboard.v1.ListProjectsResponse
 	(*CreateProjectRequest)(nil),      // 4: holos.dashboard.v1.CreateProjectRequest
-	(*QueryProjectUsageRequest)(nil),  // 5: holos.dashboard.v1.QueryProjectUsageRequest
-	(*QueryProjectUsageResponse)(nil), // 6: holos.dashboard.v1.QueryProjectUsageResponse
-	(*timestamppb.Timestamp)(nil),     // 7: google.protobuf.Timestamp
+	(*UpdateProjectRequest)(nil),      // 5: holos.dashboard.v1.UpdateProjectRequest
+	(*QueryProjectUsageRequest)(nil),  // 6: holos.dashboard.v1.QueryProjectUsageRequest
+	(*QueryProjectUsageResponse)(nil), // 7: holos.dashboard.v1.QueryProjectUsageResponse
+	(*timestamppb.Timestamp)(nil),     // 8: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),     // 9: google.protobuf.FieldMask
 }
 var file_holos_dashboard_v1_project_proto_depIdxs = []int32{
-	7,  // 0: holos.dashboard.v1.Project.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 1: holos.dashboard.v1.Project.update_time:type_name -> google.protobuf.Timestamp
+	8,  // 0: holos.dashboard.v1.Project.create_time:type_name -> google.protobuf.Timestamp
+	8,  // 1: holos.dashboard.v1.Project.update_time:type_name -> google.protobuf.Timestamp
 	0,  // 2: holos.dashboard.v1.ListProjectsResponse.projects:type_name -> holos.dashboard.v1.Project
 	0,  // 3: holos.dashboard.v1.CreateProjectRequest.project:type_name -> holos.dashboard.v1.Project
-	7,  // 4: holos.dashboard.v1.QueryProjectUsageRequest.start_time:type_name -> google.protobuf.Timestamp
-	7,  // 5: holos.dashboard.v1.QueryProjectUsageRequest.end_time:type_name -> google.protobuf.Timestamp
-	7,  // 6: holos.dashboard.v1.QueryProjectUsageResponse.last_report_time:type_name -> google.protobuf.Timestamp
-	1,  // 7: holos.dashboard.v1.ProjectService.GetProject:input_type -> holos.dashboard.v1.GetProjectRequest
-	2,  // 8: holos.dashboard.v1.ProjectService.ListProjects:input_type -> holos.dashboard.v1.ListProjectsRequest
-	4,  // 9: holos.dashboard.v1.ProjectService.CreateProject:input_type -> holos.dashboard.v1.CreateProjectRequest
-	5,  // 10: holos.dashboard.v1.ProjectService.QueryProjectUsage:input_type -> holos.dashboard.v1.QueryProjectUsageRequest
-	0,  // 11: holos.dashboard.v1.ProjectService.GetProject:output_type -> holos.dashboard.v1.Project
-	3,  // 12: holos.dashboard.v1.ProjectService.ListProjects:output_type -> holos.dashboard.v1.ListProjectsResponse
-	0,  // 13: holos.dashboard.v1.ProjectService.CreateProject:output_type -> holos.dashboard.v1.Project
-	6,  // 14: holos.dashboard.v1.ProjectService.QueryProjectUsage:output_type -> holos.dashboard.v1.QueryProjectUsageResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	0,  // 4: holos.dashboard.v1.UpdateProjectRequest.project:type_name -> holos.dashboard.v1.Project
+	9,  // 5: holos.dashboard.v1.UpdateProjectRequest.update_mask:type_name -> google.protobuf.FieldMask
+	8,  // 6: holos.dashboard.v1.QueryProjectUsageRequest.start_time:type_name -> google.protobuf.Timestamp
+	8,  // 7: holos.dashboard.v1.QueryProjectUsageRequest.end_time:type_name -> google.protobuf.Timestamp
+	8,  // 8: holos.dashboard.v1.QueryProjectUsageResponse.last_report_time:type_name -> google.protobuf.Timestamp
+	1,  // 9: holos.dashboard.v1.ProjectService.GetProject:input_type -> holos.dashboard.v1.GetProjectRequest
+	2,  // 10: holos.dashboard.v1.ProjectService.ListProjects:input_type -> holos.dashboard.v1.ListProjectsRequest
+	4,  // 11: holos.dashboard.v1.ProjectService.CreateProject:input_type -> holos.dashboard.v1.CreateProjectRequest
+	5,  // 12: holos.dashboard.v1.ProjectService.UpdateProject:input_type -> holos.dashboard.v1.UpdateProjectRequest
+	6,  // 13: holos.dashboard.v1.ProjectService.QueryProjectUsage:input_type -> holos.dashboard.v1.QueryProjectUsageRequest
+	0,  // 14: holos.dashboard.v1.ProjectService.GetProject:output_type -> holos.dashboard.v1.Project
+	3,  // 15: holos.dashboard.v1.ProjectService.ListProjects:output_type -> holos.dashboard.v1.ListProjectsResponse
+	0,  // 16: holos.dashboard.v1.ProjectService.CreateProject:output_type -> holos.dashboard.v1.Project
+	0,  // 17: holos.dashboard.v1.ProjectService.UpdateProject:output_type -> holos.dashboard.v1.Project
+	7,  // 18: holos.dashboard.v1.ProjectService.QueryProjectUsage:output_type -> holos.dashboard.v1.QueryProjectUsageResponse
+	14, // [14:19] is the sub-list for method output_type
+	9,  // [9:14] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_holos_dashboard_v1_project_proto_init() }
@@ -629,7 +700,7 @@ func file_holos_dashboard_v1_project_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_project_proto_rawDesc), len(file_holos_dashboard_v1_project_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -27,8 +27,8 @@ const (
 )
 
 // Organization is one customer of the Holos Dashboard. It is the parent of the
-// customer's projects and billing accounts. Its members sign in with the
-// organization's identity provider.
+// customer's projects and billing accounts. Its members sign in through
+// WorkOS.
 type Organization struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the organization, such as
@@ -163,7 +163,7 @@ type ListOrganizationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The most organizations to return in one page. The server may return
 	// fewer. Unset or 0 means a default of 50; values above 1000 are read as
-	// 1000.
+	// 1000. A negative value is refused with INVALID_ARGUMENT.
 	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the

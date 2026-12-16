@@ -10,6 +10,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/field_info.proto";
 import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
@@ -65,6 +66,17 @@ service BillingAccountService {
       body: "subscription"
     };
     option (google.api.method_signature) = "parent,subscription,subscription_id";
+  }
+
+  // Updates a subscription. Only `plan` and `end_time` can be changed. Only
+  // Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED.
+  rpc UpdateSubscription(UpdateSubscriptionRequest) returns (Subscription) {
+    option (google.api.http) = {
+      patch: "/v1/{subscription.name=billingAccounts/*/subscriptions/*}"
+      body: "subscription"
+    };
+    option (google.api.method_signature) = "subscription,update_mask";
   }
 }
 
@@ -144,13 +156,13 @@ message Subscription {
   string display_name = 3 [(google.api.field_behavior) = OPTIONAL];
 
   // The plan the subscription is for, such as `pilot`.
-  string plan = 4 [
+  string plan = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // When the subscription starts.
+  google.protobuf.Timestamp start_time = 5 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.field_behavior) = IMMUTABLE
   ];
-
-  // When the subscription starts.
-  google.protobuf.Timestamp start_time = 5 [(google.api.field_behavior) = REQUIRED];
 
   // When the subscription ends. Unset means it does not end.
   google.protobuf.Timestamp end_time = 6 [(google.api.field_behavior) = OPTIONAL];
@@ -179,7 +191,7 @@ message GetBillingAccountRequest {
 message ListBillingAccountsRequest {
   // The most billing accounts to return in one page. The server may return
   // fewer. Unset or 0 means a default of 50; values above 1000 are read as
-  // 1000.
+  // 1000. A negative value is refused with INVALID_ARGUMENT.
   int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
 
   // The next_page_token of a previous response, to get the page after it.
@@ -234,7 +246,7 @@ message ListSubscriptionsRequest {
 
   // The most subscriptions to return in one page. The server may return
   // fewer. Unset or 0 means a default of 50; values above 1000 are read as
-  // 1000.
+  // 1000. A negative value is refused with INVALID_ARGUMENT.
   int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // The next_page_token of a previous response, to get the page after it.
@@ -269,4 +281,15 @@ message CreateSubscriptionRequest {
   // name. It must be 1 to 63 lower-case letters, digits or hyphens, start
   // with a letter and end with a letter or digit.
   string subscription_id = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of BillingAccountService.UpdateSubscription.
+message UpdateSubscriptionRequest {
+  // The subscription to update. Its name says which subscription.
+  Subscription subscription = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update. Only `plan` and `end_time` are allowed; any other
+  // path is refused with INVALID_ARGUMENT. Unset means the allowed fields
+  // that are set in subscription.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }

@@ -60,6 +60,9 @@ const (
 	// ProjectServiceCreateProjectProcedure is the fully-qualified name of the ProjectService's
 	// CreateProject RPC.
 	ProjectServiceCreateProjectProcedure = "/holos.dashboard.v1.ProjectService/CreateProject"
+	// ProjectServiceUpdateProjectProcedure is the fully-qualified name of the ProjectService's
+	// UpdateProject RPC.
+	ProjectServiceUpdateProjectProcedure = "/holos.dashboard.v1.ProjectService/UpdateProject"
 	// ProjectServiceQueryProjectUsageProcedure is the fully-qualified name of the ProjectService's
 	// QueryProjectUsage RPC.
 	ProjectServiceQueryProjectUsageProcedure = "/holos.dashboard.v1.ProjectService/QueryProjectUsage"
@@ -76,9 +79,14 @@ type ProjectServiceClient interface {
 	// Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED.
 	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
+	// Updates a project. Only `display_name` and `billing_account` can be
+	// changed. Only Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours and the
-	// workspace-hours. The server adds them up from the snapshots that the
-	// project's agents report.
+	// workspace-hours. The server adds them up from the snapshots of every
+	// agent the project has had in the range. Since a project has at most one
+	// active agent at a time, the agents' reports do not overlap.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 
@@ -111,6 +119,12 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("CreateProject")),
 			connect.WithClientOptions(opts...),
 		),
+		updateProject: connect.NewClient[v1.UpdateProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceUpdateProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UpdateProject")),
+			connect.WithClientOptions(opts...),
+		),
 		queryProjectUsage: connect.NewClient[v1.QueryProjectUsageRequest, v1.QueryProjectUsageResponse](
 			httpClient,
 			baseURL+ProjectServiceQueryProjectUsageProcedure,
@@ -125,6 +139,7 @@ type projectServiceClient struct {
 	getProject        *connect.Client[v1.GetProjectRequest, v1.Project]
 	listProjects      *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
 	createProject     *connect.Client[v1.CreateProjectRequest, v1.Project]
+	updateProject     *connect.Client[v1.UpdateProjectRequest, v1.Project]
 	queryProjectUsage *connect.Client[v1.QueryProjectUsageRequest, v1.QueryProjectUsageResponse]
 }
 
@@ -143,6 +158,11 @@ func (c *projectServiceClient) CreateProject(ctx context.Context, req *connect.R
 	return c.createProject.CallUnary(ctx, req)
 }
 
+// UpdateProject calls holos.dashboard.v1.ProjectService.UpdateProject.
+func (c *projectServiceClient) UpdateProject(ctx context.Context, req *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.updateProject.CallUnary(ctx, req)
+}
+
 // QueryProjectUsage calls holos.dashboard.v1.ProjectService.QueryProjectUsage.
 func (c *projectServiceClient) QueryProjectUsage(ctx context.Context, req *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error) {
 	return c.queryProjectUsage.CallUnary(ctx, req)
@@ -159,9 +179,14 @@ type ProjectServiceHandler interface {
 	// Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED.
 	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
+	// Updates a project. Only `display_name` and `billing_account` can be
+	// changed. Only Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours and the
-	// workspace-hours. The server adds them up from the snapshots that the
-	// project's agents report.
+	// workspace-hours. The server adds them up from the snapshots of every
+	// agent the project has had in the range. Since a project has at most one
+	// active agent at a time, the agents' reports do not overlap.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 
@@ -190,6 +215,12 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("CreateProject")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceUpdateProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceUpdateProjectProcedure,
+		svc.UpdateProject,
+		connect.WithSchema(projectServiceMethods.ByName("UpdateProject")),
+		connect.WithHandlerOptions(opts...),
+	)
 	projectServiceQueryProjectUsageHandler := connect.NewUnaryHandler(
 		ProjectServiceQueryProjectUsageProcedure,
 		svc.QueryProjectUsage,
@@ -204,6 +235,8 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 			projectServiceListProjectsHandler.ServeHTTP(w, r)
 		case ProjectServiceCreateProjectProcedure:
 			projectServiceCreateProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceUpdateProjectProcedure:
+			projectServiceUpdateProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceQueryProjectUsageProcedure:
 			projectServiceQueryProjectUsageHandler.ServeHTTP(w, r)
 		default:
@@ -225,6 +258,10 @@ func (UnimplementedProjectServiceHandler) ListProjects(context.Context, *connect
 
 func (UnimplementedProjectServiceHandler) CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.dashboard.v1.ProjectService.CreateProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.dashboard.v1.ProjectService.UpdateProject is not implemented"))
 }
 
 func (UnimplementedProjectServiceHandler) QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error) {

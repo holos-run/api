@@ -42,9 +42,9 @@ Create, Update and Delete of layers, stacks and data services return a
 |---|---|---|
 | Organization | `organizations/{organization}` | Get, List, Create (staff) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
-| Project | `projects/{project}` | Get, List, Create (staff), QueryProjectUsage |
+| Project | `projects/{project}` | Get, List, Create (staff), Update (staff), QueryProjectUsage |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
-| Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff) |
+| Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/agents/{agent}` | Get, List, RevokeAgent |
 | EnrollmentToken | `projects/{project}/enrollmentTokens/{enrollment_token}` | Get, List, Create, Delete |
 

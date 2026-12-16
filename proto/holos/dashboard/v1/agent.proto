@@ -47,7 +47,8 @@ service AgentService {
 }
 
 // Agent is the program that runs in the namespace of a project on the
-// customer's platform and reports its usage. It is enrolled with an
+// customer's platform and reports its usage. A project has at most one active
+// agent: when a new agent enrolls, the old one is revoked. It is enrolled with an
 // enrollment token, and signs every call with an Ed25519 key that it made in
 // the cluster. The private key never leaves the cluster.
 message Agent {
@@ -86,7 +87,8 @@ message Agent {
   bytes public_key = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The ID of the agent's key: the SHA-256 of public_key, in lower-case hex.
-  // The agent sends it in the `Holos-Agent-Key-Id` header of every call.
+  // The agent sends it in the `Holos-Agent-Key-Id` header of every call. No
+  // two agents have the same key ID.
   string key_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The resource name of the enrollment token the agent exchanged.
@@ -147,7 +149,8 @@ message ListAgentsRequest {
   ];
 
   // The most agents to return in one page. The server may return fewer.
-  // Unset or 0 means a default of 50; values above 1000 are read as 1000.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+  // negative value is refused with INVALID_ARGUMENT.
   int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // The next_page_token of a previous response, to get the page after it.

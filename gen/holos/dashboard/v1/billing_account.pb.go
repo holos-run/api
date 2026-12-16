@@ -13,6 +13,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -351,7 +352,7 @@ type ListBillingAccountsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The most billing accounts to return in one page. The server may return
 	// fewer. Unset or 0 means a default of 50; values above 1000 are read as
-	// 1000.
+	// 1000. A negative value is refused with INVALID_ARGUMENT.
 	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the
@@ -583,7 +584,7 @@ type ListSubscriptionsRequest struct {
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The most subscriptions to return in one page. The server may return
 	// fewer. Unset or 0 means a default of 50; values above 1000 are read as
-	// 1000.
+	// 1000. A negative value is refused with INVALID_ARGUMENT.
 	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the
@@ -767,11 +768,68 @@ func (x *CreateSubscriptionRequest) GetSubscriptionId() string {
 	return ""
 }
 
+// The request of BillingAccountService.UpdateSubscription.
+type UpdateSubscriptionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The subscription to update. Its name says which subscription.
+	Subscription *Subscription `protobuf:"bytes,1,opt,name=subscription,proto3" json:"subscription,omitempty"`
+	// The fields to update. Only `plan` and `end_time` are allowed; any other
+	// path is refused with INVALID_ARGUMENT. Unset means the allowed fields
+	// that are set in subscription.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateSubscriptionRequest) Reset() {
+	*x = UpdateSubscriptionRequest{}
+	mi := &file_holos_dashboard_v1_billing_account_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSubscriptionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSubscriptionRequest) ProtoMessage() {}
+
+func (x *UpdateSubscriptionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_dashboard_v1_billing_account_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSubscriptionRequest.ProtoReflect.Descriptor instead.
+func (*UpdateSubscriptionRequest) Descriptor() ([]byte, []int) {
+	return file_holos_dashboard_v1_billing_account_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *UpdateSubscriptionRequest) GetSubscription() *Subscription {
+	if x != nil {
+		return x.Subscription
+	}
+	return nil
+}
+
+func (x *UpdateSubscriptionRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
 var File_holos_dashboard_v1_billing_account_proto protoreflect.FileDescriptor
 
 const file_holos_dashboard_v1_billing_account_proto_rawDesc = "" +
 	"\n" +
-	"(holos/dashboard/v1/billing_account.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaa\x03\n" +
+	"(holos/dashboard/v1/billing_account.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaa\x03\n" +
 	"\x0eBillingAccount\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12B\n" +
@@ -786,10 +844,10 @@ const file_holos_dashboard_v1_billing_account_proto_rawDesc = "" +
 	"\fSubscription\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
-	"\fdisplay_name\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12\x19\n" +
-	"\x04plan\x18\x04 \x01(\tB\x05\xe2A\x02\x02\x05R\x04plan\x12?\n" +
+	"\fdisplay_name\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12\x18\n" +
+	"\x04plan\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x04plan\x12@\n" +
 	"\n" +
-	"start_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\tstartTime\x12;\n" +
+	"start_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x05\xe2A\x02\x02\x05R\tstartTime\x12;\n" +
 	"\bend_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\aendTime\x12B\n" +
 	"\x05state\x18\a \x01(\x0e2&.holos.dashboard.v1.Subscription.StateB\x04\xe2A\x01\x03R\x05state\x12A\n" +
 	"\vcreate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -830,14 +888,20 @@ const file_holos_dashboard_v1_billing_account_proto_rawDesc = "" +
 	"\x19CreateSubscriptionRequest\x12A\n" +
 	"\x06parent\x18\x01 \x01(\tB)\xe2A\x01\x02\xfaA\"\x12 dashboard.holos.run/SubscriptionR\x06parent\x12J\n" +
 	"\fsubscription\x18\x02 \x01(\v2 .holos.dashboard.v1.SubscriptionB\x04\xe2A\x01\x02R\fsubscription\x12-\n" +
-	"\x0fsubscription_id\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x0esubscriptionId2\xbf\b\n" +
+	"\x0fsubscription_id\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x0esubscriptionId\"\xaa\x01\n" +
+	"\x19UpdateSubscriptionRequest\x12J\n" +
+	"\fsubscription\x18\x01 \x01(\v2 .holos.dashboard.v1.SubscriptionB\x04\xe2A\x01\x02R\fsubscription\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask2\x93\n" +
+	"\n" +
 	"\x15BillingAccountService\x12\x92\x01\n" +
 	"\x11GetBillingAccount\x12,.holos.dashboard.v1.GetBillingAccountRequest\x1a\".holos.dashboard.v1.BillingAccount\"+\xdaA\x04name\x82\xd3\xe4\x93\x02\x1e\x12\x1c/v1/{name=billingAccounts/*}\x12\x96\x01\n" +
 	"\x13ListBillingAccounts\x12..holos.dashboard.v1.ListBillingAccountsRequest\x1a/.holos.dashboard.v1.ListBillingAccountsResponse\"\x1e\xdaA\x00\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/billingAccounts\x12\xbe\x01\n" +
 	"\x14CreateBillingAccount\x12/.holos.dashboard.v1.CreateBillingAccountRequest\x1a\".holos.dashboard.v1.BillingAccount\"Q\xdaA\"billing_account,billing_account_id\x82\xd3\xe4\x93\x02&:\x0fbilling_account\"\x13/v1/billingAccounts\x12\x9c\x01\n" +
 	"\x0fGetSubscription\x12*.holos.dashboard.v1.GetSubscriptionRequest\x1a .holos.dashboard.v1.Subscription\";\xdaA\x04name\x82\xd3\xe4\x93\x02.\x12,/v1/{name=billingAccounts/*/subscriptions/*}\x12\xaf\x01\n" +
 	"\x11ListSubscriptions\x12,.holos.dashboard.v1.ListSubscriptionsRequest\x1a-.holos.dashboard.v1.ListSubscriptionsResponse\"=\xdaA\x06parent\x82\xd3\xe4\x93\x02.\x12,/v1/{parent=billingAccounts/*}/subscriptions\x12\xcf\x01\n" +
-	"\x12CreateSubscription\x12-.holos.dashboard.v1.CreateSubscriptionRequest\x1a .holos.dashboard.v1.Subscription\"h\xdaA#parent,subscription,subscription_id\x82\xd3\xe4\x93\x02<:\fsubscription\",/v1/{parent=billingAccounts/*}/subscriptions\x1a\x14\xcaA\x11console.holos.runBl\n" +
+	"\x12CreateSubscription\x12-.holos.dashboard.v1.CreateSubscriptionRequest\x1a .holos.dashboard.v1.Subscription\"h\xdaA#parent,subscription,subscription_id\x82\xd3\xe4\x93\x02<:\fsubscription\",/v1/{parent=billingAccounts/*}/subscriptions\x12\xd1\x01\n" +
+	"\x12UpdateSubscription\x12-.holos.dashboard.v1.UpdateSubscriptionRequest\x1a .holos.dashboard.v1.Subscription\"j\xdaA\x18subscription,update_mask\x82\xd3\xe4\x93\x02I:\fsubscription29/v1/{subscription.name=billingAccounts/*/subscriptions/*}\x1a\x14\xcaA\x11console.holos.runBl\n" +
 	"\x16run.holos.dashboard.v1B\x13BillingAccountProtoP\x01Z;github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1b\x06proto3"
 
 var (
@@ -853,7 +917,7 @@ func file_holos_dashboard_v1_billing_account_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_dashboard_v1_billing_account_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_holos_dashboard_v1_billing_account_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_holos_dashboard_v1_billing_account_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_holos_dashboard_v1_billing_account_proto_goTypes = []any{
 	(Subscription_State)(0),             // 0: holos.dashboard.v1.Subscription.State
 	(*BillingAccount)(nil),              // 1: holos.dashboard.v1.BillingAccount
@@ -866,37 +930,43 @@ var file_holos_dashboard_v1_billing_account_proto_goTypes = []any{
 	(*ListSubscriptionsRequest)(nil),    // 8: holos.dashboard.v1.ListSubscriptionsRequest
 	(*ListSubscriptionsResponse)(nil),   // 9: holos.dashboard.v1.ListSubscriptionsResponse
 	(*CreateSubscriptionRequest)(nil),   // 10: holos.dashboard.v1.CreateSubscriptionRequest
-	(*timestamppb.Timestamp)(nil),       // 11: google.protobuf.Timestamp
+	(*UpdateSubscriptionRequest)(nil),   // 11: holos.dashboard.v1.UpdateSubscriptionRequest
+	(*timestamppb.Timestamp)(nil),       // 12: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),       // 13: google.protobuf.FieldMask
 }
 var file_holos_dashboard_v1_billing_account_proto_depIdxs = []int32{
-	11, // 0: holos.dashboard.v1.BillingAccount.create_time:type_name -> google.protobuf.Timestamp
-	11, // 1: holos.dashboard.v1.BillingAccount.update_time:type_name -> google.protobuf.Timestamp
-	11, // 2: holos.dashboard.v1.Subscription.start_time:type_name -> google.protobuf.Timestamp
-	11, // 3: holos.dashboard.v1.Subscription.end_time:type_name -> google.protobuf.Timestamp
+	12, // 0: holos.dashboard.v1.BillingAccount.create_time:type_name -> google.protobuf.Timestamp
+	12, // 1: holos.dashboard.v1.BillingAccount.update_time:type_name -> google.protobuf.Timestamp
+	12, // 2: holos.dashboard.v1.Subscription.start_time:type_name -> google.protobuf.Timestamp
+	12, // 3: holos.dashboard.v1.Subscription.end_time:type_name -> google.protobuf.Timestamp
 	0,  // 4: holos.dashboard.v1.Subscription.state:type_name -> holos.dashboard.v1.Subscription.State
-	11, // 5: holos.dashboard.v1.Subscription.create_time:type_name -> google.protobuf.Timestamp
-	11, // 6: holos.dashboard.v1.Subscription.update_time:type_name -> google.protobuf.Timestamp
+	12, // 5: holos.dashboard.v1.Subscription.create_time:type_name -> google.protobuf.Timestamp
+	12, // 6: holos.dashboard.v1.Subscription.update_time:type_name -> google.protobuf.Timestamp
 	1,  // 7: holos.dashboard.v1.ListBillingAccountsResponse.billing_accounts:type_name -> holos.dashboard.v1.BillingAccount
 	1,  // 8: holos.dashboard.v1.CreateBillingAccountRequest.billing_account:type_name -> holos.dashboard.v1.BillingAccount
 	2,  // 9: holos.dashboard.v1.ListSubscriptionsResponse.subscriptions:type_name -> holos.dashboard.v1.Subscription
 	2,  // 10: holos.dashboard.v1.CreateSubscriptionRequest.subscription:type_name -> holos.dashboard.v1.Subscription
-	3,  // 11: holos.dashboard.v1.BillingAccountService.GetBillingAccount:input_type -> holos.dashboard.v1.GetBillingAccountRequest
-	4,  // 12: holos.dashboard.v1.BillingAccountService.ListBillingAccounts:input_type -> holos.dashboard.v1.ListBillingAccountsRequest
-	6,  // 13: holos.dashboard.v1.BillingAccountService.CreateBillingAccount:input_type -> holos.dashboard.v1.CreateBillingAccountRequest
-	7,  // 14: holos.dashboard.v1.BillingAccountService.GetSubscription:input_type -> holos.dashboard.v1.GetSubscriptionRequest
-	8,  // 15: holos.dashboard.v1.BillingAccountService.ListSubscriptions:input_type -> holos.dashboard.v1.ListSubscriptionsRequest
-	10, // 16: holos.dashboard.v1.BillingAccountService.CreateSubscription:input_type -> holos.dashboard.v1.CreateSubscriptionRequest
-	1,  // 17: holos.dashboard.v1.BillingAccountService.GetBillingAccount:output_type -> holos.dashboard.v1.BillingAccount
-	5,  // 18: holos.dashboard.v1.BillingAccountService.ListBillingAccounts:output_type -> holos.dashboard.v1.ListBillingAccountsResponse
-	1,  // 19: holos.dashboard.v1.BillingAccountService.CreateBillingAccount:output_type -> holos.dashboard.v1.BillingAccount
-	2,  // 20: holos.dashboard.v1.BillingAccountService.GetSubscription:output_type -> holos.dashboard.v1.Subscription
-	9,  // 21: holos.dashboard.v1.BillingAccountService.ListSubscriptions:output_type -> holos.dashboard.v1.ListSubscriptionsResponse
-	2,  // 22: holos.dashboard.v1.BillingAccountService.CreateSubscription:output_type -> holos.dashboard.v1.Subscription
-	17, // [17:23] is the sub-list for method output_type
-	11, // [11:17] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	2,  // 11: holos.dashboard.v1.UpdateSubscriptionRequest.subscription:type_name -> holos.dashboard.v1.Subscription
+	13, // 12: holos.dashboard.v1.UpdateSubscriptionRequest.update_mask:type_name -> google.protobuf.FieldMask
+	3,  // 13: holos.dashboard.v1.BillingAccountService.GetBillingAccount:input_type -> holos.dashboard.v1.GetBillingAccountRequest
+	4,  // 14: holos.dashboard.v1.BillingAccountService.ListBillingAccounts:input_type -> holos.dashboard.v1.ListBillingAccountsRequest
+	6,  // 15: holos.dashboard.v1.BillingAccountService.CreateBillingAccount:input_type -> holos.dashboard.v1.CreateBillingAccountRequest
+	7,  // 16: holos.dashboard.v1.BillingAccountService.GetSubscription:input_type -> holos.dashboard.v1.GetSubscriptionRequest
+	8,  // 17: holos.dashboard.v1.BillingAccountService.ListSubscriptions:input_type -> holos.dashboard.v1.ListSubscriptionsRequest
+	10, // 18: holos.dashboard.v1.BillingAccountService.CreateSubscription:input_type -> holos.dashboard.v1.CreateSubscriptionRequest
+	11, // 19: holos.dashboard.v1.BillingAccountService.UpdateSubscription:input_type -> holos.dashboard.v1.UpdateSubscriptionRequest
+	1,  // 20: holos.dashboard.v1.BillingAccountService.GetBillingAccount:output_type -> holos.dashboard.v1.BillingAccount
+	5,  // 21: holos.dashboard.v1.BillingAccountService.ListBillingAccounts:output_type -> holos.dashboard.v1.ListBillingAccountsResponse
+	1,  // 22: holos.dashboard.v1.BillingAccountService.CreateBillingAccount:output_type -> holos.dashboard.v1.BillingAccount
+	2,  // 23: holos.dashboard.v1.BillingAccountService.GetSubscription:output_type -> holos.dashboard.v1.Subscription
+	9,  // 24: holos.dashboard.v1.BillingAccountService.ListSubscriptions:output_type -> holos.dashboard.v1.ListSubscriptionsResponse
+	2,  // 25: holos.dashboard.v1.BillingAccountService.CreateSubscription:output_type -> holos.dashboard.v1.Subscription
+	2,  // 26: holos.dashboard.v1.BillingAccountService.UpdateSubscription:output_type -> holos.dashboard.v1.Subscription
+	20, // [20:27] is the sub-list for method output_type
+	13, // [13:20] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_holos_dashboard_v1_billing_account_proto_init() }
@@ -910,7 +980,7 @@ func file_holos_dashboard_v1_billing_account_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_billing_account_proto_rawDesc), len(file_holos_dashboard_v1_billing_account_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

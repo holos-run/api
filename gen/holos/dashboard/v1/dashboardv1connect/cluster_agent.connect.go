@@ -47,16 +47,29 @@ const (
 // ClusterAgentServiceClient is a client for the holos.dashboard.v1.ClusterAgentService service.
 type ClusterAgentServiceClient interface {
 	// Exchanges an enrollment token for an enrolled agent. The agent makes an
-	// Ed25519 key pair in the cluster, sends the public key and the token's
-	// secret, and signs the call with the new private key, as the service
-	// describes. The signature proves that the agent holds the private key.
+	// Ed25519 key pair in the cluster, and stores the private key, such as in a
+	// Kubernetes Secret, before it calls this method. It sends the public key
+	// and the token's secret, and signs the call with the new private key, as
+	// the service describes. The signature proves that the agent holds the
+	// private key.
 	//
-	// The token must be active: not used, not expired and not deleted. The
-	// server marks it used and creates the agent in the token's project in one
-	// step. If the token was already exchanged for the same public key, the
-	// server returns that agent again, so the agent can retry after a lost
-	// response. A token that cannot be exchanged is refused with
-	// UNAUTHENTICATED.
+	// A public key that is not 32 bytes, or that is of small order, is refused
+	// with INVALID_ARGUMENT. A public key is enrolled at most once, so no two
+	// agents share a key ID.
+	//
+	// The server decides in this order:
+	//
+	//  1. If the token was used and the agent it enrolled has this public key,
+	//     the server returns that agent as it is now, whether or not the token
+	//     has expired since. This lets the agent retry after a lost response. A
+	//     revoked agent stays revoked; an exchange never makes it active again.
+	//  2. If any other agent, active or revoked, has this public key, the call
+	//     is refused with KEY_ALREADY_ENROLLED.
+	//  3. The token must be active: not used and not expired. A deleted token
+	//     no longer exists. Any other token is refused with TOKEN_INVALID.
+	//  4. The server marks the token used and creates the agent in the token's
+	//     project in one step. A project has at most one active agent, so if
+	//     the project already has one, the same step revokes it.
 	ExchangeEnrollmentToken(context.Context, *connect.Request[v1.ExchangeEnrollmentTokenRequest]) (*connect.Response[v1.ExchangeEnrollmentTokenResponse], error)
 	// Reports what the agent counted at one moment: the active previews and the
 	// running workspaces of its namespace. The server adds up preview-hours and
@@ -110,16 +123,29 @@ func (c *clusterAgentServiceClient) ReportUsageSnapshot(ctx context.Context, req
 // service.
 type ClusterAgentServiceHandler interface {
 	// Exchanges an enrollment token for an enrolled agent. The agent makes an
-	// Ed25519 key pair in the cluster, sends the public key and the token's
-	// secret, and signs the call with the new private key, as the service
-	// describes. The signature proves that the agent holds the private key.
+	// Ed25519 key pair in the cluster, and stores the private key, such as in a
+	// Kubernetes Secret, before it calls this method. It sends the public key
+	// and the token's secret, and signs the call with the new private key, as
+	// the service describes. The signature proves that the agent holds the
+	// private key.
 	//
-	// The token must be active: not used, not expired and not deleted. The
-	// server marks it used and creates the agent in the token's project in one
-	// step. If the token was already exchanged for the same public key, the
-	// server returns that agent again, so the agent can retry after a lost
-	// response. A token that cannot be exchanged is refused with
-	// UNAUTHENTICATED.
+	// A public key that is not 32 bytes, or that is of small order, is refused
+	// with INVALID_ARGUMENT. A public key is enrolled at most once, so no two
+	// agents share a key ID.
+	//
+	// The server decides in this order:
+	//
+	//  1. If the token was used and the agent it enrolled has this public key,
+	//     the server returns that agent as it is now, whether or not the token
+	//     has expired since. This lets the agent retry after a lost response. A
+	//     revoked agent stays revoked; an exchange never makes it active again.
+	//  2. If any other agent, active or revoked, has this public key, the call
+	//     is refused with KEY_ALREADY_ENROLLED.
+	//  3. The token must be active: not used and not expired. A deleted token
+	//     no longer exists. Any other token is refused with TOKEN_INVALID.
+	//  4. The server marks the token used and creates the agent in the token's
+	//     project in one step. A project has at most one active agent, so if
+	//     the project already has one, the same step revokes it.
 	ExchangeEnrollmentToken(context.Context, *connect.Request[v1.ExchangeEnrollmentTokenRequest]) (*connect.Response[v1.ExchangeEnrollmentTokenResponse], error)
 	// Reports what the agent counted at one moment: the active previews and the
 	// running workspaces of its namespace. The server adds up preview-hours and

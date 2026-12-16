@@ -31,6 +31,9 @@ const (
 type ExchangeEnrollmentTokenRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The secret of the enrollment token, as CreateEnrollmentToken returned it.
+	// It is an opaque ASCII string with no whitespace. The agent trims any
+	// whitespace around it, such as a line feed at the end of a Secret, before
+	// it sends it.
 	EnrollmentTokenSecret string `protobuf:"bytes,1,opt,name=enrollment_token_secret,json=enrollmentTokenSecret,proto3" json:"enrollment_token_secret,omitempty"`
 	// The agent's Ed25519 public key, 32 bytes, as RFC 8032 encodes it.
 	PublicKey []byte `protobuf:"bytes,2,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
@@ -153,7 +156,10 @@ type ReportUsageSnapshotRequest struct {
 	// The resource name of the agent, as ExchangeEnrollmentToken returned it.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the agent picks for the snapshot. A retry of the same snapshot
-	// sends the same request_id, and the server counts the snapshot once.
+	// sends the same request_id, and the server counts the snapshot once. The
+	// server keeps each request_id of an agent for at least 24 hours. A
+	// request_id the agent already used returns the first snapshot unchanged,
+	// whatever the rest of the new request says.
 	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// The number of previews that were active. Unset means 0.
 	ActivePreviewCount int32 `protobuf:"varint,3,opt,name=active_preview_count,json=activePreviewCount,proto3" json:"active_preview_count,omitempty"`

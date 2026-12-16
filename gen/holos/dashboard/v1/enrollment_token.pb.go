@@ -96,8 +96,9 @@ type EnrollmentToken struct {
 	Uid string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
 	// A human-readable note about what the token is for, up to 63 characters.
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// The secret the agent exchanges. It is set only in the response of
-	// CreateEnrollmentToken, and is empty in every other response.
+	// The secret the agent exchanges, an opaque ASCII string with no
+	// whitespace. It is set only in the response of CreateEnrollmentToken, and
+	// is empty in every other response.
 	Secret string `protobuf:"bytes,4,opt,name=secret,proto3" json:"secret,omitempty"`
 	// The state of the token.
 	State EnrollmentToken_State `protobuf:"varint,5,opt,name=state,proto3,enum=holos.dashboard.v1.EnrollmentToken_State" json:"state,omitempty"`
@@ -262,7 +263,7 @@ type ListEnrollmentTokensRequest struct {
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The most enrollment tokens to return in one page. The server may return
 	// fewer. Unset or 0 means a default of 50; values above 1000 are read as
-	// 1000.
+	// 1000. A negative value is refused with INVALID_ARGUMENT.
 	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the

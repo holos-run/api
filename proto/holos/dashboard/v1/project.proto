@@ -25,6 +25,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/field_info.proto";
 import "google/api/resource.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
@@ -60,18 +61,31 @@ service ProjectService {
     option (google.api.method_signature) = "project,project_id";
   }
 
+  // Updates a project. Only `display_name` and `billing_account` can be
+  // changed. Only Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED.
+  rpc UpdateProject(UpdateProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      patch: "/v1/{project.name=projects/*}"
+      body: "project"
+    };
+    option (google.api.method_signature) = "project,update_mask";
+  }
+
   // Gets the usage of a project over a time range: the preview-hours and the
-  // workspace-hours. The server adds them up from the snapshots that the
-  // project's agents report.
+  // workspace-hours. The server adds them up from the snapshots of every
+  // agent the project has had in the range. Since a project has at most one
+  // active agent at a time, the agents' reports do not overlap.
   rpc QueryProjectUsage(QueryProjectUsageRequest) returns (QueryProjectUsageResponse) {
     option (google.api.http) = {get: "/v1/{name=projects/*}:queryUsage"};
     option (google.api.method_signature) = "name,start_time,end_time";
   }
 }
 
-// Project is one project that a customer claimed on its platform, where the
-// customer runs one agent. It belongs to one organization and is billed to
-// one billing account.
+// Project is one project that a customer claimed on its platform: one
+// namespace, with at most one active agent at a time. When a new agent
+// enrolls, the old one is revoked. A project belongs to one organization and
+// is billed to one billing account.
 //
 // This is a dashboard project. It is not a `holos.api.v1` project.
 message Project {
@@ -134,7 +148,8 @@ message GetProjectRequest {
 // The request of ProjectService.ListProjects.
 message ListProjectsRequest {
   // The most projects to return in one page. The server may return fewer.
-  // Unset or 0 means a default of 50; values above 1000 are read as 1000.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+  // negative value is refused with INVALID_ARGUMENT.
   int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
 
   // The next_page_token of a previous response, to get the page after it.
@@ -168,6 +183,17 @@ message CreateProjectRequest {
   // letters, digits or hyphens, start with a letter and end with a letter or
   // digit.
   string project_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of ProjectService.UpdateProject.
+message UpdateProjectRequest {
+  // The project to update. Its name says which project.
+  Project project = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update. Only `display_name` and `billing_account` are
+  // allowed; any other path is refused with INVALID_ARGUMENT. Unset means
+  // the allowed fields that are set in project.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of ProjectService.QueryProjectUsage.
