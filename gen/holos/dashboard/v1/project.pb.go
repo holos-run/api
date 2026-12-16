@@ -29,6 +29,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
@@ -525,8 +526,12 @@ type QueryProjectUsageResponse struct {
 	// When the server last received a usage snapshot from an agent of the
 	// project. Unset when it has received none.
 	LastReportTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_report_time,json=lastReportTime,proto3" json:"last_report_time,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The part of the time range in which no usage snapshot held, because no
+	// agent reported. The hours of the range count nothing for it. The part of
+	// the range after the time of the query is not counted as a gap.
+	GapDuration   *durationpb.Duration `protobuf:"bytes,4,opt,name=gap_duration,json=gapDuration,proto3" json:"gap_duration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *QueryProjectUsageResponse) Reset() {
@@ -580,11 +585,18 @@ func (x *QueryProjectUsageResponse) GetLastReportTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *QueryProjectUsageResponse) GetGapDuration() *durationpb.Duration {
+	if x != nil {
+		return x.GapDuration
+	}
+	return nil
+}
+
 var File_holos_dashboard_v1_project_proto protoreflect.FileDescriptor
 
 const file_holos_dashboard_v1_project_proto_rawDesc = "" +
 	"\n" +
-	" holos/dashboard/v1/project.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x03\n" +
+	" holos/dashboard/v1/project.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf4\x03\n" +
 	"\aProject\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12B\n" +
@@ -623,11 +635,12 @@ const file_holos_dashboard_v1_project_proto_rawDesc = "" +
 	"\x1bdashboard.holos.run/ProjectR\x04name\x12?\n" +
 	"\n" +
 	"start_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\tstartTime\x12;\n" +
-	"\bend_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\aendTime\"\xaf\x01\n" +
+	"\bend_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\aendTime\"\xed\x01\n" +
 	"\x19QueryProjectUsageResponse\x12#\n" +
 	"\rpreview_hours\x18\x01 \x01(\x01R\fpreviewHours\x12'\n" +
 	"\x0fworkspace_hours\x18\x02 \x01(\x01R\x0eworkspaceHours\x12D\n" +
-	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime2\xfe\x05\n" +
+	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime\x12<\n" +
+	"\fgap_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\vgapDuration2\xfe\x05\n" +
 	"\x0eProjectService\x12v\n" +
 	"\n" +
 	"GetProject\x12%.holos.dashboard.v1.GetProjectRequest\x1a\x1b.holos.dashboard.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=projects/*}\x12z\n" +
@@ -661,6 +674,7 @@ var file_holos_dashboard_v1_project_proto_goTypes = []any{
 	(*QueryProjectUsageResponse)(nil), // 7: holos.dashboard.v1.QueryProjectUsageResponse
 	(*timestamppb.Timestamp)(nil),     // 8: google.protobuf.Timestamp
 	(*fieldmaskpb.FieldMask)(nil),     // 9: google.protobuf.FieldMask
+	(*durationpb.Duration)(nil),       // 10: google.protobuf.Duration
 }
 var file_holos_dashboard_v1_project_proto_depIdxs = []int32{
 	8,  // 0: holos.dashboard.v1.Project.create_time:type_name -> google.protobuf.Timestamp
@@ -672,21 +686,22 @@ var file_holos_dashboard_v1_project_proto_depIdxs = []int32{
 	8,  // 6: holos.dashboard.v1.QueryProjectUsageRequest.start_time:type_name -> google.protobuf.Timestamp
 	8,  // 7: holos.dashboard.v1.QueryProjectUsageRequest.end_time:type_name -> google.protobuf.Timestamp
 	8,  // 8: holos.dashboard.v1.QueryProjectUsageResponse.last_report_time:type_name -> google.protobuf.Timestamp
-	1,  // 9: holos.dashboard.v1.ProjectService.GetProject:input_type -> holos.dashboard.v1.GetProjectRequest
-	2,  // 10: holos.dashboard.v1.ProjectService.ListProjects:input_type -> holos.dashboard.v1.ListProjectsRequest
-	4,  // 11: holos.dashboard.v1.ProjectService.CreateProject:input_type -> holos.dashboard.v1.CreateProjectRequest
-	5,  // 12: holos.dashboard.v1.ProjectService.UpdateProject:input_type -> holos.dashboard.v1.UpdateProjectRequest
-	6,  // 13: holos.dashboard.v1.ProjectService.QueryProjectUsage:input_type -> holos.dashboard.v1.QueryProjectUsageRequest
-	0,  // 14: holos.dashboard.v1.ProjectService.GetProject:output_type -> holos.dashboard.v1.Project
-	3,  // 15: holos.dashboard.v1.ProjectService.ListProjects:output_type -> holos.dashboard.v1.ListProjectsResponse
-	0,  // 16: holos.dashboard.v1.ProjectService.CreateProject:output_type -> holos.dashboard.v1.Project
-	0,  // 17: holos.dashboard.v1.ProjectService.UpdateProject:output_type -> holos.dashboard.v1.Project
-	7,  // 18: holos.dashboard.v1.ProjectService.QueryProjectUsage:output_type -> holos.dashboard.v1.QueryProjectUsageResponse
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	10, // 9: holos.dashboard.v1.QueryProjectUsageResponse.gap_duration:type_name -> google.protobuf.Duration
+	1,  // 10: holos.dashboard.v1.ProjectService.GetProject:input_type -> holos.dashboard.v1.GetProjectRequest
+	2,  // 11: holos.dashboard.v1.ProjectService.ListProjects:input_type -> holos.dashboard.v1.ListProjectsRequest
+	4,  // 12: holos.dashboard.v1.ProjectService.CreateProject:input_type -> holos.dashboard.v1.CreateProjectRequest
+	5,  // 13: holos.dashboard.v1.ProjectService.UpdateProject:input_type -> holos.dashboard.v1.UpdateProjectRequest
+	6,  // 14: holos.dashboard.v1.ProjectService.QueryProjectUsage:input_type -> holos.dashboard.v1.QueryProjectUsageRequest
+	0,  // 15: holos.dashboard.v1.ProjectService.GetProject:output_type -> holos.dashboard.v1.Project
+	3,  // 16: holos.dashboard.v1.ProjectService.ListProjects:output_type -> holos.dashboard.v1.ListProjectsResponse
+	0,  // 17: holos.dashboard.v1.ProjectService.CreateProject:output_type -> holos.dashboard.v1.Project
+	0,  // 18: holos.dashboard.v1.ProjectService.UpdateProject:output_type -> holos.dashboard.v1.Project
+	7,  // 19: holos.dashboard.v1.ProjectService.QueryProjectUsage:output_type -> holos.dashboard.v1.QueryProjectUsageResponse
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_holos_dashboard_v1_project_proto_init() }

@@ -10,6 +10,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/field_info.proto";
 import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
@@ -70,6 +71,20 @@ message Agent {
     STATE_REVOKED = 2;
   }
 
+  // ReportingState says whether an active agent reports its usage.
+  enum ReportingState {
+    // The state is not set. A revoked agent has this state.
+    REPORTING_STATE_UNSPECIFIED = 0;
+    // The agent is active and has sent no usage snapshot yet.
+    REPORTING_STATE_WAITING = 1;
+    // The agent's last usage snapshot still holds: the server received it
+    // within hold_duration.
+    REPORTING_STATE_REPORTING = 2;
+    // The agent's last usage snapshot is older than hold_duration. Its counts
+    // no longer add to the project's hours.
+    REPORTING_STATE_SILENT = 3;
+  }
+
   // The resource name of the agent, such as
   // `projects/my-project/agents/0f8b...`. The server picks the last part
   // when the agent enrolls.
@@ -114,6 +129,15 @@ message Agent {
 
   // When the agent's key was revoked. Unset while the agent is active.
   google.protobuf.Timestamp revoke_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the agent reports its usage, derived by the server from the
+  // receive time of its last usage snapshot and the time it reads the agent.
+  ReportingState reporting_state = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How long one usage snapshot of the agent holds when no other follows.
+  // The agent is silent when its last snapshot is older than this. Unset
+  // until the agent sends its first snapshot.
+  google.protobuf.Duration hold_duration = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // UsageSnapshot is what an agent counted at one moment.
