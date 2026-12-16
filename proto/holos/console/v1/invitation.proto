@@ -3,7 +3,7 @@
 
 syntax = "proto3";
 
-package holos.dashboard.v1;
+package holos.console.v1;
 
 import "google/api/annotations.proto";
 import "google/api/client.proto";
@@ -12,15 +12,15 @@ import "google/api/field_info.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
 option java_outer_classname = "InvitationProto";
-option java_package = "run.holos.dashboard.v1";
+option java_package = "run.holos.console.v1";
 
 // InvitationService invites people to an organization. For the pilot,
 // customers are invited and do not sign up by themselves.
 service InvitationService {
-  option (google.api.default_host) = "console.holos.run";
+  option (google.api.default_host) = "console.holos.build";
 
   // Gets an invitation.
   rpc GetInvitation(GetInvitationRequest) returns (Invitation) {
@@ -50,7 +50,7 @@ service InvitationService {
 // accepts it by signing in from the email the invitation sends.
 message Invitation {
   option (google.api.resource) = {
-    type: "dashboard.holos.run/Invitation"
+    type: "console.holos.run/Invitation"
     pattern: "organizations/{organization}/invitations/{invitation}"
     singular: "invitation"
     plural: "invitations"
@@ -105,7 +105,7 @@ message GetInvitationRequest {
   // The resource name of the invitation.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Invitation"
+    (google.api.resource_reference).type = "console.holos.run/Invitation"
   ];
 }
 
@@ -115,7 +115,7 @@ message ListInvitationsRequest {
   // `organizations/my-organization`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).child_type = "dashboard.holos.run/Invitation"
+    (google.api.resource_reference).child_type = "console.holos.run/Invitation"
   ];
 
   // The most invitations to return in one page. The server may return fewer.
@@ -144,7 +144,7 @@ message CreateInvitationRequest {
   // `organizations/my-organization`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).child_type = "dashboard.holos.run/Invitation"
+    (google.api.resource_reference).child_type = "console.holos.run/Invitation"
   ];
 
   // The invitation to create. Its name is ignored; invitation_id names it.

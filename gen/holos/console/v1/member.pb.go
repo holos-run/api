@@ -5,9 +5,9 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: holos/dashboard/v1/member.proto
+// source: holos/console/v1/member.proto
 
-package dashboardv1
+package consolev1
 
 import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -68,11 +68,11 @@ func (x Member_State) String() string {
 }
 
 func (Member_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_holos_dashboard_v1_member_proto_enumTypes[0].Descriptor()
+	return file_holos_console_v1_member_proto_enumTypes[0].Descriptor()
 }
 
 func (Member_State) Type() protoreflect.EnumType {
-	return &file_holos_dashboard_v1_member_proto_enumTypes[0]
+	return &file_holos_console_v1_member_proto_enumTypes[0]
 }
 
 func (x Member_State) Number() protoreflect.EnumNumber {
@@ -81,7 +81,7 @@ func (x Member_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Member_State.Descriptor instead.
 func (Member_State) EnumDescriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_member_proto_rawDescGZIP(), []int{0, 0}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{0, 0}
 }
 
 // Member is a person's membership of an organization, with a role. The ID
@@ -96,9 +96,9 @@ type Member struct {
 	// The email address of the person.
 	Email string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
 	// The role of the person in the organization.
-	Role Role `protobuf:"varint,3,opt,name=role,proto3,enum=holos.dashboard.v1.Role" json:"role,omitempty"`
+	Role Role `protobuf:"varint,3,opt,name=role,proto3,enum=holos.console.v1.Role" json:"role,omitempty"`
 	// The state of the membership.
-	State Member_State `protobuf:"varint,4,opt,name=state,proto3,enum=holos.dashboard.v1.Member_State" json:"state,omitempty"`
+	State Member_State `protobuf:"varint,4,opt,name=state,proto3,enum=holos.console.v1.Member_State" json:"state,omitempty"`
 	// The id of the person's WorkOS user, such as `user_01HXYZ...`.
 	UserId string `protobuf:"bytes,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// When the membership was created.
@@ -109,7 +109,7 @@ type Member struct {
 
 func (x *Member) Reset() {
 	*x = Member{}
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[0]
+	mi := &file_holos_console_v1_member_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -121,7 +121,7 @@ func (x *Member) String() string {
 func (*Member) ProtoMessage() {}
 
 func (x *Member) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[0]
+	mi := &file_holos_console_v1_member_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -134,7 +134,7 @@ func (x *Member) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Member.ProtoReflect.Descriptor instead.
 func (*Member) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_member_proto_rawDescGZIP(), []int{0}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Member) GetName() string {
@@ -190,7 +190,7 @@ type GetMemberRequest struct {
 
 func (x *GetMemberRequest) Reset() {
 	*x = GetMemberRequest{}
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[1]
+	mi := &file_holos_console_v1_member_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -202,7 +202,7 @@ func (x *GetMemberRequest) String() string {
 func (*GetMemberRequest) ProtoMessage() {}
 
 func (x *GetMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[1]
+	mi := &file_holos_console_v1_member_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -215,7 +215,7 @@ func (x *GetMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMemberRequest.ProtoReflect.Descriptor instead.
 func (*GetMemberRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_member_proto_rawDescGZIP(), []int{1}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetMemberRequest) GetName() string {
@@ -245,7 +245,7 @@ type ListMembersRequest struct {
 
 func (x *ListMembersRequest) Reset() {
 	*x = ListMembersRequest{}
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[2]
+	mi := &file_holos_console_v1_member_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +257,7 @@ func (x *ListMembersRequest) String() string {
 func (*ListMembersRequest) ProtoMessage() {}
 
 func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[2]
+	mi := &file_holos_console_v1_member_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +270,7 @@ func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersRequest.ProtoReflect.Descriptor instead.
 func (*ListMembersRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_member_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListMembersRequest) GetParent() string {
@@ -307,7 +307,7 @@ type ListMembersResponse struct {
 
 func (x *ListMembersResponse) Reset() {
 	*x = ListMembersResponse{}
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[3]
+	mi := &file_holos_console_v1_member_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -319,7 +319,7 @@ func (x *ListMembersResponse) String() string {
 func (*ListMembersResponse) ProtoMessage() {}
 
 func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[3]
+	mi := &file_holos_console_v1_member_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -332,7 +332,7 @@ func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersResponse.ProtoReflect.Descriptor instead.
 func (*ListMembersResponse) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_member_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListMembersResponse) GetMembers() []*Member {
@@ -370,7 +370,7 @@ type CreateMemberRequest struct {
 
 func (x *CreateMemberRequest) Reset() {
 	*x = CreateMemberRequest{}
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[4]
+	mi := &file_holos_console_v1_member_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +382,7 @@ func (x *CreateMemberRequest) String() string {
 func (*CreateMemberRequest) ProtoMessage() {}
 
 func (x *CreateMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[4]
+	mi := &file_holos_console_v1_member_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,7 +395,7 @@ func (x *CreateMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMemberRequest.ProtoReflect.Descriptor instead.
 func (*CreateMemberRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_member_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateMemberRequest) GetParent() string {
@@ -423,7 +423,7 @@ type DeleteMemberRequest struct {
 
 func (x *DeleteMemberRequest) Reset() {
 	*x = DeleteMemberRequest{}
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[5]
+	mi := &file_holos_console_v1_member_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -435,7 +435,7 @@ func (x *DeleteMemberRequest) String() string {
 func (*DeleteMemberRequest) ProtoMessage() {}
 
 func (x *DeleteMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_member_proto_msgTypes[5]
+	mi := &file_holos_console_v1_member_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -448,7 +448,7 @@ func (x *DeleteMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMemberRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMemberRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_member_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DeleteMemberRequest) GetName() string {
@@ -458,16 +458,16 @@ func (x *DeleteMemberRequest) GetName() string {
 	return ""
 }
 
-var File_holos_dashboard_v1_member_proto protoreflect.FileDescriptor
+var File_holos_console_v1_member_proto protoreflect.FileDescriptor
 
-const file_holos_dashboard_v1_member_proto_rawDesc = "" +
+const file_holos_console_v1_member_proto_rawDesc = "" +
 	"\n" +
-	"\x1fholos/dashboard/v1/member.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#holos/dashboard/v1/invitation.proto\"\xcd\x03\n" +
+	"\x1dholos/console/v1/member.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!holos/console/v1/invitation.proto\"\xc7\x03\n" +
 	"\x06Member\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1b\n" +
-	"\x05email\x18\x02 \x01(\tB\x05\xe2A\x02\x02\x05R\x05email\x122\n" +
-	"\x04role\x18\x03 \x01(\x0e2\x18.holos.dashboard.v1.RoleB\x04\xe2A\x01\x02R\x04role\x12<\n" +
-	"\x05state\x18\x04 \x01(\x0e2 .holos.dashboard.v1.Member.StateB\x04\xe2A\x01\x03R\x05state\x12\x1d\n" +
+	"\x05email\x18\x02 \x01(\tB\x05\xe2A\x02\x02\x05R\x05email\x120\n" +
+	"\x04role\x18\x03 \x01(\x0e2\x16.holos.console.v1.RoleB\x04\xe2A\x01\x02R\x04role\x12:\n" +
+	"\x05state\x18\x04 \x01(\x0e2\x1e.holos.console.v1.Member.StateB\x04\xe2A\x01\x03R\x05state\x12\x1d\n" +
 	"\auser_id\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x06userId\x12A\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime\"W\n" +
@@ -475,72 +475,72 @@ const file_holos_dashboard_v1_member_proto_rawDesc = "" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x11\n" +
 	"\rSTATE_PENDING\x10\x02\x12\x12\n" +
-	"\x0eSTATE_INACTIVE\x10\x03:_\xeaA\\\n" +
-	"\x1adashboard.holos.run/Member\x12-organizations/{organization}/members/{member}*\amembers2\x06member\"K\n" +
-	"\x10GetMemberRequest\x127\n" +
-	"\x04name\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
-	"\x1adashboard.holos.run/MemberR\x04name\"\x99\x01\n" +
-	"\x12ListMembersRequest\x12;\n" +
-	"\x06parent\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\x12\x1adashboard.holos.run/MemberR\x06parent\x12!\n" +
+	"\x0eSTATE_INACTIVE\x10\x03:]\xeaAZ\n" +
+	"\x18console.holos.run/Member\x12-organizations/{organization}/members/{member}*\amembers2\x06member\"I\n" +
+	"\x10GetMemberRequest\x125\n" +
+	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
+	"\x18console.holos.run/MemberR\x04name\"\x97\x01\n" +
+	"\x12ListMembersRequest\x129\n" +
+	"\x06parent\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\x12\x18console.holos.run/MemberR\x06parent\x12!\n" +
 	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"s\n" +
-	"\x13ListMembersResponse\x124\n" +
-	"\amembers\x18\x01 \x03(\v2\x1a.holos.dashboard.v1.MemberR\amembers\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x8c\x01\n" +
-	"\x13CreateMemberRequest\x12;\n" +
-	"\x06parent\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\x12\x1adashboard.holos.run/MemberR\x06parent\x128\n" +
-	"\x06member\x18\x02 \x01(\v2\x1a.holos.dashboard.v1.MemberB\x04\xe2A\x01\x02R\x06member\"N\n" +
-	"\x13DeleteMemberRequest\x127\n" +
-	"\x04name\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
-	"\x1adashboard.holos.run/MemberR\x04name2\xe5\x04\n" +
-	"\rMemberService\x12\x82\x01\n" +
-	"\tGetMember\x12$.holos.dashboard.v1.GetMemberRequest\x1a\x1a.holos.dashboard.v1.Member\"3\xdaA\x04name\x82\xd3\xe4\x93\x02&\x12$/v1/{name=organizations/*/members/*}\x12\x95\x01\n" +
-	"\vListMembers\x12&.holos.dashboard.v1.ListMembersRequest\x1a'.holos.dashboard.v1.ListMembersResponse\"5\xdaA\x06parent\x82\xd3\xe4\x93\x02&\x12$/v1/{parent=organizations/*}/members\x12\x99\x01\n" +
-	"\fCreateMember\x12'.holos.dashboard.v1.CreateMemberRequest\x1a\x1a.holos.dashboard.v1.Member\"D\xdaA\rparent,member\x82\xd3\xe4\x93\x02.:\x06member\"$/v1/{parent=organizations/*}/members\x12\x84\x01\n" +
-	"\fDeleteMember\x12'.holos.dashboard.v1.DeleteMemberRequest\x1a\x16.google.protobuf.Empty\"3\xdaA\x04name\x82\xd3\xe4\x93\x02&*$/v1/{name=organizations/*/members/*}\x1a\x14\xcaA\x11console.holos.runBd\n" +
-	"\x16run.holos.dashboard.v1B\vMemberProtoP\x01Z;github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1b\x06proto3"
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"q\n" +
+	"\x13ListMembersResponse\x122\n" +
+	"\amembers\x18\x01 \x03(\v2\x18.holos.console.v1.MemberR\amembers\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x88\x01\n" +
+	"\x13CreateMemberRequest\x129\n" +
+	"\x06parent\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\x12\x18console.holos.run/MemberR\x06parent\x126\n" +
+	"\x06member\x18\x02 \x01(\v2\x18.holos.console.v1.MemberB\x04\xe2A\x01\x02R\x06member\"L\n" +
+	"\x13DeleteMemberRequest\x125\n" +
+	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
+	"\x18console.holos.run/MemberR\x04name2\xd8\x04\n" +
+	"\rMemberService\x12~\n" +
+	"\tGetMember\x12\".holos.console.v1.GetMemberRequest\x1a\x18.holos.console.v1.Member\"3\xdaA\x04name\x82\xd3\xe4\x93\x02&\x12$/v1/{name=organizations/*/members/*}\x12\x91\x01\n" +
+	"\vListMembers\x12$.holos.console.v1.ListMembersRequest\x1a%.holos.console.v1.ListMembersResponse\"5\xdaA\x06parent\x82\xd3\xe4\x93\x02&\x12$/v1/{parent=organizations/*}/members\x12\x95\x01\n" +
+	"\fCreateMember\x12%.holos.console.v1.CreateMemberRequest\x1a\x18.holos.console.v1.Member\"D\xdaA\rparent,member\x82\xd3\xe4\x93\x02.:\x06member\"$/v1/{parent=organizations/*}/members\x12\x82\x01\n" +
+	"\fDeleteMember\x12%.holos.console.v1.DeleteMemberRequest\x1a\x16.google.protobuf.Empty\"3\xdaA\x04name\x82\xd3\xe4\x93\x02&*$/v1/{name=organizations/*/members/*}\x1a\x16\xcaA\x13console.holos.buildB^\n" +
+	"\x14run.holos.console.v1B\vMemberProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
-	file_holos_dashboard_v1_member_proto_rawDescOnce sync.Once
-	file_holos_dashboard_v1_member_proto_rawDescData []byte
+	file_holos_console_v1_member_proto_rawDescOnce sync.Once
+	file_holos_console_v1_member_proto_rawDescData []byte
 )
 
-func file_holos_dashboard_v1_member_proto_rawDescGZIP() []byte {
-	file_holos_dashboard_v1_member_proto_rawDescOnce.Do(func() {
-		file_holos_dashboard_v1_member_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_member_proto_rawDesc), len(file_holos_dashboard_v1_member_proto_rawDesc)))
+func file_holos_console_v1_member_proto_rawDescGZIP() []byte {
+	file_holos_console_v1_member_proto_rawDescOnce.Do(func() {
+		file_holos_console_v1_member_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_console_v1_member_proto_rawDesc), len(file_holos_console_v1_member_proto_rawDesc)))
 	})
-	return file_holos_dashboard_v1_member_proto_rawDescData
+	return file_holos_console_v1_member_proto_rawDescData
 }
 
-var file_holos_dashboard_v1_member_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_holos_dashboard_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
-var file_holos_dashboard_v1_member_proto_goTypes = []any{
-	(Member_State)(0),             // 0: holos.dashboard.v1.Member.State
-	(*Member)(nil),                // 1: holos.dashboard.v1.Member
-	(*GetMemberRequest)(nil),      // 2: holos.dashboard.v1.GetMemberRequest
-	(*ListMembersRequest)(nil),    // 3: holos.dashboard.v1.ListMembersRequest
-	(*ListMembersResponse)(nil),   // 4: holos.dashboard.v1.ListMembersResponse
-	(*CreateMemberRequest)(nil),   // 5: holos.dashboard.v1.CreateMemberRequest
-	(*DeleteMemberRequest)(nil),   // 6: holos.dashboard.v1.DeleteMemberRequest
-	(Role)(0),                     // 7: holos.dashboard.v1.Role
+var file_holos_console_v1_member_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_holos_console_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_holos_console_v1_member_proto_goTypes = []any{
+	(Member_State)(0),             // 0: holos.console.v1.Member.State
+	(*Member)(nil),                // 1: holos.console.v1.Member
+	(*GetMemberRequest)(nil),      // 2: holos.console.v1.GetMemberRequest
+	(*ListMembersRequest)(nil),    // 3: holos.console.v1.ListMembersRequest
+	(*ListMembersResponse)(nil),   // 4: holos.console.v1.ListMembersResponse
+	(*CreateMemberRequest)(nil),   // 5: holos.console.v1.CreateMemberRequest
+	(*DeleteMemberRequest)(nil),   // 6: holos.console.v1.DeleteMemberRequest
+	(Role)(0),                     // 7: holos.console.v1.Role
 	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
 	(*emptypb.Empty)(nil),         // 9: google.protobuf.Empty
 }
-var file_holos_dashboard_v1_member_proto_depIdxs = []int32{
-	7, // 0: holos.dashboard.v1.Member.role:type_name -> holos.dashboard.v1.Role
-	0, // 1: holos.dashboard.v1.Member.state:type_name -> holos.dashboard.v1.Member.State
-	8, // 2: holos.dashboard.v1.Member.create_time:type_name -> google.protobuf.Timestamp
-	1, // 3: holos.dashboard.v1.ListMembersResponse.members:type_name -> holos.dashboard.v1.Member
-	1, // 4: holos.dashboard.v1.CreateMemberRequest.member:type_name -> holos.dashboard.v1.Member
-	2, // 5: holos.dashboard.v1.MemberService.GetMember:input_type -> holos.dashboard.v1.GetMemberRequest
-	3, // 6: holos.dashboard.v1.MemberService.ListMembers:input_type -> holos.dashboard.v1.ListMembersRequest
-	5, // 7: holos.dashboard.v1.MemberService.CreateMember:input_type -> holos.dashboard.v1.CreateMemberRequest
-	6, // 8: holos.dashboard.v1.MemberService.DeleteMember:input_type -> holos.dashboard.v1.DeleteMemberRequest
-	1, // 9: holos.dashboard.v1.MemberService.GetMember:output_type -> holos.dashboard.v1.Member
-	4, // 10: holos.dashboard.v1.MemberService.ListMembers:output_type -> holos.dashboard.v1.ListMembersResponse
-	1, // 11: holos.dashboard.v1.MemberService.CreateMember:output_type -> holos.dashboard.v1.Member
-	9, // 12: holos.dashboard.v1.MemberService.DeleteMember:output_type -> google.protobuf.Empty
+var file_holos_console_v1_member_proto_depIdxs = []int32{
+	7, // 0: holos.console.v1.Member.role:type_name -> holos.console.v1.Role
+	0, // 1: holos.console.v1.Member.state:type_name -> holos.console.v1.Member.State
+	8, // 2: holos.console.v1.Member.create_time:type_name -> google.protobuf.Timestamp
+	1, // 3: holos.console.v1.ListMembersResponse.members:type_name -> holos.console.v1.Member
+	1, // 4: holos.console.v1.CreateMemberRequest.member:type_name -> holos.console.v1.Member
+	2, // 5: holos.console.v1.MemberService.GetMember:input_type -> holos.console.v1.GetMemberRequest
+	3, // 6: holos.console.v1.MemberService.ListMembers:input_type -> holos.console.v1.ListMembersRequest
+	5, // 7: holos.console.v1.MemberService.CreateMember:input_type -> holos.console.v1.CreateMemberRequest
+	6, // 8: holos.console.v1.MemberService.DeleteMember:input_type -> holos.console.v1.DeleteMemberRequest
+	1, // 9: holos.console.v1.MemberService.GetMember:output_type -> holos.console.v1.Member
+	4, // 10: holos.console.v1.MemberService.ListMembers:output_type -> holos.console.v1.ListMembersResponse
+	1, // 11: holos.console.v1.MemberService.CreateMember:output_type -> holos.console.v1.Member
+	9, // 12: holos.console.v1.MemberService.DeleteMember:output_type -> google.protobuf.Empty
 	9, // [9:13] is the sub-list for method output_type
 	5, // [5:9] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name
@@ -548,28 +548,28 @@ var file_holos_dashboard_v1_member_proto_depIdxs = []int32{
 	0, // [0:5] is the sub-list for field type_name
 }
 
-func init() { file_holos_dashboard_v1_member_proto_init() }
-func file_holos_dashboard_v1_member_proto_init() {
-	if File_holos_dashboard_v1_member_proto != nil {
+func init() { file_holos_console_v1_member_proto_init() }
+func file_holos_console_v1_member_proto_init() {
+	if File_holos_console_v1_member_proto != nil {
 		return
 	}
-	file_holos_dashboard_v1_invitation_proto_init()
+	file_holos_console_v1_invitation_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_member_proto_rawDesc), len(file_holos_dashboard_v1_member_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_member_proto_rawDesc), len(file_holos_console_v1_member_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_holos_dashboard_v1_member_proto_goTypes,
-		DependencyIndexes: file_holos_dashboard_v1_member_proto_depIdxs,
-		EnumInfos:         file_holos_dashboard_v1_member_proto_enumTypes,
-		MessageInfos:      file_holos_dashboard_v1_member_proto_msgTypes,
+		GoTypes:           file_holos_console_v1_member_proto_goTypes,
+		DependencyIndexes: file_holos_console_v1_member_proto_depIdxs,
+		EnumInfos:         file_holos_console_v1_member_proto_enumTypes,
+		MessageInfos:      file_holos_console_v1_member_proto_msgTypes,
 	}.Build()
-	File_holos_dashboard_v1_member_proto = out.File
-	file_holos_dashboard_v1_member_proto_goTypes = nil
-	file_holos_dashboard_v1_member_proto_depIdxs = nil
+	File_holos_console_v1_member_proto = out.File
+	file_holos_console_v1_member_proto_goTypes = nil
+	file_holos_console_v1_member_proto_depIdxs = nil
 }

@@ -3,7 +3,7 @@
 
 syntax = "proto3";
 
-package holos.dashboard.v1;
+package holos.console.v1;
 
 import "google/api/annotations.proto";
 import "google/api/client.proto";
@@ -11,12 +11,12 @@ import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
-import "holos/dashboard/v1/invitation.proto";
+import "holos/console/v1/invitation.proto";
 
-option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
 option java_outer_classname = "MemberProto";
-option java_package = "run.holos.dashboard.v1";
+option java_package = "run.holos.console.v1";
 
 // MemberService adds people to an organization directly, with no
 // invitation. Holos staff add a person by email and role; the person then
@@ -24,7 +24,7 @@ option java_package = "run.holos.dashboard.v1";
 // sent to them. A member is a WorkOS organization membership: the server
 // keeps no copy of it.
 service MemberService {
-  option (google.api.default_host) = "console.holos.run";
+  option (google.api.default_host) = "console.holos.build";
 
   // Gets a member. Holos staff and the owners and members of the
   // organization may call it.
@@ -68,7 +68,7 @@ service MemberService {
 // `om-01hxyz...` for `om_01HXYZ...`.
 message Member {
   option (google.api.resource) = {
-    type: "dashboard.holos.run/Member"
+    type: "console.holos.run/Member"
     pattern: "organizations/{organization}/members/{member}"
     singular: "member"
     plural: "members"
@@ -114,7 +114,7 @@ message GetMemberRequest {
   // The resource name of the member.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Member"
+    (google.api.resource_reference).type = "console.holos.run/Member"
   ];
 }
 
@@ -124,7 +124,7 @@ message ListMembersRequest {
   // `organizations/my-organization`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).child_type = "dashboard.holos.run/Member"
+    (google.api.resource_reference).child_type = "console.holos.run/Member"
   ];
 
   // The most members to return in one page. The server may return fewer.
@@ -159,7 +159,7 @@ message CreateMemberRequest {
   // `organizations/my-organization`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).child_type = "dashboard.holos.run/Member"
+    (google.api.resource_reference).child_type = "console.holos.run/Member"
   ];
 
   // The member to create: its email and role. Its name is ignored; the
@@ -172,6 +172,6 @@ message DeleteMemberRequest {
   // The resource name of the member.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Member"
+    (google.api.resource_reference).type = "console.holos.run/Member"
   ];
 }

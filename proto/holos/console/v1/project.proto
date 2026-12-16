@@ -3,7 +3,7 @@
 
 syntax = "proto3";
 
-// Package holos.dashboard.v1 is the contract of the Holos Dashboard, the
+// Package holos.console.v1 is the contract of the Holos Console, the
 // hosted service where Holos staff set up a customer, where the customer's
 // product owner enrolls an agent and sees usage, and where the agent in the
 // customer's cluster reports usage.
@@ -13,12 +13,12 @@ syntax = "proto3";
 // account it is billed to. Agents and enrollment tokens sit under the project
 // they serve.
 //
-// A project here is a dashboard project, `dashboard.holos.run/Project`. It is
+// A project here is a console project, `console.holos.run/Project`. It is
 // not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
 // live in the same repository and both name it `projects/{project}`.
 //
 // ClusterAgentService documents how the agent signs its calls.
-package holos.dashboard.v1;
+package holos.console.v1;
 
 import "google/api/annotations.proto";
 import "google/api/client.proto";
@@ -29,14 +29,14 @@ import "google/protobuf/duration.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
 option java_outer_classname = "ProjectProto";
-option java_package = "run.holos.dashboard.v1";
+option java_package = "run.holos.console.v1";
 
-// ProjectService manages dashboard projects and reports their usage.
+// ProjectService manages console projects and reports their usage.
 service ProjectService {
-  option (google.api.default_host) = "console.holos.run";
+  option (google.api.default_host) = "console.holos.build";
 
   // Gets a project.
   rpc GetProject(GetProjectRequest) returns (Project) {
@@ -127,7 +127,7 @@ service ProjectService {
 // enrolls, the old one is revoked. A project belongs to one organization and
 // is billed to one billing account.
 //
-// This is a dashboard project. It is not a `holos.api.v1` project.
+// This is a console project. It is not a `holos.api.v1` project.
 //
 // (-- api-linter: core::0164::resource-expire-time-field=disabled
 // aip.dev/not-precedent: A deleted project is kept, not purged, since its
@@ -135,7 +135,7 @@ service ProjectService {
 // time to report. --)
 message Project {
   option (google.api.resource) = {
-    type: "dashboard.holos.run/Project"
+    type: "console.holos.run/Project"
     pattern: "projects/{project}"
     singular: "project"
     plural: "projects"
@@ -156,14 +156,14 @@ message Project {
   string parent = 3 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.field_behavior) = IMMUTABLE,
-    (google.api.resource_reference).type = "dashboard.holos.run/Organization"
+    (google.api.resource_reference).type = "console.holos.run/Organization"
   ];
 
   // The resource name of the billing account the project is billed to, such
   // as `billingAccounts/my-billing-account`.
   string billing_account = 4 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/BillingAccount"
+    (google.api.resource_reference).type = "console.holos.run/BillingAccount"
   ];
 
   // A human-readable name of the project, up to 63 characters.
@@ -208,7 +208,7 @@ message GetProjectRequest {
   // The resource name of the project, such as `projects/my-project`.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+    (google.api.resource_reference).type = "console.holos.run/Project"
   ];
 }
 
@@ -273,7 +273,7 @@ message DeleteProjectRequest {
   // The resource name of the project, such as `projects/my-project`.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+    (google.api.resource_reference).type = "console.holos.run/Project"
   ];
 
   // Whether to revoke the project's active agent and delete its unused
@@ -287,7 +287,7 @@ message UndeleteProjectRequest {
   // The resource name of the project, such as `projects/my-project`.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+    (google.api.resource_reference).type = "console.holos.run/Project"
   ];
 }
 
@@ -296,7 +296,7 @@ message QueryProjectUsageRequest {
   // The resource name of the project, such as `projects/my-project`.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+    (google.api.resource_reference).type = "console.holos.run/Project"
   ];
 
   // The start of the time range, included.

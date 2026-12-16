@@ -3,7 +3,7 @@
 
 syntax = "proto3";
 
-package holos.dashboard.v1;
+package holos.console.v1;
 
 import "google/api/annotations.proto";
 import "google/api/client.proto";
@@ -12,12 +12,12 @@ import "google/api/field_info.proto";
 import "google/api/resource.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
-import "holos/dashboard/v1/agent.proto";
+import "holos/console/v1/agent.proto";
 
-option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
 option java_outer_classname = "ClusterAgentProto";
-option java_package = "run.holos.dashboard.v1";
+option java_package = "run.holos.console.v1";
 
 // ClusterAgentService is the service that the agent in the customer's cluster
 // calls. The agent enrolls once with ExchangeEnrollmentToken, then reports
@@ -54,12 +54,13 @@ option java_package = "run.holos.dashboard.v1";
 //	<the SHA-256 of the request body, in lower-case hex>
 //
 // The host is the host the agent connects to, the HTTP Host or `:authority`,
-// in lower case, such as `console.holos.run`. It has a port only when the
-// port is not the default of the scheme. A signature for one host, such as a
+// in lower case: the host of the agent's organization, such as
+// `acme.holos.build`. It has a port only when the port is not the default of
+// the scheme. A signature for one host, such as a
 // staging host, is not valid on another.
 //
 // The procedure is the Connect procedure the server routes the call to, such
-// as `/holos.dashboard.v1.ClusterAgentService/ReportUsageSnapshot`. It is not
+// as `/holos.console.v1.ClusterAgentService/ReportUsageSnapshot`. It is not
 // the raw path of the URL, which can carry a prefix of the base URL.
 //
 // The request body is the bytes of the HTTP request body exactly as sent,
@@ -68,12 +69,13 @@ option java_package = "run.holos.dashboard.v1";
 // decoded messages: the agent in an http.RoundTripper, and the server in an
 // http.Handler that reads the body up to a size limit before Connect does.
 //
-// For example, an agent at `console.holos.run` that reports a snapshot signs:
+// For example, an agent of the organization `acme`, at `acme.holos.build`,
+// that reports a snapshot signs:
 //
 //	holos-agent-signature-v1
-//	console.holos.run
+//	acme.holos.build
 //	3f0a...(64 hex characters)
-//	/holos.dashboard.v1.ClusterAgentService/ReportUsageSnapshot
+//	/holos.console.v1.ClusterAgentService/ReportUsageSnapshot
 //	1765862400
 //	9b2c...(64 hex characters)
 //
@@ -102,7 +104,7 @@ option java_package = "run.holos.dashboard.v1";
 // it retries.
 //
 // Errors. Each failure carries a google.rpc.ErrorInfo with the domain
-// `dashboard.holos.run` and one of these reasons:
+// `console.holos.run` and one of these reasons:
 //
 //   - `SIGNATURE_INVALID`, UNAUTHENTICATED: a header is missing or not in
 //     its form, or the signature does not verify.
@@ -121,7 +123,7 @@ option java_package = "run.holos.dashboard.v1";
 // A call signed by one agent's key that names another agent is refused with
 // PERMISSION_DENIED.
 service ClusterAgentService {
-  option (google.api.default_host) = "console.holos.run";
+  option (google.api.default_host) = "console.holos.build";
 
   // Exchanges an enrollment token for an enrolled agent. The agent makes an
   // Ed25519 key pair in the cluster, and stores the private key, such as in a
@@ -197,7 +199,7 @@ message ReportUsageSnapshotRequest {
   // The resource name of the agent, as ExchangeEnrollmentToken returned it.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference).type = "dashboard.holos.run/Agent"
+    (google.api.resource_reference).type = "console.holos.run/Agent"
   ];
 
   // A UUID the agent picks for the snapshot. A retry of the same snapshot

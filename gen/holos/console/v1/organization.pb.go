@@ -5,9 +5,9 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: holos/dashboard/v1/organization.proto
+// source: holos/console/v1/organization.proto
 
-package dashboardv1
+package consolev1
 
 import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -26,7 +26,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Organization is one customer of the Holos Dashboard. It is the parent of the
+// Organization is one customer of the Holos Console. It is the parent of the
 // customer's projects and billing accounts. Its members sign in through
 // WorkOS.
 type Organization struct {
@@ -48,7 +48,7 @@ type Organization struct {
 
 func (x *Organization) Reset() {
 	*x = Organization{}
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[0]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -60,7 +60,7 @@ func (x *Organization) String() string {
 func (*Organization) ProtoMessage() {}
 
 func (x *Organization) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[0]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -73,7 +73,7 @@ func (x *Organization) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Organization.ProtoReflect.Descriptor instead.
 func (*Organization) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_organization_proto_rawDescGZIP(), []int{0}
+	return file_holos_console_v1_organization_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Organization) GetName() string {
@@ -123,7 +123,7 @@ type GetOrganizationRequest struct {
 
 func (x *GetOrganizationRequest) Reset() {
 	*x = GetOrganizationRequest{}
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[1]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -135,7 +135,7 @@ func (x *GetOrganizationRequest) String() string {
 func (*GetOrganizationRequest) ProtoMessage() {}
 
 func (x *GetOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[1]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -148,7 +148,7 @@ func (x *GetOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*GetOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_organization_proto_rawDescGZIP(), []int{1}
+	return file_holos_console_v1_organization_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetOrganizationRequest) GetName() string {
@@ -175,7 +175,7 @@ type ListOrganizationsRequest struct {
 
 func (x *ListOrganizationsRequest) Reset() {
 	*x = ListOrganizationsRequest{}
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[2]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -187,7 +187,7 @@ func (x *ListOrganizationsRequest) String() string {
 func (*ListOrganizationsRequest) ProtoMessage() {}
 
 func (x *ListOrganizationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[2]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -200,7 +200,7 @@ func (x *ListOrganizationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrganizationsRequest.ProtoReflect.Descriptor instead.
 func (*ListOrganizationsRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_organization_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_v1_organization_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListOrganizationsRequest) GetPageSize() int32 {
@@ -230,7 +230,7 @@ type ListOrganizationsResponse struct {
 
 func (x *ListOrganizationsResponse) Reset() {
 	*x = ListOrganizationsResponse{}
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[3]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -242,7 +242,7 @@ func (x *ListOrganizationsResponse) String() string {
 func (*ListOrganizationsResponse) ProtoMessage() {}
 
 func (x *ListOrganizationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[3]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -255,7 +255,7 @@ func (x *ListOrganizationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrganizationsResponse.ProtoReflect.Descriptor instead.
 func (*ListOrganizationsResponse) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_organization_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_organization_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListOrganizationsResponse) GetOrganizations() []*Organization {
@@ -288,7 +288,7 @@ type CreateOrganizationRequest struct {
 
 func (x *CreateOrganizationRequest) Reset() {
 	*x = CreateOrganizationRequest{}
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[4]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -300,7 +300,7 @@ func (x *CreateOrganizationRequest) String() string {
 func (*CreateOrganizationRequest) ProtoMessage() {}
 
 func (x *CreateOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_dashboard_v1_organization_proto_msgTypes[4]
+	mi := &file_holos_console_v1_organization_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -313,7 +313,7 @@ func (x *CreateOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*CreateOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_holos_dashboard_v1_organization_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_organization_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateOrganizationRequest) GetOrganization() *Organization {
@@ -330,11 +330,11 @@ func (x *CreateOrganizationRequest) GetOrganizationId() string {
 	return ""
 }
 
-var File_holos_dashboard_v1_organization_proto protoreflect.FileDescriptor
+var File_holos_console_v1_organization_proto protoreflect.FileDescriptor
 
-const file_holos_dashboard_v1_organization_proto_rawDesc = "" +
+const file_holos_console_v1_organization_proto_rawDesc = "" +
 	"\n" +
-	"%holos/dashboard/v1/organization.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd9\x02\n" +
+	"#holos/console/v1/organization.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd7\x02\n" +
 	"\fOrganization\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -342,59 +342,59 @@ const file_holos_dashboard_v1_organization_proto_rawDesc = "" +
 	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime\x12A\n" +
 	"\vupdate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"updateTime:`\xeaA]\n" +
-	" dashboard.holos.run/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganization\"W\n" +
-	"\x16GetOrganizationRequest\x12=\n" +
-	"\x04name\x18\x01 \x01(\tB)\xe2A\x01\x02\xfaA\"\n" +
-	" dashboard.holos.run/OrganizationR\x04name\"b\n" +
+	"updateTime:^\xeaA[\n" +
+	"\x1econsole.holos.run/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganization\"U\n" +
+	"\x16GetOrganizationRequest\x12;\n" +
+	"\x04name\x18\x01 \x01(\tB'\xe2A\x01\x02\xfaA \n" +
+	"\x1econsole.holos.run/OrganizationR\x04name\"b\n" +
 	"\x18ListOrganizationsRequest\x12!\n" +
 	"\tpage_size\x18\x01 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x8b\x01\n" +
-	"\x19ListOrganizationsResponse\x12F\n" +
-	"\rorganizations\x18\x01 \x03(\v2 .holos.dashboard.v1.OrganizationR\rorganizations\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x96\x01\n" +
-	"\x19CreateOrganizationRequest\x12J\n" +
-	"\forganization\x18\x01 \x01(\v2 .holos.dashboard.v1.OrganizationB\x04\xe2A\x01\x02R\forganization\x12-\n" +
-	"\x0forganization_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x0eorganizationId2\xf9\x03\n" +
-	"\x13OrganizationService\x12\x8a\x01\n" +
-	"\x0fGetOrganization\x12*.holos.dashboard.v1.GetOrganizationRequest\x1a .holos.dashboard.v1.Organization\")\xdaA\x04name\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/{name=organizations/*}\x12\x8e\x01\n" +
-	"\x11ListOrganizations\x12,.holos.dashboard.v1.ListOrganizationsRequest\x1a-.holos.dashboard.v1.ListOrganizationsResponse\"\x1c\xdaA\x00\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/organizations\x12\xad\x01\n" +
-	"\x12CreateOrganization\x12-.holos.dashboard.v1.CreateOrganizationRequest\x1a .holos.dashboard.v1.Organization\"F\xdaA\x1corganization,organization_id\x82\xd3\xe4\x93\x02!:\forganization\"\x11/v1/organizations\x1a\x14\xcaA\x11console.holos.runBj\n" +
-	"\x16run.holos.dashboard.v1B\x11OrganizationProtoP\x01Z;github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1b\x06proto3"
+	"page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x89\x01\n" +
+	"\x19ListOrganizationsResponse\x12D\n" +
+	"\rorganizations\x18\x01 \x03(\v2\x1e.holos.console.v1.OrganizationR\rorganizations\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x94\x01\n" +
+	"\x19CreateOrganizationRequest\x12H\n" +
+	"\forganization\x18\x01 \x01(\v2\x1e.holos.console.v1.OrganizationB\x04\xe2A\x01\x02R\forganization\x12-\n" +
+	"\x0forganization_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x0eorganizationId2\xef\x03\n" +
+	"\x13OrganizationService\x12\x86\x01\n" +
+	"\x0fGetOrganization\x12(.holos.console.v1.GetOrganizationRequest\x1a\x1e.holos.console.v1.Organization\")\xdaA\x04name\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/{name=organizations/*}\x12\x8a\x01\n" +
+	"\x11ListOrganizations\x12*.holos.console.v1.ListOrganizationsRequest\x1a+.holos.console.v1.ListOrganizationsResponse\"\x1c\xdaA\x00\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/organizations\x12\xa9\x01\n" +
+	"\x12CreateOrganization\x12+.holos.console.v1.CreateOrganizationRequest\x1a\x1e.holos.console.v1.Organization\"F\xdaA\x1corganization,organization_id\x82\xd3\xe4\x93\x02!:\forganization\"\x11/v1/organizations\x1a\x16\xcaA\x13console.holos.buildBd\n" +
+	"\x14run.holos.console.v1B\x11OrganizationProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
-	file_holos_dashboard_v1_organization_proto_rawDescOnce sync.Once
-	file_holos_dashboard_v1_organization_proto_rawDescData []byte
+	file_holos_console_v1_organization_proto_rawDescOnce sync.Once
+	file_holos_console_v1_organization_proto_rawDescData []byte
 )
 
-func file_holos_dashboard_v1_organization_proto_rawDescGZIP() []byte {
-	file_holos_dashboard_v1_organization_proto_rawDescOnce.Do(func() {
-		file_holos_dashboard_v1_organization_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_organization_proto_rawDesc), len(file_holos_dashboard_v1_organization_proto_rawDesc)))
+func file_holos_console_v1_organization_proto_rawDescGZIP() []byte {
+	file_holos_console_v1_organization_proto_rawDescOnce.Do(func() {
+		file_holos_console_v1_organization_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_holos_console_v1_organization_proto_rawDesc), len(file_holos_console_v1_organization_proto_rawDesc)))
 	})
-	return file_holos_dashboard_v1_organization_proto_rawDescData
+	return file_holos_console_v1_organization_proto_rawDescData
 }
 
-var file_holos_dashboard_v1_organization_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
-var file_holos_dashboard_v1_organization_proto_goTypes = []any{
-	(*Organization)(nil),              // 0: holos.dashboard.v1.Organization
-	(*GetOrganizationRequest)(nil),    // 1: holos.dashboard.v1.GetOrganizationRequest
-	(*ListOrganizationsRequest)(nil),  // 2: holos.dashboard.v1.ListOrganizationsRequest
-	(*ListOrganizationsResponse)(nil), // 3: holos.dashboard.v1.ListOrganizationsResponse
-	(*CreateOrganizationRequest)(nil), // 4: holos.dashboard.v1.CreateOrganizationRequest
+var file_holos_console_v1_organization_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_holos_console_v1_organization_proto_goTypes = []any{
+	(*Organization)(nil),              // 0: holos.console.v1.Organization
+	(*GetOrganizationRequest)(nil),    // 1: holos.console.v1.GetOrganizationRequest
+	(*ListOrganizationsRequest)(nil),  // 2: holos.console.v1.ListOrganizationsRequest
+	(*ListOrganizationsResponse)(nil), // 3: holos.console.v1.ListOrganizationsResponse
+	(*CreateOrganizationRequest)(nil), // 4: holos.console.v1.CreateOrganizationRequest
 	(*timestamppb.Timestamp)(nil),     // 5: google.protobuf.Timestamp
 }
-var file_holos_dashboard_v1_organization_proto_depIdxs = []int32{
-	5, // 0: holos.dashboard.v1.Organization.create_time:type_name -> google.protobuf.Timestamp
-	5, // 1: holos.dashboard.v1.Organization.update_time:type_name -> google.protobuf.Timestamp
-	0, // 2: holos.dashboard.v1.ListOrganizationsResponse.organizations:type_name -> holos.dashboard.v1.Organization
-	0, // 3: holos.dashboard.v1.CreateOrganizationRequest.organization:type_name -> holos.dashboard.v1.Organization
-	1, // 4: holos.dashboard.v1.OrganizationService.GetOrganization:input_type -> holos.dashboard.v1.GetOrganizationRequest
-	2, // 5: holos.dashboard.v1.OrganizationService.ListOrganizations:input_type -> holos.dashboard.v1.ListOrganizationsRequest
-	4, // 6: holos.dashboard.v1.OrganizationService.CreateOrganization:input_type -> holos.dashboard.v1.CreateOrganizationRequest
-	0, // 7: holos.dashboard.v1.OrganizationService.GetOrganization:output_type -> holos.dashboard.v1.Organization
-	3, // 8: holos.dashboard.v1.OrganizationService.ListOrganizations:output_type -> holos.dashboard.v1.ListOrganizationsResponse
-	0, // 9: holos.dashboard.v1.OrganizationService.CreateOrganization:output_type -> holos.dashboard.v1.Organization
+var file_holos_console_v1_organization_proto_depIdxs = []int32{
+	5, // 0: holos.console.v1.Organization.create_time:type_name -> google.protobuf.Timestamp
+	5, // 1: holos.console.v1.Organization.update_time:type_name -> google.protobuf.Timestamp
+	0, // 2: holos.console.v1.ListOrganizationsResponse.organizations:type_name -> holos.console.v1.Organization
+	0, // 3: holos.console.v1.CreateOrganizationRequest.organization:type_name -> holos.console.v1.Organization
+	1, // 4: holos.console.v1.OrganizationService.GetOrganization:input_type -> holos.console.v1.GetOrganizationRequest
+	2, // 5: holos.console.v1.OrganizationService.ListOrganizations:input_type -> holos.console.v1.ListOrganizationsRequest
+	4, // 6: holos.console.v1.OrganizationService.CreateOrganization:input_type -> holos.console.v1.CreateOrganizationRequest
+	0, // 7: holos.console.v1.OrganizationService.GetOrganization:output_type -> holos.console.v1.Organization
+	3, // 8: holos.console.v1.OrganizationService.ListOrganizations:output_type -> holos.console.v1.ListOrganizationsResponse
+	0, // 9: holos.console.v1.OrganizationService.CreateOrganization:output_type -> holos.console.v1.Organization
 	7, // [7:10] is the sub-list for method output_type
 	4, // [4:7] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name
@@ -402,26 +402,26 @@ var file_holos_dashboard_v1_organization_proto_depIdxs = []int32{
 	0, // [0:4] is the sub-list for field type_name
 }
 
-func init() { file_holos_dashboard_v1_organization_proto_init() }
-func file_holos_dashboard_v1_organization_proto_init() {
-	if File_holos_dashboard_v1_organization_proto != nil {
+func init() { file_holos_console_v1_organization_proto_init() }
+func file_holos_console_v1_organization_proto_init() {
+	if File_holos_console_v1_organization_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_dashboard_v1_organization_proto_rawDesc), len(file_holos_dashboard_v1_organization_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_organization_proto_rawDesc), len(file_holos_console_v1_organization_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_holos_dashboard_v1_organization_proto_goTypes,
-		DependencyIndexes: file_holos_dashboard_v1_organization_proto_depIdxs,
-		MessageInfos:      file_holos_dashboard_v1_organization_proto_msgTypes,
+		GoTypes:           file_holos_console_v1_organization_proto_goTypes,
+		DependencyIndexes: file_holos_console_v1_organization_proto_depIdxs,
+		MessageInfos:      file_holos_console_v1_organization_proto_msgTypes,
 	}.Build()
-	File_holos_dashboard_v1_organization_proto = out.File
-	file_holos_dashboard_v1_organization_proto_goTypes = nil
-	file_holos_dashboard_v1_organization_proto_depIdxs = nil
+	File_holos_console_v1_organization_proto = out.File
+	file_holos_console_v1_organization_proto_goTypes = nil
+	file_holos_console_v1_organization_proto_depIdxs = nil
 }
