@@ -1,0 +1,170 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.dashboard.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/dashboard/v1/agent.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/dashboard/v1;dashboardv1";
+option java_multiple_files = true;
+option java_outer_classname = "ClusterAgentProto";
+option java_package = "run.holos.dashboard.v1";
+
+// ClusterAgentService is the service that the agent in the customer's cluster
+// calls. The agent enrolls once with ExchangeEnrollmentToken, then reports
+// usage with ReportUsageSnapshot every few minutes.
+//
+// Transport. The agent calls this service with the Connect protocol: a
+// unary HTTP POST to the base URL followed by the procedure, with
+// `Content-Type: application/proto` and no `Content-Encoding`. The procedure
+// is the path of the method, such as
+// `/holos.dashboard.v1.ClusterAgentService/ReportUsageSnapshot`. The server
+// refuses a call in any other form. The HTTP bindings below exist only to
+// describe the methods; the agent does not use them.
+//
+// The signature. Every call, the exchange included, carries three headers:
+//
+//   - `Holos-Agent-Key-Id`: the ID of the agent's key, which is the SHA-256 of
+//     the 32-byte Ed25519 public key, in lower-case hex (64 characters).
+//   - `Holos-Agent-Timestamp`: the time the agent signed the call, in whole
+//     seconds since the Unix epoch, in decimal ASCII, such as `1765862400`.
+//   - `Holos-Agent-Signature`: the Ed25519 signature (RFC 8032, pure Ed25519)
+//     of the signed message, 64 bytes, in standard base64 with padding
+//     (RFC 4648, section 4), 88 characters.
+//
+// The signed message is these five lines, in UTF-8, joined by a single line
+// feed (`\n`), with no line feed after the last:
+//
+//	holos-agent-signature-v1
+//	<the value of Holos-Agent-Key-Id>
+//	<the procedure, such as /holos.dashboard.v1.ClusterAgentService/ReportUsageSnapshot>
+//	<the value of Holos-Agent-Timestamp>
+//	<the SHA-256 of the request body, in lower-case hex>
+//
+// The request body is the bytes of the HTTP request body exactly as sent,
+// which is the request message in the protobuf binary encoding. The body of
+// an empty message is zero bytes, whose SHA-256 is
+// `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+//
+// The server checks a call as follows, and refuses it with UNAUTHENTICATED
+// if any check fails:
+//
+//  1. All three headers are present and well formed.
+//  2. The timestamp is within 300 seconds (5 minutes) of the server's clock,
+//     before or after.
+//  3. The key ID names the key of an active agent. For
+//     ExchangeEnrollmentToken it must instead be the ID of the public_key in
+//     the request.
+//  4. The signature is valid for the signed message under that key.
+//  5. The server has not accepted the same signature in the last 600
+//     seconds. It keeps each accepted signature for that long, twice the
+//     allowed skew, so a call cannot be replayed.
+//
+// Ed25519 signatures are deterministic: the same key, procedure, timestamp
+// and body give the same signature. A retry must therefore be signed again
+// with a new timestamp, at least one second later than the call it retries.
+//
+// A call signed by one agent's key that names another agent is refused with
+// PERMISSION_DENIED.
+service ClusterAgentService {
+  option (google.api.default_host) = "console.holos.run";
+
+  // Exchanges an enrollment token for an enrolled agent. The agent makes an
+  // Ed25519 key pair in the cluster, sends the public key and the token's
+  // secret, and signs the call with the new private key, as the service
+  // describes. The signature proves that the agent holds the private key.
+  //
+  // The token must be active: not used, not expired and not deleted. The
+  // server marks it used and creates the agent in the token's project in one
+  // step. If the token was already exchanged for the same public key, the
+  // server returns that agent again, so the agent can retry after a lost
+  // response. A token that cannot be exchanged is refused with
+  // UNAUTHENTICATED.
+  rpc ExchangeEnrollmentToken(ExchangeEnrollmentTokenRequest) returns (ExchangeEnrollmentTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1:exchangeEnrollmentToken"
+      body: "*"
+    };
+  }
+
+  // Reports what the agent counted at one moment: the active previews and the
+  // running workspaces of its namespace. The server adds up preview-hours and
+  // workspace-hours from the snapshots, by its own clock.
+  rpc ReportUsageSnapshot(ReportUsageSnapshotRequest) returns (ReportUsageSnapshotResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/agents/*}:reportUsageSnapshot"
+      body: "*"
+    };
+  }
+}
+
+// The request of ClusterAgentService.ExchangeEnrollmentToken.
+message ExchangeEnrollmentTokenRequest {
+  // The secret of the enrollment token, as CreateEnrollmentToken returned it.
+  string enrollment_token_secret = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The agent's Ed25519 public key, 32 bytes, as RFC 8032 encodes it.
+  bytes public_key = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The Kubernetes namespace the agent runs in.
+  string namespace = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The version of the agent, such as `v0.1.0`.
+  string agent_version = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ClusterAgentService.ExchangeEnrollmentToken.
+message ExchangeEnrollmentTokenResponse {
+  // The enrolled agent. Its name is the name the agent sends in every later
+  // call.
+  Agent agent = 1;
+}
+
+// The request of ClusterAgentService.ReportUsageSnapshot.
+message ReportUsageSnapshotRequest {
+  // The resource name of the agent, as ExchangeEnrollmentToken returned it.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dashboard.holos.run/Agent"
+  ];
+
+  // A UUID the agent picks for the snapshot. A retry of the same snapshot
+  // sends the same request_id, and the server counts the snapshot once.
+  string request_id = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The number of previews that were active. Unset means 0.
+  int32 active_preview_count = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The number of workspaces that were running. Unset means 0.
+  int32 running_workspace_count = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the agent counted, by the agent's clock.
+  google.protobuf.Timestamp observe_time = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // The version of the agent, such as `v0.1.0`.
+  string agent_version = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ClusterAgentService.ReportUsageSnapshot.
+message ReportUsageSnapshotResponse {
+  // The snapshot as the server accepted it, with the time the server
+  // received it. A retry of a snapshot the server already accepted returns
+  // the first one.
+  UsageSnapshot usage_snapshot = 1;
+
+  // How long the agent waits before it reports again. Unset means the agent
+  // keeps its own interval.
+  google.protobuf.Duration report_interval = 2;
+}
