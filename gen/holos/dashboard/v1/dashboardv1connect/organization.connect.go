@@ -49,10 +49,13 @@ const (
 
 // OrganizationServiceClient is a client for the holos.dashboard.v1.OrganizationService service.
 type OrganizationServiceClient interface {
-	// Gets an organization.
+	// Gets an organization. A caller who is not staff can get only their
+	// active organization, and gets PERMISSION_DENIED for any other.
 	GetOrganization(context.Context, *connect.Request[v1.GetOrganizationRequest]) (*connect.Response[v1.Organization], error)
-	// Lists the organizations the caller is a member of. Holos staff see every
-	// organization.
+	// Lists the organizations the caller can see: the caller's active
+	// organization, the one their access token names. A caller who belongs to
+	// several organizations switches to another to see it. Holos staff see
+	// every organization.
 	ListOrganizations(context.Context, *connect.Request[v1.ListOrganizationsRequest]) (*connect.Response[v1.ListOrganizationsResponse], error)
 	// Creates an organization with no members. Only Holos staff may call it.
 	// Other callers are refused with PERMISSION_DENIED.
@@ -116,10 +119,13 @@ func (c *organizationServiceClient) CreateOrganization(ctx context.Context, req 
 // OrganizationServiceHandler is an implementation of the holos.dashboard.v1.OrganizationService
 // service.
 type OrganizationServiceHandler interface {
-	// Gets an organization.
+	// Gets an organization. A caller who is not staff can get only their
+	// active organization, and gets PERMISSION_DENIED for any other.
 	GetOrganization(context.Context, *connect.Request[v1.GetOrganizationRequest]) (*connect.Response[v1.Organization], error)
-	// Lists the organizations the caller is a member of. Holos staff see every
-	// organization.
+	// Lists the organizations the caller can see: the caller's active
+	// organization, the one their access token names. A caller who belongs to
+	// several organizations switches to another to see it. Holos staff see
+	// every organization.
 	ListOrganizations(context.Context, *connect.Request[v1.ListOrganizationsRequest]) (*connect.Response[v1.ListOrganizationsResponse], error)
 	// Creates an organization with no members. Only Holos staff may call it.
 	// Other callers are refused with PERMISSION_DENIED.

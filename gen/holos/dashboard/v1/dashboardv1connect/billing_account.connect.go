@@ -63,9 +63,9 @@ const (
 type BillingAccountServiceClient interface {
 	// Gets a billing account.
 	GetBillingAccount(context.Context, *connect.Request[v1.GetBillingAccountRequest]) (*connect.Response[v1.BillingAccount], error)
-	// Lists the billing accounts the caller can see: those of the
-	// organizations the caller is a member of. Holos staff see every billing
-	// account.
+	// Lists the billing accounts the caller can see: those of the caller's
+	// active organization, the one their access token names. Holos staff see
+	// every billing account.
 	ListBillingAccounts(context.Context, *connect.Request[v1.ListBillingAccountsRequest]) (*connect.Response[v1.ListBillingAccountsResponse], error)
 	// Creates a billing account. Only Holos staff may call it. Other callers
 	// are refused with PERMISSION_DENIED.
@@ -190,9 +190,9 @@ func (c *billingAccountServiceClient) UpdateSubscription(ctx context.Context, re
 type BillingAccountServiceHandler interface {
 	// Gets a billing account.
 	GetBillingAccount(context.Context, *connect.Request[v1.GetBillingAccountRequest]) (*connect.Response[v1.BillingAccount], error)
-	// Lists the billing accounts the caller can see: those of the
-	// organizations the caller is a member of. Holos staff see every billing
-	// account.
+	// Lists the billing accounts the caller can see: those of the caller's
+	// active organization, the one their access token names. Holos staff see
+	// every billing account.
 	ListBillingAccounts(context.Context, *connect.Request[v1.ListBillingAccountsRequest]) (*connect.Response[v1.ListBillingAccountsResponse], error)
 	// Creates a billing account. Only Holos staff may call it. Other callers
 	// are refused with PERMISSION_DENIED.

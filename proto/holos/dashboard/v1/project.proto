@@ -43,8 +43,9 @@ service ProjectService {
     option (google.api.method_signature) = "name";
   }
 
-  // Lists the projects the caller can see: the projects of the organizations
-  // the caller is a member of. Holos staff see every project.
+  // Lists the projects the caller can see: the projects of the caller's
+  // active organization, the one their access token names. Holos staff see
+  // every project.
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse) {
     option (google.api.http) = {get: "/v1/projects"};
     option (google.api.method_signature) = "";

@@ -22,14 +22,17 @@ option java_package = "run.holos.dashboard.v1";
 service OrganizationService {
   option (google.api.default_host) = "console.holos.run";
 
-  // Gets an organization.
+  // Gets an organization. A caller who is not staff can get only their
+  // active organization, and gets PERMISSION_DENIED for any other.
   rpc GetOrganization(GetOrganizationRequest) returns (Organization) {
     option (google.api.http) = {get: "/v1/{name=organizations/*}"};
     option (google.api.method_signature) = "name";
   }
 
-  // Lists the organizations the caller is a member of. Holos staff see every
-  // organization.
+  // Lists the organizations the caller can see: the caller's active
+  // organization, the one their access token names. A caller who belongs to
+  // several organizations switches to another to see it. Holos staff see
+  // every organization.
   rpc ListOrganizations(ListOrganizationsRequest) returns (ListOrganizationsResponse) {
     option (google.api.http) = {get: "/v1/organizations"};
     option (google.api.method_signature) = "";
