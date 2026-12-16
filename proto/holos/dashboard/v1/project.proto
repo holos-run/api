@@ -86,8 +86,8 @@ service ProjectService {
   // revokes the active agent and deletes the unused tokens. Usage snapshots,
   // revoked agents and used tokens are kept.
   //
-  // Only Holos staff may call it. Other callers are refused with
-  // PERMISSION_DENIED.
+  // Owners of the project's organization may call it, and so may Holos
+  // staff. Other callers are refused with PERMISSION_DENIED.
   rpc DeleteProject(DeleteProjectRequest) returns (Project) {
     option (google.api.http) = {delete: "/v1/{name=projects/*}"};
     option (google.api.method_signature) = "name";
@@ -97,8 +97,8 @@ service ProjectService {
   // delete revoked stays revoked; an owner enrolls a new one. A project that
   // is not deleted is refused with FAILED_PRECONDITION.
   //
-  // Only Holos staff may call it. Other callers are refused with
-  // PERMISSION_DENIED.
+  // Owners of the project's organization may call it, and so may Holos
+  // staff. Other callers are refused with PERMISSION_DENIED.
   rpc UndeleteProject(UndeleteProjectRequest) returns (Project) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*}:undelete"
