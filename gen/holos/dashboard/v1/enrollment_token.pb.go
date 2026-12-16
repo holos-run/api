@@ -111,7 +111,11 @@ type EnrollmentToken struct {
 	// When the token expires, one hour after it was created.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// When an agent exchanged the token. Unset until then.
-	UseTime       *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=use_time,json=useTime,proto3" json:"use_time,omitempty"`
+	UseTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=use_time,json=useTime,proto3" json:"use_time,omitempty"`
+	// When the token was deleted. Unset unless the token is deleted. The state
+	// of a deleted token is what it was at the delete, or EXPIRED once an
+	// unused token's expire_time has passed.
+	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -209,6 +213,13 @@ func (x *EnrollmentToken) GetUseTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *EnrollmentToken) GetDeleteTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeleteTime
+	}
+	return nil
+}
+
 // The request of EnrollmentTokenService.GetEnrollmentToken.
 type GetEnrollmentTokenRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -268,7 +279,10 @@ type ListEnrollmentTokensRequest struct {
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the
 	// token.
-	PageToken     string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// Whether to list deleted tokens too. Unset lists only the tokens that are
+	// not deleted.
+	ShowDeleted   bool `protobuf:"varint,4,opt,name=show_deleted,json=showDeleted,proto3" json:"show_deleted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -322,6 +336,13 @@ func (x *ListEnrollmentTokensRequest) GetPageToken() string {
 		return x.PageToken
 	}
 	return ""
+}
+
+func (x *ListEnrollmentTokensRequest) GetShowDeleted() bool {
+	if x != nil {
+		return x.ShowDeleted
+	}
+	return false
 }
 
 // The response of EnrollmentTokenService.ListEnrollmentTokens.
@@ -497,7 +518,7 @@ var File_holos_dashboard_v1_enrollment_token_proto protoreflect.FileDescriptor
 
 const file_holos_dashboard_v1_enrollment_token_proto_rawDesc = "" +
 	"\n" +
-	")holos/dashboard/v1/enrollment_token.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb2\x05\n" +
+	")holos/dashboard/v1/enrollment_token.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf5\x05\n" +
 	"\x0fEnrollmentToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -510,7 +531,10 @@ const file_holos_dashboard_v1_enrollment_token_proto_rawDesc = "" +
 	"createTime\x12A\n" +
 	"\vexpire_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"expireTime\x12;\n" +
-	"\buse_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\auseTime\"S\n" +
+	"\buse_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\auseTime\x12A\n" +
+	"\vdelete_time\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"deleteTime\"S\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x0e\n" +
@@ -520,12 +544,13 @@ const file_holos_dashboard_v1_enrollment_token_proto_rawDesc = "" +
 	"#dashboard.holos.run/EnrollmentToken\x126projects/{project}/enrollmentTokens/{enrollment_token}*\x10enrollmentTokens2\x0fenrollmentToken\"]\n" +
 	"\x19GetEnrollmentTokenRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe2A\x01\x02\xfaA%\n" +
-	"#dashboard.holos.run/EnrollmentTokenR\x04name\"\xab\x01\n" +
+	"#dashboard.holos.run/EnrollmentTokenR\x04name\"\xd4\x01\n" +
 	"\x1bListEnrollmentTokensRequest\x12D\n" +
 	"\x06parent\x18\x01 \x01(\tB,\xe2A\x01\x02\xfaA%\x12#dashboard.holos.run/EnrollmentTokenR\x06parent\x12!\n" +
 	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x98\x01\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12'\n" +
+	"\fshow_deleted\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\vshowDeleted\"\x98\x01\n" +
 	"\x1cListEnrollmentTokensResponse\x12P\n" +
 	"\x11enrollment_tokens\x18\x01 \x03(\v2#.holos.dashboard.v1.EnrollmentTokenR\x10enrollmentTokens\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xf0\x01\n" +
@@ -573,21 +598,22 @@ var file_holos_dashboard_v1_enrollment_token_proto_depIdxs = []int32{
 	7,  // 1: holos.dashboard.v1.EnrollmentToken.create_time:type_name -> google.protobuf.Timestamp
 	7,  // 2: holos.dashboard.v1.EnrollmentToken.expire_time:type_name -> google.protobuf.Timestamp
 	7,  // 3: holos.dashboard.v1.EnrollmentToken.use_time:type_name -> google.protobuf.Timestamp
-	1,  // 4: holos.dashboard.v1.ListEnrollmentTokensResponse.enrollment_tokens:type_name -> holos.dashboard.v1.EnrollmentToken
-	1,  // 5: holos.dashboard.v1.CreateEnrollmentTokenRequest.enrollment_token:type_name -> holos.dashboard.v1.EnrollmentToken
-	2,  // 6: holos.dashboard.v1.EnrollmentTokenService.GetEnrollmentToken:input_type -> holos.dashboard.v1.GetEnrollmentTokenRequest
-	3,  // 7: holos.dashboard.v1.EnrollmentTokenService.ListEnrollmentTokens:input_type -> holos.dashboard.v1.ListEnrollmentTokensRequest
-	5,  // 8: holos.dashboard.v1.EnrollmentTokenService.CreateEnrollmentToken:input_type -> holos.dashboard.v1.CreateEnrollmentTokenRequest
-	6,  // 9: holos.dashboard.v1.EnrollmentTokenService.DeleteEnrollmentToken:input_type -> holos.dashboard.v1.DeleteEnrollmentTokenRequest
-	1,  // 10: holos.dashboard.v1.EnrollmentTokenService.GetEnrollmentToken:output_type -> holos.dashboard.v1.EnrollmentToken
-	4,  // 11: holos.dashboard.v1.EnrollmentTokenService.ListEnrollmentTokens:output_type -> holos.dashboard.v1.ListEnrollmentTokensResponse
-	1,  // 12: holos.dashboard.v1.EnrollmentTokenService.CreateEnrollmentToken:output_type -> holos.dashboard.v1.EnrollmentToken
-	8,  // 13: holos.dashboard.v1.EnrollmentTokenService.DeleteEnrollmentToken:output_type -> google.protobuf.Empty
-	10, // [10:14] is the sub-list for method output_type
-	6,  // [6:10] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	7,  // 4: holos.dashboard.v1.EnrollmentToken.delete_time:type_name -> google.protobuf.Timestamp
+	1,  // 5: holos.dashboard.v1.ListEnrollmentTokensResponse.enrollment_tokens:type_name -> holos.dashboard.v1.EnrollmentToken
+	1,  // 6: holos.dashboard.v1.CreateEnrollmentTokenRequest.enrollment_token:type_name -> holos.dashboard.v1.EnrollmentToken
+	2,  // 7: holos.dashboard.v1.EnrollmentTokenService.GetEnrollmentToken:input_type -> holos.dashboard.v1.GetEnrollmentTokenRequest
+	3,  // 8: holos.dashboard.v1.EnrollmentTokenService.ListEnrollmentTokens:input_type -> holos.dashboard.v1.ListEnrollmentTokensRequest
+	5,  // 9: holos.dashboard.v1.EnrollmentTokenService.CreateEnrollmentToken:input_type -> holos.dashboard.v1.CreateEnrollmentTokenRequest
+	6,  // 10: holos.dashboard.v1.EnrollmentTokenService.DeleteEnrollmentToken:input_type -> holos.dashboard.v1.DeleteEnrollmentTokenRequest
+	1,  // 11: holos.dashboard.v1.EnrollmentTokenService.GetEnrollmentToken:output_type -> holos.dashboard.v1.EnrollmentToken
+	4,  // 12: holos.dashboard.v1.EnrollmentTokenService.ListEnrollmentTokens:output_type -> holos.dashboard.v1.ListEnrollmentTokensResponse
+	1,  // 13: holos.dashboard.v1.EnrollmentTokenService.CreateEnrollmentToken:output_type -> holos.dashboard.v1.EnrollmentToken
+	8,  // 14: holos.dashboard.v1.EnrollmentTokenService.DeleteEnrollmentToken:output_type -> google.protobuf.Empty
+	11, // [11:15] is the sub-list for method output_type
+	7,  // [7:11] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_holos_dashboard_v1_enrollment_token_proto_init() }

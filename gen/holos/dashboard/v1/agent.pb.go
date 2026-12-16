@@ -161,9 +161,9 @@ type Agent struct {
 	// two agents have the same key ID.
 	KeyId string `protobuf:"bytes,5,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// The resource name of the enrollment token the agent exchanged. It keeps
-	// naming the token after the token is deleted, though
-	// EnrollmentTokenService.GetEnrollmentToken then refuses the token with
-	// NOT_FOUND.
+	// naming the token after the token is deleted;
+	// EnrollmentTokenService.GetEnrollmentToken still returns a deleted token,
+	// with delete_time set.
 	EnrollmentToken string `protobuf:"bytes,6,opt,name=enrollment_token,json=enrollmentToken,proto3" json:"enrollment_token,omitempty"`
 	// The Kubernetes namespace the agent runs in, as the agent reported it
 	// when it enrolled.

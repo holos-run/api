@@ -26,14 +26,14 @@ service EnrollmentTokenService {
   option (google.api.default_host) = "console.holos.run";
 
   // Gets an enrollment token. The response never holds the secret. A deleted
-  // token is refused with NOT_FOUND.
+  // token is returned too, with delete_time set.
   rpc GetEnrollmentToken(GetEnrollmentTokenRequest) returns (EnrollmentToken) {
     option (google.api.http) = {get: "/v1/{name=projects/*/enrollmentTokens/*}"};
     option (google.api.method_signature) = "name";
   }
 
   // Lists the enrollment tokens of a project. The response never holds a
-  // secret, and leaves deleted tokens out.
+  // secret. It leaves deleted tokens out unless show_deleted is set.
   rpc ListEnrollmentTokens(ListEnrollmentTokensRequest) returns (ListEnrollmentTokensResponse) {
     option (google.api.http) = {get: "/v1/{parent=projects/*}/enrollmentTokens"};
     option (google.api.method_signature) = "parent";
@@ -58,13 +58,13 @@ service EnrollmentTokenService {
   // leaked secret can be stopped when no owner can be reached.
   //
   // A token can be deleted whether or not it was used. The deletion is soft:
-  // the server keeps the token's record, with who deleted it and when, but
-  // afterwards GetEnrollmentToken and a second DeleteEnrollmentToken refuse
-  // the token with NOT_FOUND, and ListEnrollmentTokens leaves it out. Its ID is
-  // never taken again, so a CreateEnrollmentToken with the same ID is refused
-  // with ALREADY_EXISTS. The agent that a used token enrolled stays enrolled,
-  // its Agent.enrollment_token keeps naming the token, and it can still be
-  // revoked. A deleted token cannot be exchanged, not even to retry an
+  // the token is kept, with delete_time set. GetEnrollmentToken still
+  // returns it; ListEnrollmentTokens leaves it out unless show_deleted is
+  // set. Deleting a deleted token is refused with NOT_FOUND, and there is no
+  // undelete. Its ID is never taken again, so a CreateEnrollmentToken with
+  // the same ID is refused with ALREADY_EXISTS. The agent that a used token
+  // enrolled stays enrolled, its Agent.enrollment_token keeps naming the
+  // token, and it can still be revoked. A deleted token cannot be exchanged, not even to retry an
   // exchange whose response was lost: ExchangeEnrollmentToken refuses it
   // with TOKEN_INVALID.
   rpc DeleteEnrollmentToken(DeleteEnrollmentTokenRequest) returns (google.protobuf.Empty) {
@@ -133,6 +133,11 @@ message EnrollmentToken {
 
   // When an agent exchanged the token. Unset until then.
   google.protobuf.Timestamp use_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token was deleted. Unset unless the token is deleted. The state
+  // of a deleted token is what it was at the delete, or EXPIRED once an
+  // unused token's expire_time has passed.
+  google.protobuf.Timestamp delete_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of EnrollmentTokenService.GetEnrollmentToken.
@@ -162,6 +167,10 @@ message ListEnrollmentTokensRequest {
   // The other fields of the request must match the request that gave the
   // token.
   string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether to list deleted tokens too. Unset lists only the tokens that are
+  // not deleted.
+  bool show_deleted = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The response of EnrollmentTokenService.ListEnrollmentTokens.
