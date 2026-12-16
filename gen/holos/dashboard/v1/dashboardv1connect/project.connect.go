@@ -72,8 +72,9 @@ const (
 type ProjectServiceClient interface {
 	// Gets a project.
 	GetProject(context.Context, *connect.Request[v1.GetProjectRequest]) (*connect.Response[v1.Project], error)
-	// Lists the projects the caller can see: the projects of the organizations
-	// the caller is a member of. Holos staff see every project.
+	// Lists the projects the caller can see: the projects of the caller's
+	// active organization, the one their access token names. Holos staff see
+	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
 	// Creates a project in an organization, billed to a billing account. Only
 	// Holos staff may call it. Other callers are refused with
@@ -172,8 +173,9 @@ func (c *projectServiceClient) QueryProjectUsage(ctx context.Context, req *conne
 type ProjectServiceHandler interface {
 	// Gets a project.
 	GetProject(context.Context, *connect.Request[v1.GetProjectRequest]) (*connect.Response[v1.Project], error)
-	// Lists the projects the caller can see: the projects of the organizations
-	// the caller is a member of. Holos staff see every project.
+	// Lists the projects the caller can see: the projects of the caller's
+	// active organization, the one their access token names. Holos staff see
+	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
 	// Creates a project in an organization, billed to a billing account. Only
 	// Holos staff may call it. Other callers are refused with
