@@ -54,10 +54,11 @@ const (
 // EnrollmentTokenServiceClient is a client for the holos.dashboard.v1.EnrollmentTokenService
 // service.
 type EnrollmentTokenServiceClient interface {
-	// Gets an enrollment token. The response never holds the secret.
+	// Gets an enrollment token. The response never holds the secret. A deleted
+	// token is refused with NOT_FOUND.
 	GetEnrollmentToken(context.Context, *connect.Request[v1.GetEnrollmentTokenRequest]) (*connect.Response[v1.EnrollmentToken], error)
 	// Lists the enrollment tokens of a project. The response never holds a
-	// secret.
+	// secret, and leaves deleted tokens out.
 	ListEnrollmentTokens(context.Context, *connect.Request[v1.ListEnrollmentTokensRequest]) (*connect.Response[v1.ListEnrollmentTokensResponse], error)
 	// Creates an enrollment token, valid for one hour. The response holds the
 	// secret. It is the only response that does, so the caller must keep it.
@@ -67,11 +68,19 @@ type EnrollmentTokenServiceClient interface {
 	// Deletes an enrollment token, so that it can no longer be exchanged. It
 	// does not revoke an agent that the token already enrolled; use
 	// AgentService.RevokeAgent for that. The project's owners and the owners
-	// of its organization may call it, and so may Holos staff, so that a leaked secret can be
-	// stopped when no owner can be reached. A token that was used cannot be
-	// deleted, and is refused with FAILED_PRECONDITION, so that its agent can
-	// still retry ExchangeEnrollmentToken and Agent.enrollment_token keeps
-	// naming it.
+	// of its organization may call it, and so may Holos staff, so that a
+	// leaked secret can be stopped when no owner can be reached.
+	//
+	// A token can be deleted whether or not it was used. The deletion is soft:
+	// the server keeps the token's record, with who deleted it and when, but
+	// afterwards GetEnrollmentToken and a second DeleteEnrollmentToken refuse
+	// the token with NOT_FOUND, and ListEnrollmentTokens leaves it out. Its ID is
+	// never taken again, so a CreateEnrollmentToken with the same ID is refused
+	// with ALREADY_EXISTS. The agent that a used token enrolled stays enrolled,
+	// its Agent.enrollment_token keeps naming the token, and it can still be
+	// revoked. A deleted token cannot be exchanged, not even to retry an
+	// exchange whose response was lost: ExchangeEnrollmentToken refuses it
+	// with TOKEN_INVALID.
 	DeleteEnrollmentToken(context.Context, *connect.Request[v1.DeleteEnrollmentTokenRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
@@ -144,10 +153,11 @@ func (c *enrollmentTokenServiceClient) DeleteEnrollmentToken(ctx context.Context
 // EnrollmentTokenServiceHandler is an implementation of the
 // holos.dashboard.v1.EnrollmentTokenService service.
 type EnrollmentTokenServiceHandler interface {
-	// Gets an enrollment token. The response never holds the secret.
+	// Gets an enrollment token. The response never holds the secret. A deleted
+	// token is refused with NOT_FOUND.
 	GetEnrollmentToken(context.Context, *connect.Request[v1.GetEnrollmentTokenRequest]) (*connect.Response[v1.EnrollmentToken], error)
 	// Lists the enrollment tokens of a project. The response never holds a
-	// secret.
+	// secret, and leaves deleted tokens out.
 	ListEnrollmentTokens(context.Context, *connect.Request[v1.ListEnrollmentTokensRequest]) (*connect.Response[v1.ListEnrollmentTokensResponse], error)
 	// Creates an enrollment token, valid for one hour. The response holds the
 	// secret. It is the only response that does, so the caller must keep it.
@@ -157,11 +167,19 @@ type EnrollmentTokenServiceHandler interface {
 	// Deletes an enrollment token, so that it can no longer be exchanged. It
 	// does not revoke an agent that the token already enrolled; use
 	// AgentService.RevokeAgent for that. The project's owners and the owners
-	// of its organization may call it, and so may Holos staff, so that a leaked secret can be
-	// stopped when no owner can be reached. A token that was used cannot be
-	// deleted, and is refused with FAILED_PRECONDITION, so that its agent can
-	// still retry ExchangeEnrollmentToken and Agent.enrollment_token keeps
-	// naming it.
+	// of its organization may call it, and so may Holos staff, so that a
+	// leaked secret can be stopped when no owner can be reached.
+	//
+	// A token can be deleted whether or not it was used. The deletion is soft:
+	// the server keeps the token's record, with who deleted it and when, but
+	// afterwards GetEnrollmentToken and a second DeleteEnrollmentToken refuse
+	// the token with NOT_FOUND, and ListEnrollmentTokens leaves it out. Its ID is
+	// never taken again, so a CreateEnrollmentToken with the same ID is refused
+	// with ALREADY_EXISTS. The agent that a used token enrolled stays enrolled,
+	// its Agent.enrollment_token keeps naming the token, and it can still be
+	// revoked. A deleted token cannot be exchanged, not even to retry an
+	// exchange whose response was lost: ExchangeEnrollmentToken refuses it
+	// with TOKEN_INVALID.
 	DeleteEnrollmentToken(context.Context, *connect.Request[v1.DeleteEnrollmentTokenRequest]) (*connect.Response[emptypb.Empty], error)
 }
 

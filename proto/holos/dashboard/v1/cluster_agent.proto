@@ -136,15 +136,17 @@ service ClusterAgentService {
   //
   // The server decides in this order:
   //
-  //  1. If the token was used and the agent it enrolled has this public key,
+  //  1. A deleted token is refused with TOKEN_INVALID, whether or not it was
+  //     used, so a deleted token cannot be used to retry either.
+  //  2. If the token was used and the agent it enrolled has this public key,
   //     the server returns that agent as it is now, whether or not the token
   //     has expired since. This lets the agent retry after a lost response. A
   //     revoked agent stays revoked; an exchange never makes it active again.
-  //  2. If any other agent, active or revoked, has this public key, the call
+  //  3. If any other agent, active or revoked, has this public key, the call
   //     is refused with KEY_ALREADY_ENROLLED.
-  //  3. The token must be active: not used and not expired. A deleted token
-  //     no longer exists. Any other token is refused with TOKEN_INVALID.
-  //  4. The server marks the token used and creates the agent in the token's
+  //  4. The token must be active: not used and not expired. Any other token
+  //     is refused with TOKEN_INVALID.
+  //  5. The server marks the token used and creates the agent in the token's
   //     project in one step. A project has at most one active agent, so if
   //     the project already has one, the same step revokes it.
   rpc ExchangeEnrollmentToken(ExchangeEnrollmentTokenRequest) returns (ExchangeEnrollmentTokenResponse) {

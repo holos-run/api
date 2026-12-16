@@ -160,7 +160,10 @@ type Agent struct {
 	// The agent sends it in the `Holos-Agent-Key-Id` header of every call. No
 	// two agents have the same key ID.
 	KeyId string `protobuf:"bytes,5,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	// The resource name of the enrollment token the agent exchanged.
+	// The resource name of the enrollment token the agent exchanged. It keeps
+	// naming the token after the token is deleted, though
+	// EnrollmentTokenService.GetEnrollmentToken then refuses the token with
+	// NOT_FOUND.
 	EnrollmentToken string `protobuf:"bytes,6,opt,name=enrollment_token,json=enrollmentToken,proto3" json:"enrollment_token,omitempty"`
 	// The Kubernetes namespace the agent runs in, as the agent reported it
 	// when it enrolled.

@@ -108,7 +108,10 @@ message Agent {
   // two agents have the same key ID.
   string key_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The resource name of the enrollment token the agent exchanged.
+  // The resource name of the enrollment token the agent exchanged. It keeps
+  // naming the token after the token is deleted, though
+  // EnrollmentTokenService.GetEnrollmentToken then refuses the token with
+  // NOT_FOUND.
   string enrollment_token = 6 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "dashboard.holos.run/EnrollmentToken"
