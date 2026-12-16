@@ -52,9 +52,14 @@ service ProjectService {
     option (google.api.method_signature) = "";
   }
 
-  // Creates a project in an organization, billed to a billing account. Only
-  // Holos staff may call it. Other callers are refused with
-  // PERMISSION_DENIED.
+  // Creates a project in an organization, billed to a billing account of
+  // that organization. This is how a person claims a project. A member of
+  // the organization with the Project Creator role may call it, signed in to
+  // that organization, and so may Holos staff. The role grants the WorkOS
+  // permission `projects:create`, which every member has by default. A
+  // member who creates a project becomes its first owner and stays a member
+  // of the organization; a project staff create has no owner. Other callers
+  // are refused with PERMISSION_DENIED.
   rpc CreateProject(CreateProjectRequest) returns (Project) {
     option (google.api.http) = {
       post: "/v1/projects"
@@ -86,7 +91,8 @@ service ProjectService {
   // revokes the active agent and deletes the unused tokens. Usage snapshots,
   // revoked agents and used tokens are kept.
   //
-  // Only Holos staff may call it. Other callers are refused with
+  // The project's owners may call it, and so may Holos staff. Other callers,
+  // owners of the organization among them, are refused with
   // PERMISSION_DENIED.
   rpc DeleteProject(DeleteProjectRequest) returns (Project) {
     option (google.api.http) = {delete: "/v1/{name=projects/*}"};
@@ -97,8 +103,8 @@ service ProjectService {
   // delete revoked stays revoked; an owner enrolls a new one. A project that
   // is not deleted is refused with FAILED_PRECONDITION.
   //
-  // Only Holos staff may call it. Other callers are refused with
-  // PERMISSION_DENIED.
+  // The project's owners may call it, and so may Holos staff. Other callers
+  // are refused with PERMISSION_DENIED.
   rpc UndeleteProject(UndeleteProjectRequest) returns (Project) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*}:undelete"
@@ -176,6 +182,25 @@ message Project {
 
   // When the project was deleted. Unset unless the project is deleted.
   google.protobuf.Timestamp delete_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The people who own the project. A member of the organization who
+  // creates the project becomes its first owner. An owner of a project
+  // manages it: its enrollment tokens, its agent, and its deletion. Owning a
+  // project does not change a person's role in the organization.
+  repeated ProjectOwner owners = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ProjectOwner is a person who owns a project.
+message ProjectOwner {
+  // The id of the person's WorkOS user, such as `user_01HXYZ...`.
+  string user_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The person's email address when they became an owner, for display.
+  // Empty when the sign-in did not name one.
+  string email = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the person became an owner.
+  google.protobuf.Timestamp create_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ProjectService.GetProject.
@@ -221,7 +246,8 @@ message ListProjectsResponse {
 // The request of ProjectService.CreateProject.
 message CreateProjectRequest {
   // The project to create. Its name is ignored; project_id names it. Its
-  // parent and billing_account must name resources that exist.
+  // parent and billing_account must name resources that exist, and the
+  // billing account must belong to the parent.
   Project project = 1 [(google.api.field_behavior) = REQUIRED];
 
   // The ID of the project, which becomes the last part of its resource name.

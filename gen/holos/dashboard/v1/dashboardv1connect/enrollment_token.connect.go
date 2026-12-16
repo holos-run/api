@@ -61,12 +61,13 @@ type EnrollmentTokenServiceClient interface {
 	ListEnrollmentTokens(context.Context, *connect.Request[v1.ListEnrollmentTokensRequest]) (*connect.Response[v1.ListEnrollmentTokensResponse], error)
 	// Creates an enrollment token, valid for one hour. The response holds the
 	// secret. It is the only response that does, so the caller must keep it.
-	// Only owners of the project's organization may call it.
+	// The project's owners and the owners of its organization may call it;
+	// being Holos staff is not enough.
 	CreateEnrollmentToken(context.Context, *connect.Request[v1.CreateEnrollmentTokenRequest]) (*connect.Response[v1.EnrollmentToken], error)
 	// Deletes an enrollment token, so that it can no longer be exchanged. It
 	// does not revoke an agent that the token already enrolled; use
-	// AgentService.RevokeAgent for that. Owners of the project's organization
-	// may call it, and so may Holos staff, so that a leaked secret can be
+	// AgentService.RevokeAgent for that. The project's owners and the owners
+	// of its organization may call it, and so may Holos staff, so that a leaked secret can be
 	// stopped when no owner can be reached. A token that was used cannot be
 	// deleted, and is refused with FAILED_PRECONDITION, so that its agent can
 	// still retry ExchangeEnrollmentToken and Agent.enrollment_token keeps
@@ -150,12 +151,13 @@ type EnrollmentTokenServiceHandler interface {
 	ListEnrollmentTokens(context.Context, *connect.Request[v1.ListEnrollmentTokensRequest]) (*connect.Response[v1.ListEnrollmentTokensResponse], error)
 	// Creates an enrollment token, valid for one hour. The response holds the
 	// secret. It is the only response that does, so the caller must keep it.
-	// Only owners of the project's organization may call it.
+	// The project's owners and the owners of its organization may call it;
+	// being Holos staff is not enough.
 	CreateEnrollmentToken(context.Context, *connect.Request[v1.CreateEnrollmentTokenRequest]) (*connect.Response[v1.EnrollmentToken], error)
 	// Deletes an enrollment token, so that it can no longer be exchanged. It
 	// does not revoke an agent that the token already enrolled; use
-	// AgentService.RevokeAgent for that. Owners of the project's organization
-	// may call it, and so may Holos staff, so that a leaked secret can be
+	// AgentService.RevokeAgent for that. The project's owners and the owners
+	// of its organization may call it, and so may Holos staff, so that a leaked secret can be
 	// stopped when no owner can be reached. A token that was used cannot be
 	// deleted, and is refused with FAILED_PRECONDITION, so that its agent can
 	// still retry ExchangeEnrollmentToken and Agent.enrollment_token keeps

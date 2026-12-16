@@ -82,9 +82,14 @@ type ProjectServiceClient interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
-	// Creates a project in an organization, billed to a billing account. Only
-	// Holos staff may call it. Other callers are refused with
-	// PERMISSION_DENIED.
+	// Creates a project in an organization, billed to a billing account of
+	// that organization. This is how a person claims a project. A member of
+	// the organization with the Project Creator role may call it, signed in to
+	// that organization, and so may Holos staff. The role grants the WorkOS
+	// permission `projects:create`, which every member has by default. A
+	// member who creates a project becomes its first owner and stays a member
+	// of the organization; a project staff create has no owner. Other callers
+	// are refused with PERMISSION_DENIED.
 	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
 	// changed. Only Holos staff may call it. Other callers are refused with
@@ -102,15 +107,16 @@ type ProjectServiceClient interface {
 	// revokes the active agent and deletes the unused tokens. Usage snapshots,
 	// revoked agents and used tokens are kept.
 	//
-	// Only Holos staff may call it. Other callers are refused with
+	// The project's owners may call it, and so may Holos staff. Other callers,
+	// owners of the organization among them, are refused with
 	// PERMISSION_DENIED.
 	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Undeletes a deleted project and clears its delete_time. An agent the
 	// delete revoked stays revoked; an owner enrolls a new one. A project that
 	// is not deleted is refused with FAILED_PRECONDITION.
 	//
-	// Only Holos staff may call it. Other callers are refused with
-	// PERMISSION_DENIED.
+	// The project's owners may call it, and so may Holos staff. Other callers
+	// are refused with PERMISSION_DENIED.
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours and the
 	// workspace-hours. The server adds them up from the snapshots of every
@@ -229,9 +235,14 @@ type ProjectServiceHandler interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
-	// Creates a project in an organization, billed to a billing account. Only
-	// Holos staff may call it. Other callers are refused with
-	// PERMISSION_DENIED.
+	// Creates a project in an organization, billed to a billing account of
+	// that organization. This is how a person claims a project. A member of
+	// the organization with the Project Creator role may call it, signed in to
+	// that organization, and so may Holos staff. The role grants the WorkOS
+	// permission `projects:create`, which every member has by default. A
+	// member who creates a project becomes its first owner and stays a member
+	// of the organization; a project staff create has no owner. Other callers
+	// are refused with PERMISSION_DENIED.
 	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
 	// changed. Only Holos staff may call it. Other callers are refused with
@@ -249,15 +260,16 @@ type ProjectServiceHandler interface {
 	// revokes the active agent and deletes the unused tokens. Usage snapshots,
 	// revoked agents and used tokens are kept.
 	//
-	// Only Holos staff may call it. Other callers are refused with
+	// The project's owners may call it, and so may Holos staff. Other callers,
+	// owners of the organization among them, are refused with
 	// PERMISSION_DENIED.
 	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Undeletes a deleted project and clears its delete_time. An agent the
 	// delete revoked stays revoked; an owner enrolls a new one. A project that
 	// is not deleted is refused with FAILED_PRECONDITION.
 	//
-	// Only Holos staff may call it. Other callers are refused with
-	// PERMISSION_DENIED.
+	// The project's owners may call it, and so may Holos staff. Other callers
+	// are refused with PERMISSION_DENIED.
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours and the
 	// workspace-hours. The server adds them up from the snapshots of every
