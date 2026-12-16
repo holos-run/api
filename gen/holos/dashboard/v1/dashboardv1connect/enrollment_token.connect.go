@@ -65,8 +65,12 @@ type EnrollmentTokenServiceClient interface {
 	CreateEnrollmentToken(context.Context, *connect.Request[v1.CreateEnrollmentTokenRequest]) (*connect.Response[v1.EnrollmentToken], error)
 	// Deletes an enrollment token, so that it can no longer be exchanged. It
 	// does not revoke an agent that the token already enrolled; use
-	// AgentService.RevokeAgent for that. Only owners of the project's
-	// organization may call it.
+	// AgentService.RevokeAgent for that. Owners of the project's organization
+	// may call it, and so may Holos staff, so that a leaked secret can be
+	// stopped when no owner can be reached. A token that was used cannot be
+	// deleted, and is refused with FAILED_PRECONDITION, so that its agent can
+	// still retry ExchangeEnrollmentToken and Agent.enrollment_token keeps
+	// naming it.
 	DeleteEnrollmentToken(context.Context, *connect.Request[v1.DeleteEnrollmentTokenRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
@@ -150,8 +154,12 @@ type EnrollmentTokenServiceHandler interface {
 	CreateEnrollmentToken(context.Context, *connect.Request[v1.CreateEnrollmentTokenRequest]) (*connect.Response[v1.EnrollmentToken], error)
 	// Deletes an enrollment token, so that it can no longer be exchanged. It
 	// does not revoke an agent that the token already enrolled; use
-	// AgentService.RevokeAgent for that. Only owners of the project's
-	// organization may call it.
+	// AgentService.RevokeAgent for that. Owners of the project's organization
+	// may call it, and so may Holos staff, so that a leaked secret can be
+	// stopped when no owner can be reached. A token that was used cannot be
+	// deleted, and is refused with FAILED_PRECONDITION, so that its agent can
+	// still retry ExchangeEnrollmentToken and Agent.enrollment_token keeps
+	// naming it.
 	DeleteEnrollmentToken(context.Context, *connect.Request[v1.DeleteEnrollmentTokenRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
