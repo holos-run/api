@@ -63,6 +63,12 @@ const (
 	// ProjectServiceUpdateProjectProcedure is the fully-qualified name of the ProjectService's
 	// UpdateProject RPC.
 	ProjectServiceUpdateProjectProcedure = "/holos.dashboard.v1.ProjectService/UpdateProject"
+	// ProjectServiceDeleteProjectProcedure is the fully-qualified name of the ProjectService's
+	// DeleteProject RPC.
+	ProjectServiceDeleteProjectProcedure = "/holos.dashboard.v1.ProjectService/DeleteProject"
+	// ProjectServiceUndeleteProjectProcedure is the fully-qualified name of the ProjectService's
+	// UndeleteProject RPC.
+	ProjectServiceUndeleteProjectProcedure = "/holos.dashboard.v1.ProjectService/UndeleteProject"
 	// ProjectServiceQueryProjectUsageProcedure is the fully-qualified name of the ProjectService's
 	// QueryProjectUsage RPC.
 	ProjectServiceQueryProjectUsageProcedure = "/holos.dashboard.v1.ProjectService/QueryProjectUsage"
@@ -84,6 +90,28 @@ type ProjectServiceClient interface {
 	// changed. Only Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED.
 	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
+	// Deletes a project. The delete is soft: the project is kept, with
+	// delete_time set, so its usage up to the delete can still be queried and
+	// billed, and its ID cannot be reused. GetProject still returns it;
+	// ListProjects leaves it out unless show_deleted is set. Every other change
+	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
+	// deleted project is refused with NOT_FOUND.
+	//
+	// A project with an active agent or an unused enrollment token is refused
+	// with FAILED_PRECONDITION unless force is set. With force, the delete
+	// revokes the active agent and deletes the unused tokens. Usage snapshots,
+	// revoked agents and used tokens are kept.
+	//
+	// Only Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error)
+	// Undeletes a deleted project and clears its delete_time. An agent the
+	// delete revoked stays revoked; an owner enrolls a new one. A project that
+	// is not deleted is refused with FAILED_PRECONDITION.
+	//
+	// Only Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours and the
 	// workspace-hours. The server adds them up from the snapshots of every
 	// agent the project has had in the range. Since a project has at most one
@@ -126,6 +154,18 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("UpdateProject")),
 			connect.WithClientOptions(opts...),
 		),
+		deleteProject: connect.NewClient[v1.DeleteProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceDeleteProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("DeleteProject")),
+			connect.WithClientOptions(opts...),
+		),
+		undeleteProject: connect.NewClient[v1.UndeleteProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceUndeleteProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UndeleteProject")),
+			connect.WithClientOptions(opts...),
+		),
 		queryProjectUsage: connect.NewClient[v1.QueryProjectUsageRequest, v1.QueryProjectUsageResponse](
 			httpClient,
 			baseURL+ProjectServiceQueryProjectUsageProcedure,
@@ -141,6 +181,8 @@ type projectServiceClient struct {
 	listProjects      *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
 	createProject     *connect.Client[v1.CreateProjectRequest, v1.Project]
 	updateProject     *connect.Client[v1.UpdateProjectRequest, v1.Project]
+	deleteProject     *connect.Client[v1.DeleteProjectRequest, v1.Project]
+	undeleteProject   *connect.Client[v1.UndeleteProjectRequest, v1.Project]
 	queryProjectUsage *connect.Client[v1.QueryProjectUsageRequest, v1.QueryProjectUsageResponse]
 }
 
@@ -164,6 +206,16 @@ func (c *projectServiceClient) UpdateProject(ctx context.Context, req *connect.R
 	return c.updateProject.CallUnary(ctx, req)
 }
 
+// DeleteProject calls holos.dashboard.v1.ProjectService.DeleteProject.
+func (c *projectServiceClient) DeleteProject(ctx context.Context, req *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.deleteProject.CallUnary(ctx, req)
+}
+
+// UndeleteProject calls holos.dashboard.v1.ProjectService.UndeleteProject.
+func (c *projectServiceClient) UndeleteProject(ctx context.Context, req *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.undeleteProject.CallUnary(ctx, req)
+}
+
 // QueryProjectUsage calls holos.dashboard.v1.ProjectService.QueryProjectUsage.
 func (c *projectServiceClient) QueryProjectUsage(ctx context.Context, req *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error) {
 	return c.queryProjectUsage.CallUnary(ctx, req)
@@ -185,6 +237,28 @@ type ProjectServiceHandler interface {
 	// changed. Only Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED.
 	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
+	// Deletes a project. The delete is soft: the project is kept, with
+	// delete_time set, so its usage up to the delete can still be queried and
+	// billed, and its ID cannot be reused. GetProject still returns it;
+	// ListProjects leaves it out unless show_deleted is set. Every other change
+	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
+	// deleted project is refused with NOT_FOUND.
+	//
+	// A project with an active agent or an unused enrollment token is refused
+	// with FAILED_PRECONDITION unless force is set. With force, the delete
+	// revokes the active agent and deletes the unused tokens. Usage snapshots,
+	// revoked agents and used tokens are kept.
+	//
+	// Only Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error)
+	// Undeletes a deleted project and clears its delete_time. An agent the
+	// delete revoked stays revoked; an owner enrolls a new one. A project that
+	// is not deleted is refused with FAILED_PRECONDITION.
+	//
+	// Only Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours and the
 	// workspace-hours. The server adds them up from the snapshots of every
 	// agent the project has had in the range. Since a project has at most one
@@ -223,6 +297,18 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("UpdateProject")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceDeleteProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceDeleteProjectProcedure,
+		svc.DeleteProject,
+		connect.WithSchema(projectServiceMethods.ByName("DeleteProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUndeleteProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceUndeleteProjectProcedure,
+		svc.UndeleteProject,
+		connect.WithSchema(projectServiceMethods.ByName("UndeleteProject")),
+		connect.WithHandlerOptions(opts...),
+	)
 	projectServiceQueryProjectUsageHandler := connect.NewUnaryHandler(
 		ProjectServiceQueryProjectUsageProcedure,
 		svc.QueryProjectUsage,
@@ -239,6 +325,10 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 			projectServiceCreateProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceUpdateProjectProcedure:
 			projectServiceUpdateProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceDeleteProjectProcedure:
+			projectServiceDeleteProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceUndeleteProjectProcedure:
+			projectServiceUndeleteProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceQueryProjectUsageProcedure:
 			projectServiceQueryProjectUsageHandler.ServeHTTP(w, r)
 		default:
@@ -264,6 +354,14 @@ func (UnimplementedProjectServiceHandler) CreateProject(context.Context, *connec
 
 func (UnimplementedProjectServiceHandler) UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.dashboard.v1.ProjectService.UpdateProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.dashboard.v1.ProjectService.DeleteProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.dashboard.v1.ProjectService.UndeleteProject is not implemented"))
 }
 
 func (UnimplementedProjectServiceHandler) QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error) {
