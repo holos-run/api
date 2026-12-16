@@ -74,6 +74,38 @@ service ProjectService {
     option (google.api.method_signature) = "project,update_mask";
   }
 
+  // Deletes a project. The delete is soft: the project is kept, with
+  // delete_time set, so its usage up to the delete can still be queried and
+  // billed, and its ID cannot be reused. GetProject still returns it;
+  // ListProjects leaves it out unless show_deleted is set. Every other change
+  // to a deleted project is refused with FAILED_PRECONDITION. Deleting a
+  // deleted project is refused with NOT_FOUND.
+  //
+  // A project with an active agent or an unused enrollment token is refused
+  // with FAILED_PRECONDITION unless force is set. With force, the delete
+  // revokes the active agent and deletes the unused tokens. Usage snapshots,
+  // revoked agents and used tokens are kept.
+  //
+  // Only Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED.
+  rpc DeleteProject(DeleteProjectRequest) returns (Project) {
+    option (google.api.http) = {delete: "/v1/{name=projects/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Undeletes a deleted project and clears its delete_time. An agent the
+  // delete revoked stays revoked; an owner enrolls a new one. A project that
+  // is not deleted is refused with FAILED_PRECONDITION.
+  //
+  // Only Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED.
+  rpc UndeleteProject(UndeleteProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*}:undelete"
+      body: "*"
+    };
+  }
+
   // Gets the usage of a project over a time range: the preview-hours and the
   // workspace-hours. The server adds them up from the snapshots of every
   // agent the project has had in the range. Since a project has at most one
@@ -90,6 +122,11 @@ service ProjectService {
 // is billed to one billing account.
 //
 // This is a dashboard project. It is not a `holos.api.v1` project.
+//
+// (-- api-linter: core::0164::resource-expire-time-field=disabled
+// aip.dev/not-precedent: A deleted project is kept, not purged, since its
+// usage snapshots are the evidence of what was billed. There is no purge
+// time to report. --)
 message Project {
   option (google.api.resource) = {
     type: "dashboard.holos.run/Project"
@@ -136,6 +173,9 @@ message Project {
 
   // When the project was last changed.
   google.protobuf.Timestamp update_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the project was deleted. Unset unless the project is deleted.
+  google.protobuf.Timestamp delete_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ProjectService.GetProject.
@@ -163,6 +203,10 @@ message ListProjectsRequest {
   // `billing_account` can be filtered on, such as
   // `parent = "organizations/my-organization"`.
   string filter = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether to list deleted projects too. Unset lists only the projects
+  // that are not deleted.
+  bool show_deleted = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The response of ProjectService.ListProjects.
@@ -196,6 +240,29 @@ message UpdateProjectRequest {
   // allowed; any other path is refused with INVALID_ARGUMENT. Unset means
   // the allowed fields that are set in project.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ProjectService.DeleteProject.
+message DeleteProjectRequest {
+  // The resource name of the project, such as `projects/my-project`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+  ];
+
+  // Whether to revoke the project's active agent and delete its unused
+  // enrollment tokens. Unset refuses a project that has either with
+  // FAILED_PRECONDITION.
+  bool force = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ProjectService.UndeleteProject.
+message UndeleteProjectRequest {
+  // The resource name of the project, such as `projects/my-project`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "dashboard.holos.run/Project"
+  ];
 }
 
 // The request of ProjectService.QueryProjectUsage.
