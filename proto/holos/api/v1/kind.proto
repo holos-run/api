@@ -167,6 +167,15 @@ message Container {
   // resolves each role to that layer. A dependency on the container's own
   // layer or a layer above is refused.
   repeated string depends_on = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The entrypoint the container runs in place of the image's, as in a
+  // Kubernetes container. Empty keeps the image's entrypoint. Two containers
+  // that run one image, such as an API and an MCP server, differ by it.
+  repeated string command = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The arguments to the entrypoint, as in a Kubernetes container. Empty
+  // keeps the image's arguments.
+  repeated string args = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // Port is a port a container listens on.

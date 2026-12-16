@@ -66,7 +66,8 @@ type StackServiceClient interface {
 	// a layer that is not below its own. The operation is done when the stack
 	// is ready or has failed.
 	CreateStack(context.Context, *connect.Request[v1.CreateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
-	// Updates a stack. The fields `image`, `layers` and `parameters` can be
+	// Updates a stack. The fields `image`, `images`, `labels`, `layers` and
+	// `parameters` can be
 	// changed; the same checks as at create apply.
 	UpdateStack(context.Context, *connect.Request[v1.UpdateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a stack. The layers it lists are left as they are.
@@ -177,7 +178,8 @@ type StackServiceHandler interface {
 	// a layer that is not below its own. The operation is done when the stack
 	// is ready or has failed.
 	CreateStack(context.Context, *connect.Request[v1.CreateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
-	// Updates a stack. The fields `image`, `layers` and `parameters` can be
+	// Updates a stack. The fields `image`, `images`, `labels`, `layers` and
+	// `parameters` can be
 	// changed; the same checks as at create apply.
 	UpdateStack(context.Context, *connect.Request[v1.UpdateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a stack. The layers it lists are left as they are.

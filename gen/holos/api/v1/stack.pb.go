@@ -121,7 +121,8 @@ type Stack struct {
 	// The image reference that the containers of the kind that take a stack's
 	// image run, such as `registry.example.com/app:v1`. It must be on the
 	// platform's registry allow list. It is required when the stack's kind has
-	// a container that takes a stack's image, and refused when it has none.
+	// a container that takes a stack's image and `images` does not cover every
+	// such container, and refused when it has none.
 	Image string `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
 	// The values of the kind's parameters, by parameter name.
 	Parameters map[string]string `protobuf:"bytes,6,rep,name=parameters,proto3" json:"parameters,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
@@ -137,7 +138,18 @@ type Stack struct {
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// A checksum of the stack's current state. An update or a delete can name
 	// it so that it fails if the stack changed in the meantime.
-	Etag          string `protobuf:"bytes,12,opt,name=etag,proto3" json:"etag,omitempty"`
+	Etag string `protobuf:"bytes,12,opt,name=etag,proto3" json:"etag,omitempty"`
+	// Image references by container name, for the containers of the kind that
+	// take a stack's image, such as `{"web": "registry.example.com/web:v1"}`.
+	// An entry here wins over `image` for its container, so one stack can run
+	// a different image in each such container. Each key must name a
+	// container that takes a stack's image, and each reference must be on the
+	// platform's registry allow list.
+	Images map[string]string `protobuf:"bytes,13,rep,name=images,proto3" json:"images,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Labels the caller sets to organize stacks, such as `pr: "42"`, in the
+	// style of AIP-148. Keys and values follow Kubernetes label rules.
+	// ListStacks filters on them.
+	Labels        map[string]string `protobuf:"bytes,14,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -256,6 +268,20 @@ func (x *Stack) GetEtag() string {
 	return ""
 }
 
+func (x *Stack) GetImages() map[string]string {
+	if x != nil {
+		return x.Images
+	}
+	return nil
+}
+
+func (x *Stack) GetLabels() map[string]string {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
 // The request of StackService.GetStack.
 type GetStackRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -315,8 +341,9 @@ type ListStacksRequest struct {
 	// The other fields of the request must match the request that gave the
 	// token.
 	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	// An AIP-160 filter on the stacks. The fields `kind`, `layers` and `state`
-	// can be filtered on, such as `layers:"projects/my-project/layers/my-layer"`.
+	// An AIP-160 filter on the stacks. The fields `kind`, `layers`, `state`
+	// and `labels` can be filtered on, such as
+	// `layers:"projects/my-project/layers/my-layer"` or `labels.pr = "42"`.
 	Filter        string `protobuf:"bytes,4,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -507,8 +534,9 @@ type UpdateStackRequest struct {
 	// The stack to update. Its name says which stack, and its etag, when set,
 	// must match the stack's current etag.
 	Stack *Stack `protobuf:"bytes,1,opt,name=stack,proto3" json:"stack,omitempty"`
-	// The fields to update: any of `image`, `layers` and `parameters`. Any
-	// other path is refused with INVALID_ARGUMENT. Unset means all three.
+	// The fields to update: any of `image`, `images`, `labels`, `layers` and
+	// `parameters`. Any other path is refused with INVALID_ARGUMENT. Unset
+	// means all five.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -742,7 +770,7 @@ var File_holos_api_v1_stack_proto protoreflect.FileDescriptor
 
 const file_holos_api_v1_stack_proto_rawDesc = "" +
 	"\n" +
-	"\x18holos/api/v1/stack.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19holos/api/v1/common.proto\"\xdd\x06\n" +
+	"\x18holos/api/v1/stack.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19holos/api/v1/common.proto\"\xd1\b\n" +
 	"\x05Stack\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x120\n" +
@@ -764,8 +792,16 @@ const file_holos_api_v1_stack_proto_rawDesc = "" +
 	"createTime\x12A\n" +
 	"\vupdate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12\x18\n" +
-	"\x04etag\x18\f \x01(\tB\x04\xe2A\x01\x01R\x04etag\x1a=\n" +
+	"\x04etag\x18\f \x01(\tB\x04\xe2A\x01\x01R\x04etag\x12=\n" +
+	"\x06images\x18\r \x03(\v2\x1f.holos.api.v1.Stack.ImagesEntryB\x04\xe2A\x01\x01R\x06images\x12=\n" +
+	"\x06labels\x18\x0e \x03(\v2\x1f.holos.api.v1.Stack.LabelsEntryB\x04\xe2A\x01\x01R\x06labels\x1a=\n" +
 	"\x0fParametersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a9\n" +
+	"\vImagesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a9\n" +
+	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x91\x01\n" +
 	"\x05State\x12\x15\n" +
@@ -837,7 +873,7 @@ func file_holos_api_v1_stack_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_api_v1_stack_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_holos_api_v1_stack_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_holos_api_v1_stack_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_holos_api_v1_stack_proto_goTypes = []any{
 	(Stack_State)(0),                // 0: holos.api.v1.Stack.State
 	(*Stack)(nil),                   // 1: holos.api.v1.Stack
@@ -850,40 +886,44 @@ var file_holos_api_v1_stack_proto_goTypes = []any{
 	(*StreamStackLogsRequest)(nil),  // 8: holos.api.v1.StreamStackLogsRequest
 	(*StreamStackLogsResponse)(nil), // 9: holos.api.v1.StreamStackLogsResponse
 	nil,                             // 10: holos.api.v1.Stack.ParametersEntry
-	(*Condition)(nil),               // 11: holos.api.v1.Condition
-	(*timestamppb.Timestamp)(nil),   // 12: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),   // 13: google.protobuf.FieldMask
-	(*LogEntry)(nil),                // 14: holos.api.v1.LogEntry
-	(*longrunningpb.Operation)(nil), // 15: google.longrunning.Operation
+	nil,                             // 11: holos.api.v1.Stack.ImagesEntry
+	nil,                             // 12: holos.api.v1.Stack.LabelsEntry
+	(*Condition)(nil),               // 13: holos.api.v1.Condition
+	(*timestamppb.Timestamp)(nil),   // 14: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),   // 15: google.protobuf.FieldMask
+	(*LogEntry)(nil),                // 16: holos.api.v1.LogEntry
+	(*longrunningpb.Operation)(nil), // 17: google.longrunning.Operation
 }
 var file_holos_api_v1_stack_proto_depIdxs = []int32{
 	10, // 0: holos.api.v1.Stack.parameters:type_name -> holos.api.v1.Stack.ParametersEntry
 	0,  // 1: holos.api.v1.Stack.state:type_name -> holos.api.v1.Stack.State
-	11, // 2: holos.api.v1.Stack.conditions:type_name -> holos.api.v1.Condition
-	12, // 3: holos.api.v1.Stack.create_time:type_name -> google.protobuf.Timestamp
-	12, // 4: holos.api.v1.Stack.update_time:type_name -> google.protobuf.Timestamp
-	1,  // 5: holos.api.v1.ListStacksResponse.stacks:type_name -> holos.api.v1.Stack
-	1,  // 6: holos.api.v1.CreateStackRequest.stack:type_name -> holos.api.v1.Stack
-	1,  // 7: holos.api.v1.UpdateStackRequest.stack:type_name -> holos.api.v1.Stack
-	13, // 8: holos.api.v1.UpdateStackRequest.update_mask:type_name -> google.protobuf.FieldMask
-	14, // 9: holos.api.v1.StreamStackLogsResponse.entries:type_name -> holos.api.v1.LogEntry
-	2,  // 10: holos.api.v1.StackService.GetStack:input_type -> holos.api.v1.GetStackRequest
-	3,  // 11: holos.api.v1.StackService.ListStacks:input_type -> holos.api.v1.ListStacksRequest
-	5,  // 12: holos.api.v1.StackService.CreateStack:input_type -> holos.api.v1.CreateStackRequest
-	6,  // 13: holos.api.v1.StackService.UpdateStack:input_type -> holos.api.v1.UpdateStackRequest
-	7,  // 14: holos.api.v1.StackService.DeleteStack:input_type -> holos.api.v1.DeleteStackRequest
-	8,  // 15: holos.api.v1.StackService.StreamStackLogs:input_type -> holos.api.v1.StreamStackLogsRequest
-	1,  // 16: holos.api.v1.StackService.GetStack:output_type -> holos.api.v1.Stack
-	4,  // 17: holos.api.v1.StackService.ListStacks:output_type -> holos.api.v1.ListStacksResponse
-	15, // 18: holos.api.v1.StackService.CreateStack:output_type -> google.longrunning.Operation
-	15, // 19: holos.api.v1.StackService.UpdateStack:output_type -> google.longrunning.Operation
-	15, // 20: holos.api.v1.StackService.DeleteStack:output_type -> google.longrunning.Operation
-	9,  // 21: holos.api.v1.StackService.StreamStackLogs:output_type -> holos.api.v1.StreamStackLogsResponse
-	16, // [16:22] is the sub-list for method output_type
-	10, // [10:16] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	13, // 2: holos.api.v1.Stack.conditions:type_name -> holos.api.v1.Condition
+	14, // 3: holos.api.v1.Stack.create_time:type_name -> google.protobuf.Timestamp
+	14, // 4: holos.api.v1.Stack.update_time:type_name -> google.protobuf.Timestamp
+	11, // 5: holos.api.v1.Stack.images:type_name -> holos.api.v1.Stack.ImagesEntry
+	12, // 6: holos.api.v1.Stack.labels:type_name -> holos.api.v1.Stack.LabelsEntry
+	1,  // 7: holos.api.v1.ListStacksResponse.stacks:type_name -> holos.api.v1.Stack
+	1,  // 8: holos.api.v1.CreateStackRequest.stack:type_name -> holos.api.v1.Stack
+	1,  // 9: holos.api.v1.UpdateStackRequest.stack:type_name -> holos.api.v1.Stack
+	15, // 10: holos.api.v1.UpdateStackRequest.update_mask:type_name -> google.protobuf.FieldMask
+	16, // 11: holos.api.v1.StreamStackLogsResponse.entries:type_name -> holos.api.v1.LogEntry
+	2,  // 12: holos.api.v1.StackService.GetStack:input_type -> holos.api.v1.GetStackRequest
+	3,  // 13: holos.api.v1.StackService.ListStacks:input_type -> holos.api.v1.ListStacksRequest
+	5,  // 14: holos.api.v1.StackService.CreateStack:input_type -> holos.api.v1.CreateStackRequest
+	6,  // 15: holos.api.v1.StackService.UpdateStack:input_type -> holos.api.v1.UpdateStackRequest
+	7,  // 16: holos.api.v1.StackService.DeleteStack:input_type -> holos.api.v1.DeleteStackRequest
+	8,  // 17: holos.api.v1.StackService.StreamStackLogs:input_type -> holos.api.v1.StreamStackLogsRequest
+	1,  // 18: holos.api.v1.StackService.GetStack:output_type -> holos.api.v1.Stack
+	4,  // 19: holos.api.v1.StackService.ListStacks:output_type -> holos.api.v1.ListStacksResponse
+	17, // 20: holos.api.v1.StackService.CreateStack:output_type -> google.longrunning.Operation
+	17, // 21: holos.api.v1.StackService.UpdateStack:output_type -> google.longrunning.Operation
+	17, // 22: holos.api.v1.StackService.DeleteStack:output_type -> google.longrunning.Operation
+	9,  // 23: holos.api.v1.StackService.StreamStackLogs:output_type -> holos.api.v1.StreamStackLogsResponse
+	18, // [18:24] is the sub-list for method output_type
+	12, // [12:18] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_holos_api_v1_stack_proto_init() }
@@ -898,7 +938,7 @@ func file_holos_api_v1_stack_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_api_v1_stack_proto_rawDesc), len(file_holos_api_v1_stack_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
