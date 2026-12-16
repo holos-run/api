@@ -78,9 +78,12 @@ type EnrollmentTokenServiceClient interface {
 	// undelete. Its ID is never taken again, so a CreateEnrollmentToken with
 	// the same ID is refused with ALREADY_EXISTS. The agent that a used token
 	// enrolled stays enrolled, its Agent.enrollment_token keeps naming the
-	// token, and it can still be revoked. A deleted token cannot be exchanged, not even to retry an
-	// exchange whose response was lost: ExchangeEnrollmentToken refuses it
-	// with TOKEN_INVALID.
+	// token, and it can still be revoked. A deleted token cannot be
+	// exchanged, not even to retry an exchange whose response was lost:
+	// ExchangeEnrollmentToken refuses it with TOKEN_INVALID.
+	//
+	// The response is Empty, not the deleted token as AIP-164 suggests, to
+	// keep the v0 contract stable; GetEnrollmentToken returns the deleted token.
 	DeleteEnrollmentToken(context.Context, *connect.Request[v1.DeleteEnrollmentTokenRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
@@ -177,9 +180,12 @@ type EnrollmentTokenServiceHandler interface {
 	// undelete. Its ID is never taken again, so a CreateEnrollmentToken with
 	// the same ID is refused with ALREADY_EXISTS. The agent that a used token
 	// enrolled stays enrolled, its Agent.enrollment_token keeps naming the
-	// token, and it can still be revoked. A deleted token cannot be exchanged, not even to retry an
-	// exchange whose response was lost: ExchangeEnrollmentToken refuses it
-	// with TOKEN_INVALID.
+	// token, and it can still be revoked. A deleted token cannot be
+	// exchanged, not even to retry an exchange whose response was lost:
+	// ExchangeEnrollmentToken refuses it with TOKEN_INVALID.
+	//
+	// The response is Empty, not the deleted token as AIP-164 suggests, to
+	// keep the v0 contract stable; GetEnrollmentToken returns the deleted token.
 	DeleteEnrollmentToken(context.Context, *connect.Request[v1.DeleteEnrollmentTokenRequest]) (*connect.Response[emptypb.Empty], error)
 }
 

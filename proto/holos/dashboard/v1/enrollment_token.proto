@@ -64,9 +64,12 @@ service EnrollmentTokenService {
   // undelete. Its ID is never taken again, so a CreateEnrollmentToken with
   // the same ID is refused with ALREADY_EXISTS. The agent that a used token
   // enrolled stays enrolled, its Agent.enrollment_token keeps naming the
-  // token, and it can still be revoked. A deleted token cannot be exchanged, not even to retry an
-  // exchange whose response was lost: ExchangeEnrollmentToken refuses it
-  // with TOKEN_INVALID.
+  // token, and it can still be revoked. A deleted token cannot be
+  // exchanged, not even to retry an exchange whose response was lost:
+  // ExchangeEnrollmentToken refuses it with TOKEN_INVALID.
+  //
+  // The response is Empty, not the deleted token as AIP-164 suggests, to
+  // keep the v0 contract stable; GetEnrollmentToken returns the deleted token.
   rpc DeleteEnrollmentToken(DeleteEnrollmentTokenRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/v1/{name=projects/*/enrollmentTokens/*}"};
     option (google.api.method_signature) = "name";
@@ -94,6 +97,9 @@ message EnrollmentToken {
     STATE_USED = 2;
     // The token expired before an agent exchanged it.
     STATE_EXPIRED = 3;
+    // The token was deleted, whether or not it was used. It cannot be used,
+    // and delete_time says when it was deleted.
+    STATE_DELETED = 4;
   }
 
   // The resource name of the enrollment token, such as
@@ -114,12 +120,13 @@ message EnrollmentToken {
   // is empty in every other response.
   string secret = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The state of the token.
+  // The state of the token. A deleted token is STATE_DELETED, whatever it
+  // was before; use_time and agent still say whether it was used.
   State state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The resource name of the agent that the token enrolled, such as
   // `projects/my-project/agents/0f8b...`. Empty until an agent exchanges
-  // the token.
+  // the token. A deleted token keeps naming the agent it enrolled.
   string agent = 6 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "dashboard.holos.run/Agent"
@@ -134,9 +141,8 @@ message EnrollmentToken {
   // When an agent exchanged the token. Unset until then.
   google.protobuf.Timestamp use_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // When the token was deleted. Unset unless the token is deleted. The state
-  // of a deleted token is what it was at the delete, or EXPIRED once an
-  // unused token's expire_time has passed.
+  // When the token was deleted. Unset unless the token is deleted; a deleted
+  // token's state is STATE_DELETED. A deleted token is never purged.
   google.protobuf.Timestamp delete_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 

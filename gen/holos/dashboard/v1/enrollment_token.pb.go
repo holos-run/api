@@ -40,6 +40,9 @@ const (
 	EnrollmentToken_STATE_USED EnrollmentToken_State = 2
 	// The token expired before an agent exchanged it.
 	EnrollmentToken_STATE_EXPIRED EnrollmentToken_State = 3
+	// The token was deleted, whether or not it was used. It cannot be used,
+	// and delete_time says when it was deleted.
+	EnrollmentToken_STATE_DELETED EnrollmentToken_State = 4
 )
 
 // Enum value maps for EnrollmentToken_State.
@@ -49,12 +52,14 @@ var (
 		1: "STATE_ACTIVE",
 		2: "STATE_USED",
 		3: "STATE_EXPIRED",
+		4: "STATE_DELETED",
 	}
 	EnrollmentToken_State_value = map[string]int32{
 		"STATE_UNSPECIFIED": 0,
 		"STATE_ACTIVE":      1,
 		"STATE_USED":        2,
 		"STATE_EXPIRED":     3,
+		"STATE_DELETED":     4,
 	}
 )
 
@@ -100,11 +105,12 @@ type EnrollmentToken struct {
 	// whitespace. It is set only in the response of CreateEnrollmentToken, and
 	// is empty in every other response.
 	Secret string `protobuf:"bytes,4,opt,name=secret,proto3" json:"secret,omitempty"`
-	// The state of the token.
+	// The state of the token. A deleted token is STATE_DELETED, whatever it
+	// was before; use_time and agent still say whether it was used.
 	State EnrollmentToken_State `protobuf:"varint,5,opt,name=state,proto3,enum=holos.dashboard.v1.EnrollmentToken_State" json:"state,omitempty"`
 	// The resource name of the agent that the token enrolled, such as
 	// `projects/my-project/agents/0f8b...`. Empty until an agent exchanges
-	// the token.
+	// the token. A deleted token keeps naming the agent it enrolled.
 	Agent string `protobuf:"bytes,6,opt,name=agent,proto3" json:"agent,omitempty"`
 	// When the token was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -112,9 +118,8 @@ type EnrollmentToken struct {
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// When an agent exchanged the token. Unset until then.
 	UseTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=use_time,json=useTime,proto3" json:"use_time,omitempty"`
-	// When the token was deleted. Unset unless the token is deleted. The state
-	// of a deleted token is what it was at the delete, or EXPIRED once an
-	// unused token's expire_time has passed.
+	// When the token was deleted. Unset unless the token is deleted; a deleted
+	// token's state is STATE_DELETED. A deleted token is never purged.
 	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -518,7 +523,7 @@ var File_holos_dashboard_v1_enrollment_token_proto protoreflect.FileDescriptor
 
 const file_holos_dashboard_v1_enrollment_token_proto_rawDesc = "" +
 	"\n" +
-	")holos/dashboard/v1/enrollment_token.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf5\x05\n" +
+	")holos/dashboard/v1/enrollment_token.proto\x12\x12holos.dashboard.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x88\x06\n" +
 	"\x0fEnrollmentToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -534,13 +539,14 @@ const file_holos_dashboard_v1_enrollment_token_proto_rawDesc = "" +
 	"\buse_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\auseTime\x12A\n" +
 	"\vdelete_time\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"deleteTime\"S\n" +
+	"deleteTime\"f\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x0e\n" +
 	"\n" +
 	"STATE_USED\x10\x02\x12\x11\n" +
-	"\rSTATE_EXPIRED\x10\x03:\x84\x01\xeaA\x80\x01\n" +
+	"\rSTATE_EXPIRED\x10\x03\x12\x11\n" +
+	"\rSTATE_DELETED\x10\x04:\x84\x01\xeaA\x80\x01\n" +
 	"#dashboard.holos.run/EnrollmentToken\x126projects/{project}/enrollmentTokens/{enrollment_token}*\x10enrollmentTokens2\x0fenrollmentToken\"]\n" +
 	"\x19GetEnrollmentTokenRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe2A\x01\x02\xfaA%\n" +
