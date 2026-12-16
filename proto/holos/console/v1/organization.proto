@@ -78,6 +78,18 @@ message Organization {
 
   // When the organization was last changed.
   google.protobuf.Timestamp update_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The ID of the WorkOS organization that backs the organization, such as
+  // `org_01HXYZ`. Set it on CreateOrganization to adopt an existing WorkOS
+  // organization, with its members, instead of creating one; the WorkOS
+  // organization must exist, must not back another organization and must
+  // not be the staff organization. Unset, the server creates a WorkOS
+  // organization. It is read back on every organization. Only Holos staff
+  // may set it.
+  string workos_organization_id = 6 [
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.field_behavior) = OPTIONAL
+  ];
 }
 
 // The request of OrganizationService.GetOrganization.
