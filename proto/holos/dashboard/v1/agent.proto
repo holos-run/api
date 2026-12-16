@@ -35,8 +35,9 @@ service AgentService {
   }
 
   // Revokes an agent's key. The server refuses every later call signed with
-  // the key. The agent stays, so its history can still be read. Only owners
-  // of the project's organization may call it.
+  // the key. The agent stays, so its history can still be read. Owners of
+  // the project's organization may call it, and so may Holos staff, so that a
+  // leaked key can be stopped when no owner can be reached.
   rpc RevokeAgent(RevokeAgentRequest) returns (Agent) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/agents/*}:revoke"

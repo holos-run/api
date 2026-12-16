@@ -52,8 +52,9 @@ type AgentServiceClient interface {
 	// Lists the agents of a project.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
 	// Revokes an agent's key. The server refuses every later call signed with
-	// the key. The agent stays, so its history can still be read. Only owners
-	// of the project's organization may call it.
+	// the key. The agent stays, so its history can still be read. Owners of
+	// the project's organization may call it, and so may Holos staff, so that a
+	// leaked key can be stopped when no owner can be reached.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 
@@ -118,8 +119,9 @@ type AgentServiceHandler interface {
 	// Lists the agents of a project.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
 	// Revokes an agent's key. The server refuses every later call signed with
-	// the key. The agent stays, so its history can still be read. Only owners
-	// of the project's organization may call it.
+	// the key. The agent stays, so its history can still be read. Owners of
+	// the project's organization may call it, and so may Holos staff, so that a
+	// leaked key can be stopped when no owner can be reached.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 
