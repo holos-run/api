@@ -48,14 +48,21 @@ type MintAgentUserRequest struct {
 	// `machine_room.provisioning.token`. It is not the claims Provisioner
 	// parsed.
 	ProvisioningJwt string `protobuf:"bytes,1,opt,name=provisioning_jwt,json=provisioningJwt,proto3" json:"provisioning_jwt,omitempty"`
-	// The site's Choria identity, such as `site-beta.example.net`.
+	// The site's Choria identity, such as `site-beta.example.net`. It must be
+	// a DNS-1123 subdomain: at most 253 characters, of lowercase letters,
+	// digits, hyphens and dots, starting and ending with a letter or digit.
+	// Any other is refused with INVALID_ARGUMENT.
 	Identity string `protobuf:"bytes,2,opt,name=identity,proto3" json:"identity,omitempty"`
 	// The site's NATS public key, from its fact
 	// `machine_room.server.public_nkey`, such as `UD2K...`. It must be a NATS
-	// user public key. The user the console mints is this key.
+	// user public key, or the mint is refused with INVALID_ARGUMENT. The user
+	// the console mints is this key.
 	PublicNkey string `protobuf:"bytes,3,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
 	// The Kubernetes namespace the site runs in, from its facts, when it
-	// reports one. The console records it as the agent's namespace.
+	// reports one. The console records it as the agent's namespace. When set,
+	// it must be a DNS-1123 label: at most 63 characters, of lowercase
+	// letters, digits and hyphens, starting and ending with a letter or digit.
+	// Any other is refused with INVALID_ARGUMENT.
 	Namespace     string `protobuf:"bytes,4,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -134,12 +141,17 @@ type MintAgentUserResponse struct {
 	// `machine_room.source.nats_jwt`. Its subject is public_nkey, and it is
 	// signed by a signing key of the project's account. It allows only the
 	// subjects a site needs and only WebSocket connections.
+	//
+	// It carries no expiry. Revoking the agent cuts it off: the console adds
+	// its key to the revocation list of the project's account.
 	UserJwt string `protobuf:"bytes,4,opt,name=user_jwt,json=userJwt,proto3" json:"user_jwt,omitempty"`
-	// When user_jwt expires. The helper returns it as `server_claims.exp`, in
-	// seconds since the Unix epoch, an absolute time and not a duration.
-	ExpireTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The time the helper sends as Choria's `server_claims.exp`, the expiry
+	// of the site's Choria server JWT. The helper sends it in seconds since
+	// the Unix epoch, an absolute time and not a duration. The console picks
+	// it, one year after the mint.
+	ServerClaimsExpireTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=server_claims_expire_time,json=serverClaimsExpireTime,proto3" json:"server_claims_expire_time,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *MintAgentUserResponse) Reset() {
@@ -200,9 +212,9 @@ func (x *MintAgentUserResponse) GetUserJwt() string {
 	return ""
 }
 
-func (x *MintAgentUserResponse) GetExpireTime() *timestamppb.Timestamp {
+func (x *MintAgentUserResponse) GetServerClaimsExpireTime() *timestamppb.Timestamp {
 	if x != nil {
-		return x.ExpireTime
+		return x.ServerClaimsExpireTime
 	}
 	return nil
 }
@@ -217,7 +229,7 @@ const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
 	"\bidentity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\bidentity\x12%\n" +
 	"\vpublic_nkey\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\n" +
 	"publicNkey\x12\"\n" +
-	"\tnamespace\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\"\xa6\x02\n" +
+	"\tnamespace\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\"\xc0\x02\n" +
 	"\x15MintAgentUserResponse\x122\n" +
 	"\x05agent\x18\x01 \x01(\tB\x1c\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x05agent\x12G\n" +
@@ -225,9 +237,8 @@ const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
 	"\x1econsole.holos.run/OrganizationR\forganization\x128\n" +
 	"\aproject\x18\x03 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\aproject\x12\x19\n" +
-	"\buser_jwt\x18\x04 \x01(\tR\auserJwt\x12;\n" +
-	"\vexpire_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expireTime2\xac\x01\n" +
+	"\buser_jwt\x18\x04 \x01(\tR\auserJwt\x12U\n" +
+	"\x19server_claims_expire_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x16serverClaimsExpireTime2\xac\x01\n" +
 	"\x13ProvisioningService\x12z\n" +
 	"\rMintAgentUser\x123.holos.console.provisioning.v1.MintAgentUserRequest\x1a4.holos.console.provisioning.v1.MintAgentUserResponse\x1a\x19\xcaA\x16holos-console.internalB\x83\x01\n" +
 	"!run.holos.console.provisioning.v1B\x11ProvisioningProtoP\x01ZIgithub.com/holos-run/api/gen/holos/console/provisioning/v1;provisioningv1b\x06proto3"
@@ -251,7 +262,7 @@ var file_holos_console_provisioning_v1_provisioning_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
 }
 var file_holos_console_provisioning_v1_provisioning_proto_depIdxs = []int32{
-	2, // 0: holos.console.provisioning.v1.MintAgentUserResponse.expire_time:type_name -> google.protobuf.Timestamp
+	2, // 0: holos.console.provisioning.v1.MintAgentUserResponse.server_claims_expire_time:type_name -> google.protobuf.Timestamp
 	0, // 1: holos.console.provisioning.v1.ProvisioningService.MintAgentUser:input_type -> holos.console.provisioning.v1.MintAgentUserRequest
 	1, // 2: holos.console.provisioning.v1.ProvisioningService.MintAgentUser:output_type -> holos.console.provisioning.v1.MintAgentUserResponse
 	2, // [2:3] is the sub-list for method output_type

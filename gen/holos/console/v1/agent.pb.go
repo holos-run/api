@@ -206,12 +206,18 @@ func (Agent_ReportingMode) EnumDescriptor() ([]byte, []int) {
 }
 
 // Agent is the program that runs in the namespace of a project on the
-// customer's platform and reports its usage. A project has at most one active
-// agent: when a new agent enrolls, the old one is revoked. An agent is a
-// Machine Room site. It enrolls through Choria Provisioner with a
-// ProvisioningToken, and the console creates the agent when it mints the
-// site's NATS user. The agent sends ReportUsageSnapshotRequest and receives
+// customer's platform and reports its usage. An agent is a Machine Room
+// site. It enrolls through Choria Provisioner with a ProvisioningToken, and
+// the console creates the agent, active, when it mints the site's NATS user.
+// The agent sends ReportUsageSnapshotRequest and receives
 // ReportUsageSnapshotResponse.
+//
+// A project has one agent at a time. The console does not revoke the
+// project's previous agent when it mints a new one. It revokes it when the
+// new agent's site first connects to the hub, which spends the token. Until
+// then both agents are active, but only the previous one can report. If the
+// token is cancelled before that, the new agent is revoked and the previous
+// one stays.
 type Agent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent, such as
@@ -244,8 +250,23 @@ type Agent struct {
 	// What the console tells the agent to do about its reports. People set it
 	// with UpdateAgent. Unset means REPORTING_MODE_REPORT.
 	ReportingMode Agent_ReportingMode `protobuf:"varint,14,opt,name=reporting_mode,json=reportingMode,proto3,enum=holos.console.v1.Agent_ReportingMode" json:"reporting_mode,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The Choria identity of the agent's site, such as
+	// `site-beta.example.net`, from the mint that created the agent. Empty for
+	// an agent that did not enroll with a provisioning token.
+	Identity string `protobuf:"bytes,15,opt,name=identity,proto3" json:"identity,omitempty"`
+	// The NATS public key of the agent's site, such as `UD2K...`. The
+	// agent's NATS user is this key. Empty for an agent that did not enroll
+	// with a provisioning token.
+	PublicNkey string `protobuf:"bytes,16,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
+	// The resource name of the provisioning token the agent enrolled with,
+	// such as `projects/my-project/provisioningTokens/0f8b...`. Empty for an
+	// agent that did not enroll with one.
+	ProvisioningToken string `protobuf:"bytes,17,opt,name=provisioning_token,json=provisioningToken,proto3" json:"provisioning_token,omitempty"`
+	// When the agent's site first connected to the hub. It is the spend_time
+	// of the agent's provisioning token. Unset until then.
+	FirstConnectTime *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=first_connect_time,json=firstConnectTime,proto3" json:"first_connect_time,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Agent) Reset() {
@@ -353,6 +374,34 @@ func (x *Agent) GetReportingMode() Agent_ReportingMode {
 		return x.ReportingMode
 	}
 	return Agent_REPORTING_MODE_UNSPECIFIED
+}
+
+func (x *Agent) GetIdentity() string {
+	if x != nil {
+		return x.Identity
+	}
+	return ""
+}
+
+func (x *Agent) GetPublicNkey() string {
+	if x != nil {
+		return x.PublicNkey
+	}
+	return ""
+}
+
+func (x *Agent) GetProvisioningToken() string {
+	if x != nil {
+		return x.ProvisioningToken
+	}
+	return ""
+}
+
+func (x *Agent) GetFirstConnectTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FirstConnectTime
+	}
+	return nil
 }
 
 // UsageSnapshot is what an agent counted at one moment.
@@ -736,7 +785,8 @@ var File_holos_console_v1_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf1\b\n" +
+	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\n" +
+	"\n" +
 	"\x05Agent\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x129\n" +
@@ -751,7 +801,13 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"revokeTime\x12U\n" +
 	"\x0freporting_state\x18\f \x01(\x0e2&.holos.console.v1.Agent.ReportingStateB\x04\xe2A\x01\x03R\x0ereportingState\x12D\n" +
 	"\rhold_duration\x18\r \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\fholdDuration\x12R\n" +
-	"\x0ereporting_mode\x18\x0e \x01(\x0e2%.holos.console.v1.Agent.ReportingModeB\x04\xe2A\x01\x01R\rreportingMode\"C\n" +
+	"\x0ereporting_mode\x18\x0e \x01(\x0e2%.holos.console.v1.Agent.ReportingModeB\x04\xe2A\x01\x01R\rreportingMode\x12 \n" +
+	"\bidentity\x18\x0f \x01(\tB\x04\xe2A\x01\x03R\bidentity\x12%\n" +
+	"\vpublic_nkey\x18\x10 \x01(\tB\x04\xe2A\x01\x03R\n" +
+	"publicNkey\x12[\n" +
+	"\x12provisioning_token\x18\x11 \x01(\tB,\xe2A\x01\x03\xfaA%\n" +
+	"#console.holos.run/ProvisioningTokenR\x11provisioningToken\x12N\n" +
+	"\x12first_connect_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10firstConnectTime\"C\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x11\n" +
@@ -840,24 +896,25 @@ var file_holos_console_v1_agent_proto_depIdxs = []int32{
 	1,  // 4: holos.console.v1.Agent.reporting_state:type_name -> holos.console.v1.Agent.ReportingState
 	11, // 5: holos.console.v1.Agent.hold_duration:type_name -> google.protobuf.Duration
 	2,  // 6: holos.console.v1.Agent.reporting_mode:type_name -> holos.console.v1.Agent.ReportingMode
-	10, // 7: holos.console.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
-	10, // 8: holos.console.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
-	3,  // 9: holos.console.v1.ListAgentsResponse.agents:type_name -> holos.console.v1.Agent
-	3,  // 10: holos.console.v1.UpdateAgentRequest.agent:type_name -> holos.console.v1.Agent
-	12, // 11: holos.console.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
-	5,  // 12: holos.console.v1.AgentService.GetAgent:input_type -> holos.console.v1.GetAgentRequest
-	6,  // 13: holos.console.v1.AgentService.ListAgents:input_type -> holos.console.v1.ListAgentsRequest
-	8,  // 14: holos.console.v1.AgentService.UpdateAgent:input_type -> holos.console.v1.UpdateAgentRequest
-	9,  // 15: holos.console.v1.AgentService.RevokeAgent:input_type -> holos.console.v1.RevokeAgentRequest
-	3,  // 16: holos.console.v1.AgentService.GetAgent:output_type -> holos.console.v1.Agent
-	7,  // 17: holos.console.v1.AgentService.ListAgents:output_type -> holos.console.v1.ListAgentsResponse
-	3,  // 18: holos.console.v1.AgentService.UpdateAgent:output_type -> holos.console.v1.Agent
-	3,  // 19: holos.console.v1.AgentService.RevokeAgent:output_type -> holos.console.v1.Agent
-	16, // [16:20] is the sub-list for method output_type
-	12, // [12:16] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	10, // 7: holos.console.v1.Agent.first_connect_time:type_name -> google.protobuf.Timestamp
+	10, // 8: holos.console.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
+	10, // 9: holos.console.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
+	3,  // 10: holos.console.v1.ListAgentsResponse.agents:type_name -> holos.console.v1.Agent
+	3,  // 11: holos.console.v1.UpdateAgentRequest.agent:type_name -> holos.console.v1.Agent
+	12, // 12: holos.console.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	5,  // 13: holos.console.v1.AgentService.GetAgent:input_type -> holos.console.v1.GetAgentRequest
+	6,  // 14: holos.console.v1.AgentService.ListAgents:input_type -> holos.console.v1.ListAgentsRequest
+	8,  // 15: holos.console.v1.AgentService.UpdateAgent:input_type -> holos.console.v1.UpdateAgentRequest
+	9,  // 16: holos.console.v1.AgentService.RevokeAgent:input_type -> holos.console.v1.RevokeAgentRequest
+	3,  // 17: holos.console.v1.AgentService.GetAgent:output_type -> holos.console.v1.Agent
+	7,  // 18: holos.console.v1.AgentService.ListAgents:output_type -> holos.console.v1.ListAgentsResponse
+	3,  // 19: holos.console.v1.AgentService.UpdateAgent:output_type -> holos.console.v1.Agent
+	3,  // 20: holos.console.v1.AgentService.RevokeAgent:output_type -> holos.console.v1.Agent
+	17, // [17:21] is the sub-list for method output_type
+	13, // [13:17] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_agent_proto_init() }

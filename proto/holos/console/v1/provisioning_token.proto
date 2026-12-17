@@ -24,8 +24,8 @@ option java_package = "run.holos.console.v1";
 // Provisioner asks the console for the site's NATS user with
 // holos.console.provisioning.v1.ProvisioningService.MintAgentUser.
 //
-// A project has at most one active token. Creating a token cancels the
-// active one.
+// A project has at most one token that is ACTIVE or BOUND. Creating a token
+// cancels that one.
 //
 // Anyone who may read the project's agents may get and list its tokens. Only
 // the project's owners, direct or inherited from its organization, may
@@ -48,13 +48,14 @@ service ProvisioningTokenService {
     option (google.api.method_signature) = "parent";
   }
 
-  // Creates a provisioning token, which lasts 10 minutes. The response
+  // Creates a provisioning token. A site must bind it within 10 minutes,
+  // before its expire_time. The response
   // holds the token itself. It is the only response that does, so the
   // caller must keep it.
   //
-  // In the same change, it cancels the project's active token, if there is
-  // one, as CancelProvisioningToken does. A deleted project is refused with
-  // FAILED_PRECONDITION.
+  // In the same change, it cancels the project's ACTIVE or BOUND token, if
+  // there is one, as CancelProvisioningToken does. A deleted project is
+  // refused with FAILED_PRECONDITION.
   rpc CreateProvisioningToken(CreateProvisioningTokenRequest) returns (ProvisioningToken) {
     option (google.api.http) = {
       post: "/v1/{parent=projects/*}/provisioningTokens"
@@ -63,14 +64,15 @@ service ProvisioningTokenService {
     option (google.api.method_signature) = "parent,provisioning_token,provisioning_token_id";
   }
 
-  // Cancels a provisioning token, so that no site can enroll with it. Only an
-  // active token can be cancelled; any other is refused with
-  // FAILED_PRECONDITION. To cut off a site that already enrolled, revoke
-  // its agent with AgentService.RevokeAgent.
+  // Cancels a provisioning token, so that no site can enroll with it. An
+  // ACTIVE or BOUND token becomes CANCELLED. Cancelling a CANCELLED token
+  // returns it unchanged. A SPENT or EXPIRED token is refused with
+  // FAILED_PRECONDITION. To cut off a site that already connected to the
+  // hub, revoke its agent with AgentService.RevokeAgent.
   //
-  // If a site is bound to the token but has not connected to the hub yet,
-  // the agent the token produced is revoked too, so that its NATS user
-  // cannot connect.
+  // Cancelling a BOUND token also revokes the agent the token minted, so
+  // that its NATS user cannot connect. It leaves the project's previous
+  // agent alone.
   rpc CancelProvisioningToken(CancelProvisioningTokenRequest) returns (ProvisioningToken) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/provisioningTokens/*}:cancel"
@@ -82,17 +84,20 @@ service ProvisioningTokenService {
 
 // ProvisioningToken lets one Machine Room site enroll in a project. The
 // token itself is a Choria provisioning JWT, signed by the console's Choria
-// issuer key, that names the project's organization and the project. It
-// lasts 10 minutes.
+// issuer key, that names the project's organization and the project. A site
+// must bind it within 10 minutes.
 //
 // The first site that mints a NATS user with the token binds it to the
-// site's NATS public key. A later mint with the same key gets the same agent
-// and user back, so that Provisioner can retry; a mint with another key is
-// refused. The token is spent when its site first connects to the hub at
-// `uplink.holos.build`, and no site can mint with it after that.
+// site's NATS public key, and the token becomes BOUND. A later mint with the
+// same key gets the same agent back, with a new user JWT for the same key,
+// so that Provisioner can retry; a mint with another key is refused. The
+// token is spent when its site first connects to the hub at
+// `uplink.holos.build`, and no site can mint with it after that. Then the
+// console revokes the project's previous agent.
 //
-// The server keeps every token and its refusals. It keeps only what it needs
-// to check the token, never the token itself.
+// The server keeps every token, the 20 newest refusals of each, and a count
+// of all its refusals. It keeps only what it needs to check the token, never
+// the token itself.
 message ProvisioningToken {
   option (google.api.resource) = {
     type: "console.holos.run/ProvisioningToken"
@@ -101,22 +106,31 @@ message ProvisioningToken {
     plural: "provisioningTokens"
   };
 
-  // State is the state of a provisioning token.
+  // State is the state of a provisioning token. The server computes it when
+  // it reads the token, so an ACTIVE token past expire_time reads as
+  // EXPIRED.
   enum State {
     // The state is not set.
     STATE_UNSPECIFIED = 0;
-    // The token can be used: it is not spent, cancelled or expired. It may
-    // already be bound to a site.
+    // No site has bound the token yet, and it has not expired. A site can
+    // bind it.
     STATE_ACTIVE = 1;
-    // The token's site connected to the hub. The token cannot be used again.
+    // The token's site first connected to the hub. The console then revoked
+    // the project's previous agent. The token cannot be used again.
     STATE_SPENT = 2;
-    // The token was cancelled, by CancelProvisioningToken or by a newer
-    // token, before it was spent.
+    // The token was cancelled while ACTIVE or BOUND, by
+    // CancelProvisioningToken, by a newer token or by
+    // ProjectService.DeleteProject.
     STATE_CANCELLED = 3;
-    // The token reached expire_time before it was spent. A bound token's
-    // site may still connect after that, since its user was minted in time;
-    // the token is then spent.
+    // The token reached expire_time before any site bound it. Only a token
+    // that was never bound expires.
     STATE_EXPIRED = 4;
+    // A site minted its NATS user with the token and bound it, but has not
+    // connected to the hub yet. A BOUND token does not expire. It stays
+    // BOUND until its site first connects, which spends it, or until it is
+    // cancelled. A mint with the bound key still gets the same agent after
+    // expire_time.
+    STATE_BOUND = 5;
   }
 
   // The resource name of the token, such as
@@ -150,7 +164,8 @@ message ProvisioningToken {
   google.protobuf.Timestamp create_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the token expires, 10 minutes after create_time. It is also the
-  // expiry, `exp`, of the provisioning JWT.
+  // expiry, `exp`, of the provisioning JWT. It limits only the first bind:
+  // a BOUND token does not expire.
   google.protobuf.Timestamp expire_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When a site first minted a NATS user with the token and bound it. Unset
@@ -158,7 +173,7 @@ message ProvisioningToken {
   google.protobuf.Timestamp bind_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the token's site first connected to the hub, which spent the
-  // token. Unset until then.
+  // token and revoked the project's previous agent. Unset until then.
   google.protobuf.Timestamp spend_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the token was cancelled. Unset unless it was cancelled.
@@ -180,11 +195,12 @@ message ProvisioningToken {
     (google.api.resource_reference).type = "console.holos.run/Agent"
   ];
 
-  // The latest refusals of mints with the token, newest first, at most 20.
+  // The latest refusals of mints with the token, newest first. The server
+  // keeps at most 20.
   repeated ProvisioningRefusal refusals = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The number of refusals of mints with the token. It can be more than
-  // refusals holds.
+  // The number of refusals of mints with the token, all of them. It can be
+  // more than refusals holds.
   int32 refusal_count = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
@@ -212,7 +228,7 @@ message ProvisioningRefusal {
     REASON_CANCELLED = 4;
     // The token is spent: its site already connected to the hub.
     REASON_SPENT = 5;
-    // The token reached its expire_time.
+    // The token reached its expire_time before any site bound it.
     REASON_EXPIRED = 6;
     // The token is bound to another site's NATS public key.
     REASON_KEY_MISMATCH = 7;
@@ -285,8 +301,16 @@ message CreateProvisioningTokenRequest {
 
   // The ID of the provisioning token, which becomes the last part of its
   // resource name. Empty means the server picks a UUID, which is the usual
-  // case. The ID is not a secret. An ID the project already used is refused
-  // with ALREADY_EXISTS.
+  // case. The ID is not a secret.
+  //
+  // An ID the caller sets must follow AIP-122: 1 to 63 lowercase letters,
+  // digits and hyphens, starting with a letter. Any other is refused with
+  // INVALID_ARGUMENT.
+  //
+  // An ID the project already used is refused with ALREADY_EXISTS. So a
+  // retried Create whose ID exists returns ALREADY_EXISTS, not the token.
+  // The caller should then create a new token, since only the response of
+  // the first Create held the token itself.
   string provisioning_token_id = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 

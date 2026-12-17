@@ -63,23 +63,43 @@ type ProvisioningServiceClient interface {
 	// the claims Provisioner parsed, so the service token alone cannot mint a
 	// user. It checks, in this order:
 	//
-	//  1. The request is well formed. If not, INVALID_ARGUMENT.
+	//  1. The request is well formed, as each field of MintAgentUserRequest
+	//     says. If not, INVALID_ARGUMENT.
 	//  2. The JWT is signed by the console's Choria issuer key.
 	//  3. The JWT's ID names a token the console issued, and the JWT names
 	//     that token's organization and project.
 	//  4. The token's project is not deleted.
 	//  5. The token is not cancelled.
 	//  6. The token is not spent.
-	//  7. The token has not expired, by the console's clock.
+	//  7. The token has not expired, by the console's clock. Only a token
+	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//
 	// The first mint that passes binds the token to the site's public key and
-	// identity, and creates the site's agent in the token's project. A
-	// project has at most one active agent, as holos.console.v1.Agent says. A
-	// later mint with the same key gets the same agent and the same user back,
-	// so that Provisioner can retry a site from the start. The token is spent
-	// when the console first sees the site's user connect to the hub, and every
-	// mint after that is refused.
+	// identity, and creates the site's agent in the token's project. The token
+	// becomes BOUND. A later mint with the same key gets the same agent back,
+	// with a new user JWT for the same key, so that Provisioner can retry a
+	// site from the start. It does so even after the token's expire_time,
+	// since expiry limits only the first bind.
+	//
+	// Binding is atomic. Of concurrent mints with one token, exactly one binds
+	// it. A mint with a different key then gets KEY_MISMATCH, and a mint with
+	// the same key gets the same agent. A mint never creates a second agent
+	// for a token.
+	//
+	// The token is spent when the console first sees the site's user connect
+	// to the hub, and every mint after that is refused. The console does not
+	// revoke the project's previous agent at mint. It revokes it when the new
+	// site first connects and the token is spent. If the token is cancelled
+	// while BOUND, the console revokes the agent the mint created and leaves
+	// the previous agent alone.
+	//
+	// Mints are rate-limited per token and per caller. A mint over a limit is
+	// refused with RESOURCE_EXHAUSTED. It has no refusal reason and is not
+	// recorded on a token.
+	//
+	// The helper should treat every error except UNAVAILABLE and
+	// RESOURCE_EXHAUSTED as final, and not retry it.
 	//
 	// Each refusal from step 2 on carries a google.rpc.ErrorInfo with the
 	// domain `console.holos.run`, the reason below, and, when the JWT names a
@@ -98,8 +118,9 @@ type ProvisioningServiceClient interface {
 	//
 	// The console records each refusal on the token the JWT names, in
 	// holos.console.v1.ProvisioningToken.refusals, so the project's owners see
-	// why a site did not enroll. A refusal that names no token it issued is
-	// logged for Holos staff only.
+	// why a site did not enroll. It keeps the 20 newest refusals of a token
+	// and counts all of them in refusal_count. A refusal that names no token
+	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
 	//
@@ -149,23 +170,43 @@ type ProvisioningServiceHandler interface {
 	// the claims Provisioner parsed, so the service token alone cannot mint a
 	// user. It checks, in this order:
 	//
-	//  1. The request is well formed. If not, INVALID_ARGUMENT.
+	//  1. The request is well formed, as each field of MintAgentUserRequest
+	//     says. If not, INVALID_ARGUMENT.
 	//  2. The JWT is signed by the console's Choria issuer key.
 	//  3. The JWT's ID names a token the console issued, and the JWT names
 	//     that token's organization and project.
 	//  4. The token's project is not deleted.
 	//  5. The token is not cancelled.
 	//  6. The token is not spent.
-	//  7. The token has not expired, by the console's clock.
+	//  7. The token has not expired, by the console's clock. Only a token
+	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//
 	// The first mint that passes binds the token to the site's public key and
-	// identity, and creates the site's agent in the token's project. A
-	// project has at most one active agent, as holos.console.v1.Agent says. A
-	// later mint with the same key gets the same agent and the same user back,
-	// so that Provisioner can retry a site from the start. The token is spent
-	// when the console first sees the site's user connect to the hub, and every
-	// mint after that is refused.
+	// identity, and creates the site's agent in the token's project. The token
+	// becomes BOUND. A later mint with the same key gets the same agent back,
+	// with a new user JWT for the same key, so that Provisioner can retry a
+	// site from the start. It does so even after the token's expire_time,
+	// since expiry limits only the first bind.
+	//
+	// Binding is atomic. Of concurrent mints with one token, exactly one binds
+	// it. A mint with a different key then gets KEY_MISMATCH, and a mint with
+	// the same key gets the same agent. A mint never creates a second agent
+	// for a token.
+	//
+	// The token is spent when the console first sees the site's user connect
+	// to the hub, and every mint after that is refused. The console does not
+	// revoke the project's previous agent at mint. It revokes it when the new
+	// site first connects and the token is spent. If the token is cancelled
+	// while BOUND, the console revokes the agent the mint created and leaves
+	// the previous agent alone.
+	//
+	// Mints are rate-limited per token and per caller. A mint over a limit is
+	// refused with RESOURCE_EXHAUSTED. It has no refusal reason and is not
+	// recorded on a token.
+	//
+	// The helper should treat every error except UNAVAILABLE and
+	// RESOURCE_EXHAUSTED as final, and not retry it.
 	//
 	// Each refusal from step 2 on carries a google.rpc.ErrorInfo with the
 	// domain `console.holos.run`, the reason below, and, when the JWT names a
@@ -184,8 +225,9 @@ type ProvisioningServiceHandler interface {
 	//
 	// The console records each refusal on the token the JWT names, in
 	// holos.console.v1.ProvisioningToken.refusals, so the project's owners see
-	// why a site did not enroll. A refusal that names no token it issued is
-	// logged for Holos staff only.
+	// why a site did not enroll. It keeps the 20 newest refusals of a token
+	// and counts all of them in refusal_count. A refusal that names no token
+	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
 	//

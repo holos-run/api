@@ -58,22 +58,24 @@ type ProvisioningTokenServiceClient interface {
 	// Lists the provisioning tokens of a project, newest first, in every
 	// state. The response never holds the token itself.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
-	// Creates a provisioning token, which lasts 10 minutes. The response
+	// Creates a provisioning token. A site must bind it within 10 minutes,
+	// before its expire_time. The response
 	// holds the token itself. It is the only response that does, so the
 	// caller must keep it.
 	//
-	// In the same change, it cancels the project's active token, if there is
-	// one, as CancelProvisioningToken does. A deleted project is refused with
-	// FAILED_PRECONDITION.
+	// In the same change, it cancels the project's ACTIVE or BOUND token, if
+	// there is one, as CancelProvisioningToken does. A deleted project is
+	// refused with FAILED_PRECONDITION.
 	CreateProvisioningToken(context.Context, *connect.Request[v1.CreateProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
-	// Cancels a provisioning token, so that no site can enroll with it. Only an
-	// active token can be cancelled; any other is refused with
-	// FAILED_PRECONDITION. To cut off a site that already enrolled, revoke
-	// its agent with AgentService.RevokeAgent.
+	// Cancels a provisioning token, so that no site can enroll with it. An
+	// ACTIVE or BOUND token becomes CANCELLED. Cancelling a CANCELLED token
+	// returns it unchanged. A SPENT or EXPIRED token is refused with
+	// FAILED_PRECONDITION. To cut off a site that already connected to the
+	// hub, revoke its agent with AgentService.RevokeAgent.
 	//
-	// If a site is bound to the token but has not connected to the hub yet,
-	// the agent the token produced is revoked too, so that its NATS user
-	// cannot connect.
+	// Cancelling a BOUND token also revokes the agent the token minted, so
+	// that its NATS user cannot connect. It leaves the project's previous
+	// agent alone.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
 }
 
@@ -151,22 +153,24 @@ type ProvisioningTokenServiceHandler interface {
 	// Lists the provisioning tokens of a project, newest first, in every
 	// state. The response never holds the token itself.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
-	// Creates a provisioning token, which lasts 10 minutes. The response
+	// Creates a provisioning token. A site must bind it within 10 minutes,
+	// before its expire_time. The response
 	// holds the token itself. It is the only response that does, so the
 	// caller must keep it.
 	//
-	// In the same change, it cancels the project's active token, if there is
-	// one, as CancelProvisioningToken does. A deleted project is refused with
-	// FAILED_PRECONDITION.
+	// In the same change, it cancels the project's ACTIVE or BOUND token, if
+	// there is one, as CancelProvisioningToken does. A deleted project is
+	// refused with FAILED_PRECONDITION.
 	CreateProvisioningToken(context.Context, *connect.Request[v1.CreateProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
-	// Cancels a provisioning token, so that no site can enroll with it. Only an
-	// active token can be cancelled; any other is refused with
-	// FAILED_PRECONDITION. To cut off a site that already enrolled, revoke
-	// its agent with AgentService.RevokeAgent.
+	// Cancels a provisioning token, so that no site can enroll with it. An
+	// ACTIVE or BOUND token becomes CANCELLED. Cancelling a CANCELLED token
+	// returns it unchanged. A SPENT or EXPIRED token is refused with
+	// FAILED_PRECONDITION. To cut off a site that already connected to the
+	// hub, revoke its agent with AgentService.RevokeAgent.
 	//
-	// If a site is bound to the token but has not connected to the hub yet,
-	// the agent the token produced is revoked too, so that its NATS user
-	// cannot connect.
+	// Cancelling a BOUND token also revokes the agent the token minted, so
+	// that its NATS user cannot connect. It leaves the project's previous
+	// agent alone.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
 }
 
