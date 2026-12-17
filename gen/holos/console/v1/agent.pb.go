@@ -153,12 +153,12 @@ const (
 	// The agent sends its counts every report_interval.
 	Agent_REPORTING_MODE_REPORT Agent_ReportingMode = 1
 	// The agent keeps running and sends a snapshot with no counts every
-	// report_interval, only to learn when to report again. The server
-	// ignores any counts it sends while paused: they add no preview-hours.
+	// report_interval, so the console still sees it run. The server ignores
+	// any counts it sends while paused: they add no preview-hours.
 	Agent_REPORTING_MODE_PAUSE Agent_ReportingMode = 2
-	// The agent sends nothing until its Pod restarts, and reports itself not
-	// Ready. After a restart it sends one usage snapshot and follows the
-	// mode it gets.
+	// The agent sends nothing and ignores later directives until its Pod
+	// restarts, and reports itself not Ready. After a restart it reads its
+	// directive again and follows it.
 	Agent_REPORTING_MODE_STOP Agent_ReportingMode = 3
 )
 

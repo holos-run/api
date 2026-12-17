@@ -30,25 +30,42 @@ const (
 // ReportUsageSnapshotRequest is the usage snapshot an agent sends: what it
 // counted at one moment, the previews of its namespace. The server adds up
 // preview-hours from the snapshots, by its own clock. The agent sends one
-// every report_interval of the last directive it received, and the answer to
-// each is a ReportUsageSnapshotResponse.
+// every report_interval of the latest directive, a
+// ReportUsageSnapshotResponse, which the console writes for it.
 //
-// The two are plain messages, the payloads an agent sends and receives.
-// This package defines no service that carries them, and no way for an
-// agent to enroll or to authenticate: the system that enrolls the agent and
-// carries its reports defines those. They keep the names they had when a
-// service of this package carried them, so they stay the same on the wire
-// and in code.
+// The two are plain messages, the payloads an agent sends and receives. This
+// package defines no service that carries them and no way for an agent to
+// enroll or to authenticate. They keep the names they had when a service of
+// this package carried them, so they stay the same on the wire and in code.
+//
+// A Machine Room agent carries them over the Holos hub, encoded as protobuf
+// JSON. The agent sends the snapshot as a Machine Room submission with the
+// subject `holos.console.usage`:
+//
+//   - On the agent's site it is published to
+//     `choria.submission.in.holos.console.usage`.
+//   - Machine Room replicates it to the project's NATS account on the hub as
+//     `machine_room.submit.holos.console.usage`.
+//   - The project account's import delivers it to the console's backend
+//     account as `machine_room.submit.{organization}.{project}.holos.console.usage`.
+//
+// The third and fourth tokens are the IDs of the project's organization
+// and of the project, as in `organizations/{organization}` and
+// `projects/{project}`. The console takes them from the subject, never from
+// the payload, and refuses a snapshot whose name is not the active agent of
+// that project. A refused snapshot is dropped and logged, and its directive
+// does not change.
 type ReportUsageSnapshotRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent that counted, such as
-	// `projects/my-project/agents/0f8b...`.
+	// `projects/my-project/agents/0f8b...`. The agent reads it from its
+	// configuration, which the system that enrolls it writes.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the agent picks for the snapshot. A retry of the same snapshot
 	// sends the same request_id, and the server counts the snapshot once. The
 	// server keeps each request_id of an agent for at least 24 hours. A
-	// request_id the agent already used returns the first snapshot unchanged,
-	// whatever the rest of the new snapshot says.
+	// snapshot with a request_id the agent already used is ignored, whatever
+	// the rest of it says, and the directive does not change.
 	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// The number of previews that bill: every preview Stack of the namespace
 	// that is not being deleted, whatever its state, whether Creating, Ready,
@@ -177,14 +194,28 @@ func (x *ReportUsageSnapshotRequest) GetFailedPreviewCount() int32 {
 	return 0
 }
 
-// ReportUsageSnapshotResponse is the directive an agent receives in answer
-// to each usage snapshot: the snapshot as the server stored it, when to
-// report again, and whether to report, pause or stop.
+// ReportUsageSnapshotResponse is the directive an agent receives: the last
+// snapshot the server accepted, when to report again, and whether to report,
+// pause or stop.
+//
+// Over the Holos hub the console writes it, encoded as protobuf JSON, to the
+// key `holos.console.agents.{agent}.directive` of the `CONFIG` key-value
+// bucket in the project's NATS account, where `{agent}` is the last part of
+// the agent's name. Each agent has its own key, so a new agent never reads
+// the directive of the agent it replaced. Machine Room copies the bucket
+// down to the agent's site, where the agent reads its key. The key keeps its
+// name at the site only when the site copies the bucket with no
+// `ConfigBucketPrefix`, which Machine Room strips from keys.
+//
+// The console writes the key after each snapshot it accepts, whenever people
+// change the agent's reporting mode, and with REPORTING_MODE_STOP when the
+// agent is revoked. A snapshot it ignores or refuses changes nothing.
 type ReportUsageSnapshotResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The snapshot as the server accepted it, with the time the server
-	// received it. A retry of a snapshot the server already accepted returns
-	// the first one.
+	// The last snapshot the server accepted, with the time the server
+	// received it. A retry of a snapshot the server already accepted leaves
+	// the first one here. Unset until the agent's first snapshot is accepted.
+	// The agent need not read it: it shows the agent that its reports arrive.
 	UsageSnapshot *UsageSnapshot `protobuf:"bytes,1,opt,name=usage_snapshot,json=usageSnapshot,proto3" json:"usage_snapshot,omitempty"`
 	// How long the agent waits before it reports again. Unset means the agent
 	// keeps its own interval.
@@ -196,12 +227,12 @@ type ReportUsageSnapshotResponse struct {
 	//     report_interval.
 	//   - REPORTING_MODE_PAUSE: the agent keeps running and sends a snapshot
 	//     with no counts, only name, request_id, observe_time and
-	//     agent_version, every report_interval, to learn when to report again.
-	//     The server ignores any counts sent while paused: they add no
+	//     agent_version, every report_interval, so the console still sees it
+	//     run. The server ignores any counts sent while paused: they add no
 	//     preview-hours.
-	//   - REPORTING_MODE_STOP: the agent sends nothing until its Pod restarts,
-	//     and reports itself not Ready. After a restart it sends one snapshot
-	//     and follows the mode it gets.
+	//   - REPORTING_MODE_STOP: the agent sends nothing and ignores later
+	//     directives until its Pod restarts, and reports itself not Ready.
+	//     After a restart it reads its directive again and follows it.
 	//
 	// Unset means REPORTING_MODE_REPORT, so a server that does not set it
 	// keeps an agent reporting.

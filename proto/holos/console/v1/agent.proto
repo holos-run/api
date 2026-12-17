@@ -39,8 +39,8 @@ service AgentService {
   // Updates an agent. Only reporting_mode may change: the console may tell an
   // agent to report, pause or stop, and nothing more. It never sends an
   // agent new code or configuration. The agent learns the new mode from
-  // ReportUsageSnapshotResponse.reporting_mode, the directive it receives in
-  // answer to its next usage snapshot.
+  // ReportUsageSnapshotResponse.reporting_mode, the directive the console
+  // writes for it when the mode changes.
   //
   // The project's owners, direct or inherited from its organization, and
   // Holos staff may call it. Other callers are refused with
@@ -131,12 +131,12 @@ message Agent {
     // The agent sends its counts every report_interval.
     REPORTING_MODE_REPORT = 1;
     // The agent keeps running and sends a snapshot with no counts every
-    // report_interval, only to learn when to report again. The server
-    // ignores any counts it sends while paused: they add no preview-hours.
+    // report_interval, so the console still sees it run. The server ignores
+    // any counts it sends while paused: they add no preview-hours.
     REPORTING_MODE_PAUSE = 2;
-    // The agent sends nothing until its Pod restarts, and reports itself not
-    // Ready. After a restart it sends one usage snapshot and follows the
-    // mode it gets.
+    // The agent sends nothing and ignores later directives until its Pod
+    // restarts, and reports itself not Ready. After a restart it reads its
+    // directive again and follows it.
     REPORTING_MODE_STOP = 3;
   }
 
