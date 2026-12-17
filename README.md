@@ -123,6 +123,28 @@ and fails if `gen/` is not up to date.
 
 ### Next release
 
+An agent reports its previews by state, as well as the total that bills:
+
+- `ReportUsageSnapshotRequest` gains `ready_preview_count` (7),
+  `progressing_preview_count` (8), `sleeping_preview_count` (9) and
+  `failed_preview_count` (10). Progressing is Creating, Updating, or a
+  state not set yet or unknown.
+- `UsageSnapshot`, the agent's `last_usage_snapshot`, gains the same four,
+  as fields 5 to 8.
+
+`active_preview_count` stays the count that bills: every preview Stack not
+being deleted, whatever its state, Sleeping and Failed included.
+Preview-hours are added up from it alone. It is the sum of the four. An
+agent that sends none of the four, as older agents do, still works: the
+server stores them as 0. When any of the four is set and they do not add up
+to `active_preview_count`, the server refuses the snapshot with
+INVALID_ARGUMENT.
+
+`QueryProjectUsageResponse` holds no counts of the moment; they are in the
+active agent's `last_usage_snapshot`.
+
+### v0.10.0
+
 The console can tell an agent to report, pause or stop:
 
 - `Agent.ReportingMode`, an enum with `REPORTING_MODE_UNSPECIFIED`,
