@@ -26,24 +26,33 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// State is the state of a provisioning token.
+// State is the state of a provisioning token. The server computes it when
+// it reads the token, so an ACTIVE token past expire_time reads as
+// EXPIRED.
 type ProvisioningToken_State int32
 
 const (
 	// The state is not set.
 	ProvisioningToken_STATE_UNSPECIFIED ProvisioningToken_State = 0
-	// The token can be used: it is not spent, cancelled or expired. It may
-	// already be bound to a site.
+	// No site has bound the token yet, and it has not expired. A site can
+	// bind it.
 	ProvisioningToken_STATE_ACTIVE ProvisioningToken_State = 1
-	// The token's site connected to the hub. The token cannot be used again.
+	// The token's site first connected to the hub. The console then revoked
+	// the project's previous agent. The token cannot be used again.
 	ProvisioningToken_STATE_SPENT ProvisioningToken_State = 2
-	// The token was cancelled, by CancelProvisioningToken or by a newer
-	// token, before it was spent.
+	// The token was cancelled while ACTIVE or BOUND, by
+	// CancelProvisioningToken, by a newer token or by
+	// ProjectService.DeleteProject.
 	ProvisioningToken_STATE_CANCELLED ProvisioningToken_State = 3
-	// The token reached expire_time before it was spent. A bound token's
-	// site may still connect after that, since its user was minted in time;
-	// the token is then spent.
+	// The token reached expire_time before any site bound it. Only a token
+	// that was never bound expires.
 	ProvisioningToken_STATE_EXPIRED ProvisioningToken_State = 4
+	// A site minted its NATS user with the token and bound it, but has not
+	// connected to the hub yet. A BOUND token does not expire. It stays
+	// BOUND until its site first connects, which spends it, or until it is
+	// cancelled. A mint with the bound key still gets the same agent after
+	// expire_time.
+	ProvisioningToken_STATE_BOUND ProvisioningToken_State = 5
 )
 
 // Enum value maps for ProvisioningToken_State.
@@ -54,6 +63,7 @@ var (
 		2: "STATE_SPENT",
 		3: "STATE_CANCELLED",
 		4: "STATE_EXPIRED",
+		5: "STATE_BOUND",
 	}
 	ProvisioningToken_State_value = map[string]int32{
 		"STATE_UNSPECIFIED": 0,
@@ -61,6 +71,7 @@ var (
 		"STATE_SPENT":       2,
 		"STATE_CANCELLED":   3,
 		"STATE_EXPIRED":     4,
+		"STATE_BOUND":       5,
 	}
 )
 
@@ -111,7 +122,7 @@ const (
 	ProvisioningRefusal_REASON_CANCELLED ProvisioningRefusal_Reason = 4
 	// The token is spent: its site already connected to the hub.
 	ProvisioningRefusal_REASON_SPENT ProvisioningRefusal_Reason = 5
-	// The token reached its expire_time.
+	// The token reached its expire_time before any site bound it.
 	ProvisioningRefusal_REASON_EXPIRED ProvisioningRefusal_Reason = 6
 	// The token is bound to another site's NATS public key.
 	ProvisioningRefusal_REASON_KEY_MISMATCH ProvisioningRefusal_Reason = 7
@@ -170,17 +181,20 @@ func (ProvisioningRefusal_Reason) EnumDescriptor() ([]byte, []int) {
 
 // ProvisioningToken lets one Machine Room site enroll in a project. The
 // token itself is a Choria provisioning JWT, signed by the console's Choria
-// issuer key, that names the project's organization and the project. It
-// lasts 10 minutes.
+// issuer key, that names the project's organization and the project. A site
+// must bind it within 10 minutes.
 //
 // The first site that mints a NATS user with the token binds it to the
-// site's NATS public key. A later mint with the same key gets the same agent
-// and user back, so that Provisioner can retry; a mint with another key is
-// refused. The token is spent when its site first connects to the hub at
-// `uplink.holos.build`, and no site can mint with it after that.
+// site's NATS public key, and the token becomes BOUND. A later mint with the
+// same key gets the same agent back, with a new user JWT for the same key,
+// so that Provisioner can retry; a mint with another key is refused. The
+// token is spent when its site first connects to the hub at
+// `uplink.holos.build`, and no site can mint with it after that. Then the
+// console revokes the project's previous agent.
 //
-// The server keeps every token and its refusals. It keeps only what it needs
-// to check the token, never the token itself.
+// The server keeps every token, the 20 newest refusals of each, and a count
+// of all its refusals. It keeps only what it needs to check the token, never
+// the token itself.
 type ProvisioningToken struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the token, such as
@@ -204,13 +218,14 @@ type ProvisioningToken struct {
 	// When the token was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// When the token expires, 10 minutes after create_time. It is also the
-	// expiry, `exp`, of the provisioning JWT.
+	// expiry, `exp`, of the provisioning JWT. It limits only the first bind:
+	// a BOUND token does not expire.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// When a site first minted a NATS user with the token and bound it. Unset
 	// until then.
 	BindTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=bind_time,json=bindTime,proto3" json:"bind_time,omitempty"`
 	// When the token's site first connected to the hub, which spent the
-	// token. Unset until then.
+	// token and revoked the project's previous agent. Unset until then.
 	SpendTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=spend_time,json=spendTime,proto3" json:"spend_time,omitempty"`
 	// When the token was cancelled. Unset unless it was cancelled.
 	CancelTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=cancel_time,json=cancelTime,proto3" json:"cancel_time,omitempty"`
@@ -224,10 +239,11 @@ type ProvisioningToken struct {
 	// The resource name of the agent the token produced, such as
 	// `projects/my-project/agents/0f8b...`. Empty until the token is bound.
 	Agent string `protobuf:"bytes,14,opt,name=agent,proto3" json:"agent,omitempty"`
-	// The latest refusals of mints with the token, newest first, at most 20.
+	// The latest refusals of mints with the token, newest first. The server
+	// keeps at most 20.
 	Refusals []*ProvisioningRefusal `protobuf:"bytes,15,rep,name=refusals,proto3" json:"refusals,omitempty"`
-	// The number of refusals of mints with the token. It can be more than
-	// refusals holds.
+	// The number of refusals of mints with the token, all of them. It can be
+	// more than refusals holds.
 	RefusalCount  int32 `protobuf:"varint,16,opt,name=refusal_count,json=refusalCount,proto3" json:"refusal_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -634,8 +650,16 @@ type CreateProvisioningTokenRequest struct {
 	ProvisioningToken *ProvisioningToken `protobuf:"bytes,2,opt,name=provisioning_token,json=provisioningToken,proto3" json:"provisioning_token,omitempty"`
 	// The ID of the provisioning token, which becomes the last part of its
 	// resource name. Empty means the server picks a UUID, which is the usual
-	// case. The ID is not a secret. An ID the project already used is refused
-	// with ALREADY_EXISTS.
+	// case. The ID is not a secret.
+	//
+	// An ID the caller sets must follow AIP-122: 1 to 63 lowercase letters,
+	// digits and hyphens, starting with a letter. Any other is refused with
+	// INVALID_ARGUMENT.
+	//
+	// An ID the project already used is refused with ALREADY_EXISTS. So a
+	// retried Create whose ID exists returns ALREADY_EXISTS, not the token.
+	// The caller should then create a new token, since only the response of
+	// the first Create held the token itself.
 	ProvisioningTokenId string `protobuf:"bytes,3,opt,name=provisioning_token_id,json=provisioningTokenId,proto3" json:"provisioning_token_id,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -742,7 +766,7 @@ var File_holos_console_v1_provisioning_token_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\n" +
-	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\b\n" +
+	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc4\b\n" +
 	"\x11ProvisioningToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12E\n" +
@@ -766,13 +790,14 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x05agent\x18\x0e \x01(\tB \xe2A\x01\x03\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x05agent\x12G\n" +
 	"\brefusals\x18\x0f \x03(\v2%.holos.console.v1.ProvisioningRefusalB\x04\xe2A\x01\x03R\brefusals\x12)\n" +
-	"\rrefusal_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x03R\frefusalCount\"i\n" +
+	"\rrefusal_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x03R\frefusalCount\"z\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x0f\n" +
 	"\vSTATE_SPENT\x10\x02\x12\x13\n" +
 	"\x0fSTATE_CANCELLED\x10\x03\x12\x11\n" +
-	"\rSTATE_EXPIRED\x10\x04:\x8c\x01\xeaA\x88\x01\n" +
+	"\rSTATE_EXPIRED\x10\x04\x12\x0f\n" +
+	"\vSTATE_BOUND\x10\x05:\x8c\x01\xeaA\x88\x01\n" +
 	"#console.holos.run/ProvisioningToken\x12:projects/{project}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xb5\x03\n" +
 	"\x13ProvisioningRefusal\x12J\n" +
 	"\x06reason\x18\x01 \x01(\x0e2,.holos.console.v1.ProvisioningRefusal.ReasonB\x04\xe2A\x01\x03R\x06reason\x12A\n" +

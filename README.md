@@ -87,15 +87,30 @@ not a `holos.api.v1` project, `api.holos.run/Project`, though both are named
 `projects/{project}`.
 
 A Machine Room site enrolls as a project's agent with a provisioning token.
-A project's owner creates one; it lasts 10 minutes, and creating one cancels
-the project's active token. The token is a Choria provisioning JWT, which
-only `CreateProvisioningToken` returns. The site enrolls with it through
-Choria Provisioner at `enroll.holos.build`. A helper beside Provisioner
-calls `MintAgentUser` in `holos.console.provisioning.v1`, and the console
-checks the JWT itself and mints the site's NATS user. The first site key
-binds the token, the same key gets the same user back, and the token is
-spent when the site first connects to `uplink.holos.build`. Each refusal
-is recorded on the token, with its reason, in `refusals`.
+Only the project's owners create tokens; owners and Holos staff cancel them.
+A site must bind a token within 10 minutes, and creating one cancels the
+project's ACTIVE or BOUND token. The token is a Choria provisioning JWT,
+which only `CreateProvisioningToken` returns. The site enrolls with it
+through Choria Provisioner at `enroll.holos.build`. A helper beside
+Provisioner calls `MintAgentUser` in `holos.console.provisioning.v1`, and
+the console checks the JWT itself and mints the site's NATS user.
+
+The first site key binds the token, and the token becomes BOUND. A bound
+token does not expire. The same key gets the same agent back, with a new
+user JWT for the same key. The token is spent when the site first connects
+to `uplink.holos.build`, and only then does the console revoke the
+project's previous agent. Cancelling a BOUND token revokes the agent it
+minted and leaves the previous agent alone. The console keeps a token's 20
+newest refusals, with their reasons, in `refusals`, and counts them all in
+`refusal_count`.
+
+| Token state | Meaning |
+|---|---|
+| `STATE_ACTIVE` | No site has bound the token, and it has not expired. |
+| `STATE_BOUND` | A site minted its NATS user with the token but has not connected to the hub. |
+| `STATE_SPENT` | The token's site first connected to the hub. |
+| `STATE_CANCELLED` | The token was cancelled while ACTIVE or BOUND. |
+| `STATE_EXPIRED` | The token reached `expire_time` before any site bound it. |
 
 | Service | Method | Caller |
 |---|---|---|
@@ -166,18 +181,27 @@ token. This adds:
 - `ProvisioningTokenService` and the `ProvisioningToken` resource,
   `projects/{project}/provisioningTokens/{provisioning_token}`, in
   `provisioning_token.proto`: Get, List, Create and a custom Cancel. Only
-  the project's owners create and cancel tokens. A token lasts 10 minutes,
-  creating one cancels the project's active token, and only Create returns
-  the token itself.
+  the project's owners create tokens; owners and Holos staff cancel them.
+  A site must bind a token within 10 minutes, creating one cancels the
+  project's ACTIVE or BOUND token, and only Create returns the token
+  itself. A token's states are ACTIVE, BOUND, SPENT, CANCELLED and
+  EXPIRED. Cancel is idempotent on a CANCELLED token.
 - `ProvisioningRefusal`, which says why the console refused a mint. A token
-  keeps its 20 latest refusals in `refusals`, and counts them all in
+  keeps its 20 newest refusals in `refusals`, and counts them all in
   `refusal_count`.
 - The package `holos.console.provisioning.v1`, with `ProvisioningService`
   and its one method, `MintAgentUser`. The provisioning helper calls it over
   Fly's private network. It has no HTTP bindings, and the console serves it
-  on no public host.
+  on no public host. Its response holds `user_jwt`, which carries no expiry,
+  and `server_claims_expire_time`, which the helper sends as Choria's
+  `server_claims.exp`.
+- `Agent` gains `identity` (15), `public_nkey` (16), `provisioning_token`
+  (17) and `first_connect_time` (18), all output only.
 
-Nothing existing changed but comments.
+The console now revokes a project's previous agent when the new agent's
+site first connects to the hub, not when it enrolls. `DeleteProject`
+cancels the project's ACTIVE or BOUND token. Nothing else existing changed
+but comments.
 
 ### v0.14.0
 

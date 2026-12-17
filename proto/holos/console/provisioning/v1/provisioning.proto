@@ -44,23 +44,43 @@ service ProvisioningService {
   // the claims Provisioner parsed, so the service token alone cannot mint a
   // user. It checks, in this order:
   //
-  //  1. The request is well formed. If not, INVALID_ARGUMENT.
+  //  1. The request is well formed, as each field of MintAgentUserRequest
+  //     says. If not, INVALID_ARGUMENT.
   //  2. The JWT is signed by the console's Choria issuer key.
   //  3. The JWT's ID names a token the console issued, and the JWT names
   //     that token's organization and project.
   //  4. The token's project is not deleted.
   //  5. The token is not cancelled.
   //  6. The token is not spent.
-  //  7. The token has not expired, by the console's clock.
+  //  7. The token has not expired, by the console's clock. Only a token
+  //     that was never bound expires.
   //  8. The token is not bound to another NATS public key.
   //
   // The first mint that passes binds the token to the site's public key and
-  // identity, and creates the site's agent in the token's project. A
-  // project has at most one active agent, as holos.console.v1.Agent says. A
-  // later mint with the same key gets the same agent and the same user back,
-  // so that Provisioner can retry a site from the start. The token is spent
-  // when the console first sees the site's user connect to the hub, and every
-  // mint after that is refused.
+  // identity, and creates the site's agent in the token's project. The token
+  // becomes BOUND. A later mint with the same key gets the same agent back,
+  // with a new user JWT for the same key, so that Provisioner can retry a
+  // site from the start. It does so even after the token's expire_time,
+  // since expiry limits only the first bind.
+  //
+  // Binding is atomic. Of concurrent mints with one token, exactly one binds
+  // it. A mint with a different key then gets KEY_MISMATCH, and a mint with
+  // the same key gets the same agent. A mint never creates a second agent
+  // for a token.
+  //
+  // The token is spent when the console first sees the site's user connect
+  // to the hub, and every mint after that is refused. The console does not
+  // revoke the project's previous agent at mint. It revokes it when the new
+  // site first connects and the token is spent. If the token is cancelled
+  // while BOUND, the console revokes the agent the mint created and leaves
+  // the previous agent alone.
+  //
+  // Mints are rate-limited per token and per caller. A mint over a limit is
+  // refused with RESOURCE_EXHAUSTED. It has no refusal reason and is not
+  // recorded on a token.
+  //
+  // The helper should treat every error except UNAVAILABLE and
+  // RESOURCE_EXHAUSTED as final, and not retry it.
   //
   // Each refusal from step 2 on carries a google.rpc.ErrorInfo with the
   // domain `console.holos.run`, the reason below, and, when the JWT names a
@@ -79,8 +99,9 @@ service ProvisioningService {
   //
   // The console records each refusal on the token the JWT names, in
   // holos.console.v1.ProvisioningToken.refusals, so the project's owners see
-  // why a site did not enroll. A refusal that names no token it issued is
-  // logged for Holos staff only.
+  // why a site did not enroll. It keeps the 20 newest refusals of a token
+  // and counts all of them in refusal_count. A refusal that names no token
+  // it issued is logged for Holos staff only.
   //
   // (-- api-linter: core::0127::http-annotation=disabled
   //     aip.dev/not-precedent: The service is private and served only over
@@ -97,16 +118,23 @@ message MintAgentUserRequest {
   // parsed.
   string provisioning_jwt = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // The site's Choria identity, such as `site-beta.example.net`.
+  // The site's Choria identity, such as `site-beta.example.net`. It must be
+  // a DNS-1123 subdomain: at most 253 characters, of lowercase letters,
+  // digits, hyphens and dots, starting and ending with a letter or digit.
+  // Any other is refused with INVALID_ARGUMENT.
   string identity = 2 [(google.api.field_behavior) = REQUIRED];
 
   // The site's NATS public key, from its fact
   // `machine_room.server.public_nkey`, such as `UD2K...`. It must be a NATS
-  // user public key. The user the console mints is this key.
+  // user public key, or the mint is refused with INVALID_ARGUMENT. The user
+  // the console mints is this key.
   string public_nkey = 3 [(google.api.field_behavior) = REQUIRED];
 
   // The Kubernetes namespace the site runs in, from its facts, when it
-  // reports one. The console records it as the agent's namespace.
+  // reports one. The console records it as the agent's namespace. When set,
+  // it must be a DNS-1123 label: at most 63 characters, of lowercase
+  // letters, digits and hyphens, starting and ending with a letter or digit.
+  // Any other is refused with INVALID_ARGUMENT.
   string namespace = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -127,9 +155,14 @@ message MintAgentUserResponse {
   // `machine_room.source.nats_jwt`. Its subject is public_nkey, and it is
   // signed by a signing key of the project's account. It allows only the
   // subjects a site needs and only WebSocket connections.
+  //
+  // It carries no expiry. Revoking the agent cuts it off: the console adds
+  // its key to the revocation list of the project's account.
   string user_jwt = 4;
 
-  // When user_jwt expires. The helper returns it as `server_claims.exp`, in
-  // seconds since the Unix epoch, an absolute time and not a duration.
-  google.protobuf.Timestamp expire_time = 5;
+  // The time the helper sends as Choria's `server_claims.exp`, the expiry
+  // of the site's Choria server JWT. The helper sends it in seconds since
+  // the Unix epoch, an absolute time and not a duration. The console picks
+  // it, one year after the mint.
+  google.protobuf.Timestamp server_claims_expire_time = 5;
 }
