@@ -119,10 +119,10 @@ type ProjectServiceClient interface {
 	// staff. An owner of the project's organization is an inherited owner of
 	// the project. Other callers are refused with PERMISSION_DENIED.
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
-	// Gets the usage of a project over a time range: the preview-hours and the
-	// workspace-hours. The server adds them up from the snapshots of every
-	// agent the project has had in the range. Since a project has at most one
-	// active agent at a time, the agents' reports do not overlap.
+	// Gets the usage of a project over a time range: the preview-hours. The
+	// server adds them up from the snapshots of every agent the project has had
+	// in the range. Since a project has at most one active agent at a time, the
+	// agents' reports do not overlap.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 
@@ -273,10 +273,10 @@ type ProjectServiceHandler interface {
 	// staff. An owner of the project's organization is an inherited owner of
 	// the project. Other callers are refused with PERMISSION_DENIED.
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
-	// Gets the usage of a project over a time range: the preview-hours and the
-	// workspace-hours. The server adds them up from the snapshots of every
-	// agent the project has had in the range. Since a project has at most one
-	// active agent at a time, the agents' reports do not overlap.
+	// Gets the usage of a project over a time range: the preview-hours. The
+	// server adds them up from the snapshots of every agent the project has had
+	// in the range. Since a project has at most one active agent at a time, the
+	// agents' reports do not overlap.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 

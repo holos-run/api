@@ -116,6 +116,18 @@ make test
 compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
+## Changes
+
+### Next release
+
+The product counts previews only, so `holos.console.v1` no longer carries
+any other count of usage. The second count was removed, and its field
+numbers are reserved: field 4 of `ReportUsageSnapshotRequest`, field 2 of
+`UsageSnapshot` and field 2 of `QueryProjectUsageResponse`.
+
+An agent that still sets field 4 is not refused; the server ignores the
+field. A client that reads the removed fields must stop doing so.
+
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).

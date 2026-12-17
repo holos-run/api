@@ -733,9 +733,6 @@ type QueryProjectUsageResponse struct {
 	// The preview-hours of the time range: for each moment of the range, the
 	// number of active previews, added up over the range, in hours.
 	PreviewHours float64 `protobuf:"fixed64,1,opt,name=preview_hours,json=previewHours,proto3" json:"preview_hours,omitempty"`
-	// The workspace-hours of the time range: for each moment of the range, the
-	// number of running workspaces, added up over the range, in hours.
-	WorkspaceHours float64 `protobuf:"fixed64,2,opt,name=workspace_hours,json=workspaceHours,proto3" json:"workspace_hours,omitempty"`
 	// When the server last received a usage snapshot from an agent of the
 	// project. Unset when it has received none.
 	LastReportTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_report_time,json=lastReportTime,proto3" json:"last_report_time,omitempty"`
@@ -780,13 +777,6 @@ func (*QueryProjectUsageResponse) Descriptor() ([]byte, []int) {
 func (x *QueryProjectUsageResponse) GetPreviewHours() float64 {
 	if x != nil {
 		return x.PreviewHours
-	}
-	return 0
-}
-
-func (x *QueryProjectUsageResponse) GetWorkspaceHours() float64 {
-	if x != nil {
-		return x.WorkspaceHours
 	}
 	return 0
 }
@@ -865,12 +855,11 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\x19console.holos.run/ProjectR\x04name\x12?\n" +
 	"\n" +
 	"start_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\tstartTime\x12;\n" +
-	"\bend_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\aendTime\"\xed\x01\n" +
+	"\bend_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\aendTime\"\xca\x01\n" +
 	"\x19QueryProjectUsageResponse\x12#\n" +
-	"\rpreview_hours\x18\x01 \x01(\x01R\fpreviewHours\x12'\n" +
-	"\x0fworkspace_hours\x18\x02 \x01(\x01R\x0eworkspaceHours\x12D\n" +
+	"\rpreview_hours\x18\x01 \x01(\x01R\fpreviewHours\x12D\n" +
 	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime\x12<\n" +
-	"\fgap_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\vgapDuration2\xea\a\n" +
+	"\fgap_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\vgapDurationJ\x04\b\x02\x10\x032\xea\a\n" +
 	"\x0eProjectService\x12r\n" +
 	"\n" +
 	"GetProject\x12#.holos.console.v1.GetProjectRequest\x1a\x19.holos.console.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=projects/*}\x12v\n" +

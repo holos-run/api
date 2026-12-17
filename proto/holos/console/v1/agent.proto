@@ -149,8 +149,8 @@ message UsageSnapshot {
   // The number of previews that were active.
   int32 active_preview_count = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The number of workspaces that were running.
-  int32 running_workspace_count = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Field 2 was a count the product no longer reports.
+  reserved 2;
 
   // When the agent counted, by the agent's clock.
   google.protobuf.Timestamp observe_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];

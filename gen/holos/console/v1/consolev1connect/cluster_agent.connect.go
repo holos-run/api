@@ -73,9 +73,9 @@ type ClusterAgentServiceClient interface {
 	//     project in one step. A project has at most one active agent, so if
 	//     the project already has one, the same step revokes it.
 	ExchangeEnrollmentToken(context.Context, *connect.Request[v1.ExchangeEnrollmentTokenRequest]) (*connect.Response[v1.ExchangeEnrollmentTokenResponse], error)
-	// Reports what the agent counted at one moment: the active previews and the
-	// running workspaces of its namespace. The server adds up preview-hours and
-	// workspace-hours from the snapshots, by its own clock.
+	// Reports what the agent counted at one moment: the active previews of its
+	// namespace. The server adds up preview-hours from the snapshots, by its own
+	// clock.
 	ReportUsageSnapshot(context.Context, *connect.Request[v1.ReportUsageSnapshotRequest]) (*connect.Response[v1.ReportUsageSnapshotResponse], error)
 }
 
@@ -151,9 +151,9 @@ type ClusterAgentServiceHandler interface {
 	//     project in one step. A project has at most one active agent, so if
 	//     the project already has one, the same step revokes it.
 	ExchangeEnrollmentToken(context.Context, *connect.Request[v1.ExchangeEnrollmentTokenRequest]) (*connect.Response[v1.ExchangeEnrollmentTokenResponse], error)
-	// Reports what the agent counted at one moment: the active previews and the
-	// running workspaces of its namespace. The server adds up preview-hours and
-	// workspace-hours from the snapshots, by its own clock.
+	// Reports what the agent counted at one moment: the active previews of its
+	// namespace. The server adds up preview-hours from the snapshots, by its own
+	// clock.
 	ReportUsageSnapshot(context.Context, *connect.Request[v1.ReportUsageSnapshotRequest]) (*connect.Response[v1.ReportUsageSnapshotResponse], error)
 }
 
