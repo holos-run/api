@@ -40,8 +40,10 @@ service StackService {
 
   // Creates a stack from a stack kind on the layers it lists. The create is
   // refused while a listed layer is not ready, or when a workload depends on
-  // a layer that is not below its own. The operation is done when the stack
-  // is ready or has failed.
+  // a layer that is not below its own. It is also refused when a stack it
+  // depends on does not exist, is in another project, is the stack itself,
+  // or would close a cycle. The operation is done when the stack is ready or
+  // has failed.
   rpc CreateStack(CreateStackRequest) returns (google.longrunning.Operation) {
     option (google.api.http) = {
       post: "/v1/{parent=projects/*}/stacks"
@@ -54,9 +56,9 @@ service StackService {
     };
   }
 
-  // Updates a stack. The fields `image`, `images`, `labels`, `layers` and
-  // `parameters` can be
-  // changed; the same checks as at create apply.
+  // Updates a stack. The fields `depends_on`, `image`, `images`, `labels`,
+  // `layers` and `parameters` can be changed; the same checks as at create
+  // apply.
   rpc UpdateStack(UpdateStackRequest) returns (google.longrunning.Operation) {
     option (google.api.http) = {
       patch: "/v1/{stack.name=projects/*/stacks/*}"
@@ -69,7 +71,9 @@ service StackService {
     };
   }
 
-  // Deletes a stack. The layers it lists are left as they are.
+  // Deletes a stack. The layers it lists, and the stacks it depends on, are
+  // left as they are. Deleting a stack that another stack depends on is
+  // refused with FAILED_PRECONDITION, reason `STACK_IN_USE`.
   rpc DeleteStack(DeleteStackRequest) returns (google.longrunning.Operation) {
     option (google.api.http) = {delete: "/v1/{name=projects/*/stacks/*}"};
     option (google.api.method_signature) = "name";
@@ -187,6 +191,26 @@ message Stack {
   // style of AIP-148. Keys and values follow Kubernetes label rules.
   // ListStacks filters on them.
   map<string, string> labels = 14 [(google.api.field_behavior) = OPTIONAL];
+
+  // The resource names of the stacks this stack depends on, such as
+  // `projects/my-project/stacks/agent`. Each must be in the stack's own
+  // project, must exist and must not be the stack itself, and the stacks of
+  // a project must not depend on each other in a cycle.
+  //
+  // A stack reaches each stack it depends on by a stable name inside the
+  // project, gets the secrets that stack's kind gives to stacks, and may
+  // send requests to that stack's containers. Waking the stack wakes the
+  // stacks it depends on first, and they stay awake while it is awake or
+  // serving a request. A stack another stack depends on cannot be deleted.
+  //
+  // (-- api-linter: core::0121::no-mutable-cycles=disabled
+  // aip.dev/not-precedent: A stack may depend on other stacks of its
+  // project, which is a reference from Stack to Stack. The server refuses a
+  // create or update that would close a cycle. --)
+  repeated string depends_on = 15 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "api.holos.run/Stack"
+  ];
 }
 
 // The request of StackService.GetStack.
@@ -216,9 +240,10 @@ message ListStacksRequest {
   // token.
   string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
 
-  // An AIP-160 filter on the stacks. The fields `kind`, `layers`, `state`
-  // and `labels` can be filtered on, such as
-  // `layers:"projects/my-project/layers/my-layer"` or `labels.pr = "42"`.
+  // An AIP-160 filter on the stacks. The fields `kind`, `layers`,
+  // `depends_on`, `state` and `labels` can be filtered on, such as
+  // `layers:"projects/my-project/layers/my-layer"`,
+  // `depends_on:"projects/my-project/stacks/agent"` or `labels.pr = "42"`.
   string filter = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -254,9 +279,9 @@ message UpdateStackRequest {
   // must match the stack's current etag.
   Stack stack = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // The fields to update: any of `image`, `images`, `labels`, `layers` and
-  // `parameters`. Any other path is refused with INVALID_ARGUMENT. Unset
-  // means all five.
+  // The fields to update: any of `depends_on`, `image`, `images`, `labels`,
+  // `layers` and `parameters`. Any other path is refused with
+  // INVALID_ARGUMENT. Unset means all six.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 

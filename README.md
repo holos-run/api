@@ -34,6 +34,12 @@ whose kind is a preview kind. A stack lists its layers in order, lowest
 first, and any number of stacks can list the same layer. A workload may
 depend only on layers below its own.
 
+A stack may also depend on other stacks of its project, in `depends_on`.
+It reaches each by a stable name inside the project and gets the secrets
+that stack's kind gives to stacks. Waking it wakes them first, they stay
+awake while it is awake, cycles are refused, and a stack another stack
+depends on cannot be deleted.
+
 Create, Update and Delete of layers, stacks and data services return a
 `google.longrunning.Operation` whose metadata is `OperationMetadata`.
 
