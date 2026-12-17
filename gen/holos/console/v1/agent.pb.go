@@ -207,9 +207,10 @@ func (Agent_ReportingMode) EnumDescriptor() ([]byte, []int) {
 
 // Agent is the program that runs in the namespace of a project on the
 // customer's platform and reports its usage. A project has at most one active
-// agent: when a new agent enrolls, the old one is revoked. This package does
-// not define how an agent enrolls or authenticates; the system that enrolls
-// it does. The agent sends ReportUsageSnapshotRequest and receives
+// agent: when a new agent enrolls, the old one is revoked. An agent is a
+// Machine Room site. It enrolls through Choria Provisioner with a
+// ProvisioningToken, and the console creates the agent when it mints the
+// site's NATS user. The agent sends ReportUsageSnapshotRequest and receives
 // ReportUsageSnapshotResponse.
 type Agent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`

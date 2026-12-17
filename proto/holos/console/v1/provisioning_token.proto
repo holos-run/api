@@ -1,0 +1,299 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "ProvisioningTokenProto";
+option java_package = "run.holos.console.v1";
+
+// ProvisioningTokenService issues the provisioning tokens of a project. A
+// project's owner issues a token, in the web UI or the project's MCP
+// server, and gives it to a Machine Room site. The site enrolls with it
+// through Choria Provisioner at `enroll.holos.build`. A helper beside
+// Provisioner asks the console for the site's NATS user with
+// holos.console.provisioning.v1.ProvisioningService.MintAgentUser.
+//
+// A project has at most one active token. Creating a token cancels the
+// active one.
+//
+// Anyone who may read the project's agents may get and list its tokens. Only
+// the project's owners, direct or inherited from its organization, may
+// create or cancel one; being Holos staff is not enough. Other callers are
+// refused with PERMISSION_DENIED.
+service ProvisioningTokenService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a provisioning token. The response never holds the token itself.
+  rpc GetProvisioningToken(GetProvisioningTokenRequest) returns (ProvisioningToken) {
+    option (google.api.http) = {get: "/v1/{name=projects/*/provisioningTokens/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the provisioning tokens of a project, newest first, in every
+  // state. The response never holds the token itself.
+  rpc ListProvisioningTokens(ListProvisioningTokensRequest) returns (ListProvisioningTokensResponse) {
+    option (google.api.http) = {get: "/v1/{parent=projects/*}/provisioningTokens"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates a provisioning token, which lasts 10 minutes. The response
+  // holds the token itself. It is the only response that does, so the
+  // caller must keep it.
+  //
+  // In the same change, it cancels the project's active token, if there is
+  // one, as CancelProvisioningToken does. A deleted project is refused with
+  // FAILED_PRECONDITION.
+  rpc CreateProvisioningToken(CreateProvisioningTokenRequest) returns (ProvisioningToken) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/provisioningTokens"
+      body: "provisioning_token"
+    };
+    option (google.api.method_signature) = "parent,provisioning_token,provisioning_token_id";
+  }
+
+  // Cancels a provisioning token, so that no site can enroll with it. Only an
+  // active token can be cancelled; any other is refused with
+  // FAILED_PRECONDITION. To cut off a site that already enrolled, revoke
+  // its agent with AgentService.RevokeAgent.
+  //
+  // If a site is bound to the token but has not connected to the hub yet,
+  // the agent the token produced is revoked too, so that its NATS user
+  // cannot connect.
+  rpc CancelProvisioningToken(CancelProvisioningTokenRequest) returns (ProvisioningToken) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/provisioningTokens/*}:cancel"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// ProvisioningToken lets one Machine Room site enroll in a project. The
+// token itself is a Choria provisioning JWT, signed by the console's Choria
+// issuer key, that names the project's organization and the project. It
+// lasts 10 minutes.
+//
+// The first site that mints a NATS user with the token binds it to the
+// site's NATS public key. A later mint with the same key gets the same agent
+// and user back, so that Provisioner can retry; a mint with another key is
+// refused. The token is spent when its site first connects to the hub at
+// `uplink.holos.build`, and no site can mint with it after that.
+//
+// The server keeps every token and its refusals. It keeps only what it needs
+// to check the token, never the token itself.
+message ProvisioningToken {
+  option (google.api.resource) = {
+    type: "console.holos.run/ProvisioningToken"
+    pattern: "projects/{project}/provisioningTokens/{provisioning_token}"
+    singular: "provisioningToken"
+    plural: "provisioningTokens"
+  };
+
+  // State is the state of a provisioning token.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The token can be used: it is not spent, cancelled or expired. It may
+    // already be bound to a site.
+    STATE_ACTIVE = 1;
+    // The token's site connected to the hub. The token cannot be used again.
+    STATE_SPENT = 2;
+    // The token was cancelled, by CancelProvisioningToken or by a newer
+    // token, before it was spent.
+    STATE_CANCELLED = 3;
+    // The token reached expire_time before it was spent. A bound token's
+    // site may still connect after that, since its user was minted in time;
+    // the token is then spent.
+    STATE_EXPIRED = 4;
+  }
+
+  // The resource name of the token, such as
+  // `projects/my-project/provisioningTokens/0f8b...`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // A UUID the server assigns to the token. It is the ID, `jti`, of the
+  // provisioning JWT.
+  string uid = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The state of the token.
+  State state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The token itself: the Choria provisioning JWT a site enrolls with. It is
+  // set only in the response of CreateProvisioningToken. GetProvisioningToken
+  // and ListProvisioningTokens never return it.
+  string token = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The id of the WorkOS user who created the token, such as
+  // `user_01HXYZ...`.
+  string creator = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The creator's email address when they created the token, for display.
+  // Empty when the sign-in did not name one.
+  string creator_email = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token was created.
+  google.protobuf.Timestamp create_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token expires, 10 minutes after create_time. It is also the
+  // expiry, `exp`, of the provisioning JWT.
+  google.protobuf.Timestamp expire_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When a site first minted a NATS user with the token and bound it. Unset
+  // until then.
+  google.protobuf.Timestamp bind_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token's site first connected to the hub, which spent the
+  // token. Unset until then.
+  google.protobuf.Timestamp spend_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token was cancelled. Unset unless it was cancelled.
+  google.protobuf.Timestamp cancel_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The Choria identity of the site the token is bound to, such as
+  // `site-beta.example.net`. Empty until the token is bound.
+  string identity = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The NATS public key of the site the token is bound to, from the site's
+  // fact `machine_room.server.public_nkey`, such as `UD2K...`. Empty until
+  // the token is bound.
+  string public_nkey = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The resource name of the agent the token produced, such as
+  // `projects/my-project/agents/0f8b...`. Empty until the token is bound.
+  string agent = 14 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Agent"
+  ];
+
+  // The latest refusals of mints with the token, newest first, at most 20.
+  repeated ProvisioningRefusal refusals = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of refusals of mints with the token. It can be more than
+  // refusals holds.
+  int32 refusal_count = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ProvisioningRefusal is one mint that the console refused. The console
+// records it on the token the provisioning JWT names. A refusal whose JWT
+// does not verify, or names no token the console issued, names nothing the
+// console can trust, so it is recorded on no token; the console logs it for
+// Holos staff.
+message ProvisioningRefusal {
+  // Reason says why the console refused a mint. Each reason is also the
+  // reason of the google.rpc.ErrorInfo in the error MintAgentUser returns,
+  // without its `REASON_` prefix.
+  enum Reason {
+    // The reason is not set.
+    REASON_UNSPECIFIED = 0;
+    // The provisioning JWT is not signed by the console's Choria issuer key.
+    // Never recorded on a token.
+    REASON_BAD_SIGNATURE = 1;
+    // The JWT's organization or project does not match the token with the
+    // JWT's ID, or no token has that ID. Recorded only when a token has it.
+    REASON_WRONG_PROJECT = 2;
+    // The token's project is deleted.
+    REASON_PROJECT_DELETED = 3;
+    // The token was cancelled.
+    REASON_CANCELLED = 4;
+    // The token is spent: its site already connected to the hub.
+    REASON_SPENT = 5;
+    // The token reached its expire_time.
+    REASON_EXPIRED = 6;
+    // The token is bound to another site's NATS public key.
+    REASON_KEY_MISMATCH = 7;
+  }
+
+  // Why the console refused the mint.
+  Reason reason = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the console refused the mint.
+  google.protobuf.Timestamp refuse_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The Choria identity the site gave, as Provisioner passed it on.
+  string identity = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The NATS public key the site gave, from its fact
+  // `machine_room.server.public_nkey`.
+  string public_nkey = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ProvisioningTokenService.GetProvisioningToken.
+message GetProvisioningTokenRequest {
+  // The resource name of the provisioning token.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/ProvisioningToken"
+  ];
+}
+
+// The request of ProvisioningTokenService.ListProvisioningTokens.
+message ListProvisioningTokensRequest {
+  // The project whose provisioning tokens to list, such as
+  // `projects/my-project`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/ProvisioningToken"
+  ];
+
+  // The most provisioning tokens to return in one page. The server may
+  // return fewer. Unset or 0 means a default of 50; values above 1000 are
+  // read as 1000. A negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ProvisioningTokenService.ListProvisioningTokens.
+message ListProvisioningTokensResponse {
+  // The provisioning tokens of this page.
+  repeated ProvisioningToken provisioning_tokens = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// The request of ProvisioningTokenService.CreateProvisioningToken.
+message CreateProvisioningTokenRequest {
+  // The project the token lets a site enroll in, such as
+  // `projects/my-project`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/ProvisioningToken"
+  ];
+
+  // The provisioning token to create. Every field of it is output only, so
+  // send it empty; the server ignores what is set.
+  ProvisioningToken provisioning_token = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the provisioning token, which becomes the last part of its
+  // resource name. Empty means the server picks a UUID, which is the usual
+  // case. The ID is not a secret. An ID the project already used is refused
+  // with ALREADY_EXISTS.
+  string provisioning_token_id = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ProvisioningTokenService.CancelProvisioningToken.
+message CancelProvisioningTokenRequest {
+  // The resource name of the provisioning token.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/ProvisioningToken"
+  ];
+}
