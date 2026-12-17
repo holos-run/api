@@ -80,10 +80,18 @@ type Project struct {
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// When the project was deleted. Unset unless the project is deleted.
 	DeleteTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
-	// The people who own the project. A member of the organization who
-	// creates the project becomes its first owner. An owner of a project
-	// manages it: its enrollment tokens, its agent, and its deletion. Owning a
-	// project does not change a person's role in the organization.
+	// The people who own the project directly. A member of the organization
+	// who creates the project becomes its first owner. An owner of a project
+	// manages it: its enrollment tokens, its agent, its owners and its
+	// deletion. Owning a project does not change a person's role in the
+	// organization.
+	//
+	// It lists direct owners only. An owner of the project's organization is
+	// an owner of the project too, by inheritance, and is not listed here
+	// unless they are also a direct owner.
+	// ProjectMemberService.ListProjectMembers lists the effective grants,
+	// direct and inherited, with where each comes from; CreateProjectMember
+	// and DeleteProjectMember change the direct owners.
 	Owners        []*ProjectOwner `protobuf:"bytes,10,rep,name=owners,proto3" json:"owners,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -189,7 +197,7 @@ func (x *Project) GetOwners() []*ProjectOwner {
 	return nil
 }
 
-// ProjectOwner is a person who owns a project.
+// ProjectOwner is a person who owns a project directly.
 type ProjectOwner struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the person's WorkOS user, such as `user_01HXYZ...`.

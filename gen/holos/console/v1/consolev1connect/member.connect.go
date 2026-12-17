@@ -45,6 +45,9 @@ const (
 	// MemberServiceCreateMemberProcedure is the fully-qualified name of the MemberService's
 	// CreateMember RPC.
 	MemberServiceCreateMemberProcedure = "/holos.console.v1.MemberService/CreateMember"
+	// MemberServiceUpdateMemberProcedure is the fully-qualified name of the MemberService's
+	// UpdateMember RPC.
+	MemberServiceUpdateMemberProcedure = "/holos.console.v1.MemberService/UpdateMember"
 	// MemberServiceDeleteMemberProcedure is the fully-qualified name of the MemberService's
 	// DeleteMember RPC.
 	MemberServiceDeleteMemberProcedure = "/holos.console.v1.MemberService/DeleteMember"
@@ -64,6 +67,13 @@ type MemberServiceClient interface {
 	// refused with ALREADY_EXISTS. Only Holos staff may call it. Other callers
 	// are refused with PERMISSION_DENIED.
 	CreateMember(context.Context, *connect.Request[v1.CreateMemberRequest]) (*connect.Response[v1.Member], error)
+	// Changes a member's role in the organization. Only `role` can be
+	// changed. Making a member an owner makes them an owner of every project
+	// of the organization; making an owner a member takes those inherited
+	// grants away and leaves their direct grants on projects as they are. Only
+	// Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UpdateMember(context.Context, *connect.Request[v1.UpdateMemberRequest]) (*connect.Response[v1.Member], error)
 	// Removes a person from an organization. Their user stays, and they keep
 	// their memberships of other organizations. Only Holos staff may call it.
 	// Other callers are refused with PERMISSION_DENIED.
@@ -99,6 +109,12 @@ func NewMemberServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(memberServiceMethods.ByName("CreateMember")),
 			connect.WithClientOptions(opts...),
 		),
+		updateMember: connect.NewClient[v1.UpdateMemberRequest, v1.Member](
+			httpClient,
+			baseURL+MemberServiceUpdateMemberProcedure,
+			connect.WithSchema(memberServiceMethods.ByName("UpdateMember")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteMember: connect.NewClient[v1.DeleteMemberRequest, emptypb.Empty](
 			httpClient,
 			baseURL+MemberServiceDeleteMemberProcedure,
@@ -113,6 +129,7 @@ type memberServiceClient struct {
 	getMember    *connect.Client[v1.GetMemberRequest, v1.Member]
 	listMembers  *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
 	createMember *connect.Client[v1.CreateMemberRequest, v1.Member]
+	updateMember *connect.Client[v1.UpdateMemberRequest, v1.Member]
 	deleteMember *connect.Client[v1.DeleteMemberRequest, emptypb.Empty]
 }
 
@@ -129,6 +146,11 @@ func (c *memberServiceClient) ListMembers(ctx context.Context, req *connect.Requ
 // CreateMember calls holos.console.v1.MemberService.CreateMember.
 func (c *memberServiceClient) CreateMember(ctx context.Context, req *connect.Request[v1.CreateMemberRequest]) (*connect.Response[v1.Member], error) {
 	return c.createMember.CallUnary(ctx, req)
+}
+
+// UpdateMember calls holos.console.v1.MemberService.UpdateMember.
+func (c *memberServiceClient) UpdateMember(ctx context.Context, req *connect.Request[v1.UpdateMemberRequest]) (*connect.Response[v1.Member], error) {
+	return c.updateMember.CallUnary(ctx, req)
 }
 
 // DeleteMember calls holos.console.v1.MemberService.DeleteMember.
@@ -150,6 +172,13 @@ type MemberServiceHandler interface {
 	// refused with ALREADY_EXISTS. Only Holos staff may call it. Other callers
 	// are refused with PERMISSION_DENIED.
 	CreateMember(context.Context, *connect.Request[v1.CreateMemberRequest]) (*connect.Response[v1.Member], error)
+	// Changes a member's role in the organization. Only `role` can be
+	// changed. Making a member an owner makes them an owner of every project
+	// of the organization; making an owner a member takes those inherited
+	// grants away and leaves their direct grants on projects as they are. Only
+	// Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED.
+	UpdateMember(context.Context, *connect.Request[v1.UpdateMemberRequest]) (*connect.Response[v1.Member], error)
 	// Removes a person from an organization. Their user stays, and they keep
 	// their memberships of other organizations. Only Holos staff may call it.
 	// Other callers are refused with PERMISSION_DENIED.
@@ -181,6 +210,12 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(memberServiceMethods.ByName("CreateMember")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memberServiceUpdateMemberHandler := connect.NewUnaryHandler(
+		MemberServiceUpdateMemberProcedure,
+		svc.UpdateMember,
+		connect.WithSchema(memberServiceMethods.ByName("UpdateMember")),
+		connect.WithHandlerOptions(opts...),
+	)
 	memberServiceDeleteMemberHandler := connect.NewUnaryHandler(
 		MemberServiceDeleteMemberProcedure,
 		svc.DeleteMember,
@@ -195,6 +230,8 @@ func NewMemberServiceHandler(svc MemberServiceHandler, opts ...connect.HandlerOp
 			memberServiceListMembersHandler.ServeHTTP(w, r)
 		case MemberServiceCreateMemberProcedure:
 			memberServiceCreateMemberHandler.ServeHTTP(w, r)
+		case MemberServiceUpdateMemberProcedure:
+			memberServiceUpdateMemberHandler.ServeHTTP(w, r)
 		case MemberServiceDeleteMemberProcedure:
 			memberServiceDeleteMemberHandler.ServeHTTP(w, r)
 		default:
@@ -216,6 +253,10 @@ func (UnimplementedMemberServiceHandler) ListMembers(context.Context, *connect.R
 
 func (UnimplementedMemberServiceHandler) CreateMember(context.Context, *connect.Request[v1.CreateMemberRequest]) (*connect.Response[v1.Member], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.MemberService.CreateMember is not implemented"))
+}
+
+func (UnimplementedMemberServiceHandler) UpdateMember(context.Context, *connect.Request[v1.UpdateMemberRequest]) (*connect.Response[v1.Member], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.MemberService.UpdateMember is not implemented"))
 }
 
 func (UnimplementedMemberServiceHandler) DeleteMember(context.Context, *connect.Request[v1.DeleteMemberRequest]) (*connect.Response[emptypb.Empty], error) {
