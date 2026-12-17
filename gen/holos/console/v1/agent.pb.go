@@ -388,15 +388,28 @@ func (x *Agent) GetReportingMode() Agent_ReportingMode {
 // UsageSnapshot is what an agent counted at one moment.
 type UsageSnapshot struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The number of previews that were active.
+	// The number of previews that bill: every preview Stack that is not being
+	// deleted, whatever its state. It is the sum of ready_preview_count,
+	// progressing_preview_count, sleeping_preview_count and
+	// failed_preview_count, unless the agent sent only this total, as agents
+	// before the four counts did; then the four are 0.
 	ActivePreviewCount int32 `protobuf:"varint,1,opt,name=active_preview_count,json=activePreviewCount,proto3" json:"active_preview_count,omitempty"`
 	// When the agent counted, by the agent's clock.
 	ObserveTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=observe_time,json=observeTime,proto3" json:"observe_time,omitempty"`
 	// When the server received the snapshot, by the server's clock. The server
 	// uses this time, not observe_time, to add up hours.
-	ReceiveTime   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=receive_time,json=receiveTime,proto3" json:"receive_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ReceiveTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=receive_time,json=receiveTime,proto3" json:"receive_time,omitempty"`
+	// The number of previews whose Stack is Ready.
+	ReadyPreviewCount int32 `protobuf:"varint,5,opt,name=ready_preview_count,json=readyPreviewCount,proto3" json:"ready_preview_count,omitempty"`
+	// The number of previews whose Stack is Creating or Updating, or whose
+	// state is not set yet or is one the agent does not know.
+	ProgressingPreviewCount int32 `protobuf:"varint,6,opt,name=progressing_preview_count,json=progressingPreviewCount,proto3" json:"progressing_preview_count,omitempty"`
+	// The number of previews whose Stack is Sleeping.
+	SleepingPreviewCount int32 `protobuf:"varint,7,opt,name=sleeping_preview_count,json=sleepingPreviewCount,proto3" json:"sleeping_preview_count,omitempty"`
+	// The number of previews whose Stack is Failed.
+	FailedPreviewCount int32 `protobuf:"varint,8,opt,name=failed_preview_count,json=failedPreviewCount,proto3" json:"failed_preview_count,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *UsageSnapshot) Reset() {
@@ -448,6 +461,34 @@ func (x *UsageSnapshot) GetReceiveTime() *timestamppb.Timestamp {
 		return x.ReceiveTime
 	}
 	return nil
+}
+
+func (x *UsageSnapshot) GetReadyPreviewCount() int32 {
+	if x != nil {
+		return x.ReadyPreviewCount
+	}
+	return 0
+}
+
+func (x *UsageSnapshot) GetProgressingPreviewCount() int32 {
+	if x != nil {
+		return x.ProgressingPreviewCount
+	}
+	return 0
+}
+
+func (x *UsageSnapshot) GetSleepingPreviewCount() int32 {
+	if x != nil {
+		return x.SleepingPreviewCount
+	}
+	return 0
+}
+
+func (x *UsageSnapshot) GetFailedPreviewCount() int32 {
+	if x != nil {
+		return x.FailedPreviewCount
+	}
+	return 0
 }
 
 // The request of AgentService.GetAgent.
@@ -760,11 +801,15 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\x15REPORTING_MODE_REPORT\x10\x01\x12\x18\n" +
 	"\x14REPORTING_MODE_PAUSE\x10\x02\x12\x17\n" +
 	"\x13REPORTING_MODE_STOP\x10\x03:N\xeaAK\n" +
-	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agent\"\xd7\x01\n" +
+	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agent\"\xc3\x03\n" +
 	"\rUsageSnapshot\x126\n" +
 	"\x14active_preview_count\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x12activePreviewCount\x12C\n" +
 	"\fobserve_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vobserveTime\x12C\n" +
-	"\freceive_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vreceiveTimeJ\x04\b\x02\x10\x03\"G\n" +
+	"\freceive_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vreceiveTime\x124\n" +
+	"\x13ready_preview_count\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\x11readyPreviewCount\x12@\n" +
+	"\x19progressing_preview_count\x18\x06 \x01(\x05B\x04\xe2A\x01\x03R\x17progressingPreviewCount\x12:\n" +
+	"\x16sleeping_preview_count\x18\a \x01(\x05B\x04\xe2A\x01\x03R\x14sleepingPreviewCount\x126\n" +
+	"\x14failed_preview_count\x18\b \x01(\x05B\x04\xe2A\x01\x03R\x12failedPreviewCountJ\x04\b\x02\x10\x03\"G\n" +
 	"\x0fGetAgentRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x04name\"\x95\x01\n" +

@@ -214,7 +214,18 @@ message ReportUsageSnapshotRequest {
     (google.api.field_info).format = UUID4
   ];
 
-  // The number of previews that were active. Unset means 0.
+  // The number of previews that bill: every preview Stack of the namespace
+  // that is not being deleted, whatever its state, whether Creating, Ready,
+  // Updating, Sleeping, Failed or a state not set yet. A preview costs while
+  // it exists, asleep or broken. The server adds up preview-hours from this
+  // count alone. Unset means 0.
+  //
+  // It is the sum of ready_preview_count, progressing_preview_count,
+  // sleeping_preview_count and failed_preview_count. An agent that sends
+  // none of the four, as agents before them did, sends only this total, and
+  // the server stores the four as 0. When any of the four is not 0 and they
+  // do not add up to this count, the server refuses the snapshot with
+  // INVALID_ARGUMENT.
   int32 active_preview_count = 3 [(google.api.field_behavior) = OPTIONAL];
 
   // Field 4 was a count the product no longer reports.
@@ -225,6 +236,23 @@ message ReportUsageSnapshotRequest {
 
   // The version of the agent, such as `v0.1.0`.
   string agent_version = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // The number of previews that are ready: their Stack is in state Ready.
+  // It is part of active_preview_count. Unset means 0.
+  int32 ready_preview_count = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // The number of previews on their way to ready: their Stack is in state
+  // Creating or Updating, or its state is not set yet or is one the agent
+  // does not know. It is part of active_preview_count. Unset means 0.
+  int32 progressing_preview_count = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // The number of previews that are asleep: their Stack is in state
+  // Sleeping. It is part of active_preview_count. Unset means 0.
+  int32 sleeping_preview_count = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // The number of previews that failed: their Stack is in state Failed. It
+  // is part of active_preview_count. Unset means 0.
+  int32 failed_preview_count = 10 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The response of ClusterAgentService.ReportUsageSnapshot.
