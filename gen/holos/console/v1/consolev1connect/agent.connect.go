@@ -70,6 +70,11 @@ type AgentServiceClient interface {
 	// owners and the owners of its organization may call it, and so may Holos
 	// staff, so that a leaked agent can be stopped when no owner can be
 	// reached.
+	//
+	// The agent's NATS user is revoked for good: the console never mints a
+	// user for its NATS public key again. When the agent's provisioning token
+	// is still BOUND, RevokeAgent cancels the token in the same change, so
+	// that no site can mint with it again.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 
@@ -161,6 +166,11 @@ type AgentServiceHandler interface {
 	// owners and the owners of its organization may call it, and so may Holos
 	// staff, so that a leaked agent can be stopped when no owner can be
 	// reached.
+	//
+	// The agent's NATS user is revoked for good: the console never mints a
+	// user for its NATS public key again. When the agent's provisioning token
+	// is still BOUND, RevokeAgent cancels the token in the same change, so
+	// that no site can mint with it again.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 

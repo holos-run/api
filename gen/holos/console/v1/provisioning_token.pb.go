@@ -41,8 +41,9 @@ const (
 	// the project's previous agent. The token cannot be used again.
 	ProvisioningToken_STATE_SPENT ProvisioningToken_State = 2
 	// The token was cancelled while ACTIVE or BOUND, by
-	// CancelProvisioningToken, by a newer token or by
-	// ProjectService.DeleteProject.
+	// CancelProvisioningToken, by a newer token, by
+	// ProjectService.DeleteProject, or, when BOUND, by
+	// AgentService.RevokeAgent of the agent it is bound to.
 	ProvisioningToken_STATE_CANCELLED ProvisioningToken_State = 3
 	// The token reached expire_time before any site bound it. Only a token
 	// that was never bound expires.
@@ -118,7 +119,7 @@ const (
 	ProvisioningRefusal_REASON_WRONG_PROJECT ProvisioningRefusal_Reason = 2
 	// The token's project is deleted.
 	ProvisioningRefusal_REASON_PROJECT_DELETED ProvisioningRefusal_Reason = 3
-	// The token was cancelled.
+	// The token was cancelled, or the agent it is bound to was revoked.
 	ProvisioningRefusal_REASON_CANCELLED ProvisioningRefusal_Reason = 4
 	// The token is spent: its site already connected to the hub.
 	ProvisioningRefusal_REASON_SPENT ProvisioningRefusal_Reason = 5
@@ -126,6 +127,13 @@ const (
 	ProvisioningRefusal_REASON_EXPIRED ProvisioningRefusal_Reason = 6
 	// The token is bound to another site's NATS public key.
 	ProvisioningRefusal_REASON_KEY_MISMATCH ProvisioningRefusal_Reason = 7
+	// The site's NATS public key is the key of another agent, a revoked
+	// one included. The console never gives a key to a second agent. To
+	// enroll again, delete the site's NATS key so that it makes a new one.
+	ProvisioningRefusal_REASON_KEY_IN_USE ProvisioningRefusal_Reason = 8
+	// The token is bound to the site's NATS public key, but to another
+	// Choria identity.
+	ProvisioningRefusal_REASON_IDENTITY_MISMATCH ProvisioningRefusal_Reason = 9
 )
 
 // Enum value maps for ProvisioningRefusal_Reason.
@@ -139,16 +147,20 @@ var (
 		5: "REASON_SPENT",
 		6: "REASON_EXPIRED",
 		7: "REASON_KEY_MISMATCH",
+		8: "REASON_KEY_IN_USE",
+		9: "REASON_IDENTITY_MISMATCH",
 	}
 	ProvisioningRefusal_Reason_value = map[string]int32{
-		"REASON_UNSPECIFIED":     0,
-		"REASON_BAD_SIGNATURE":   1,
-		"REASON_WRONG_PROJECT":   2,
-		"REASON_PROJECT_DELETED": 3,
-		"REASON_CANCELLED":       4,
-		"REASON_SPENT":           5,
-		"REASON_EXPIRED":         6,
-		"REASON_KEY_MISMATCH":    7,
+		"REASON_UNSPECIFIED":       0,
+		"REASON_BAD_SIGNATURE":     1,
+		"REASON_WRONG_PROJECT":     2,
+		"REASON_PROJECT_DELETED":   3,
+		"REASON_CANCELLED":         4,
+		"REASON_SPENT":             5,
+		"REASON_EXPIRED":           6,
+		"REASON_KEY_MISMATCH":      7,
+		"REASON_KEY_IN_USE":        8,
+		"REASON_IDENTITY_MISMATCH": 9,
 	}
 )
 
@@ -798,14 +810,14 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x0fSTATE_CANCELLED\x10\x03\x12\x11\n" +
 	"\rSTATE_EXPIRED\x10\x04\x12\x0f\n" +
 	"\vSTATE_BOUND\x10\x05:\x8c\x01\xeaA\x88\x01\n" +
-	"#console.holos.run/ProvisioningToken\x12:projects/{project}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xb5\x03\n" +
+	"#console.holos.run/ProvisioningToken\x12:projects/{project}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xea\x03\n" +
 	"\x13ProvisioningRefusal\x12J\n" +
 	"\x06reason\x18\x01 \x01(\x0e2,.holos.console.v1.ProvisioningRefusal.ReasonB\x04\xe2A\x01\x03R\x06reason\x12A\n" +
 	"\vrefuse_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"refuseTime\x12 \n" +
 	"\bidentity\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\bidentity\x12%\n" +
 	"\vpublic_nkey\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\n" +
-	"publicNkey\"\xc5\x01\n" +
+	"publicNkey\"\xfa\x01\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REASON_BAD_SIGNATURE\x10\x01\x12\x18\n" +
@@ -814,7 +826,9 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x10REASON_CANCELLED\x10\x04\x12\x10\n" +
 	"\fREASON_SPENT\x10\x05\x12\x12\n" +
 	"\x0eREASON_EXPIRED\x10\x06\x12\x17\n" +
-	"\x13REASON_KEY_MISMATCH\x10\a\"_\n" +
+	"\x13REASON_KEY_MISMATCH\x10\a\x12\x15\n" +
+	"\x11REASON_KEY_IN_USE\x10\b\x12\x1c\n" +
+	"\x18REASON_IDENTITY_MISMATCH\x10\t\"_\n" +
 	"\x1bGetProvisioningTokenRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe2A\x01\x02\xfaA%\n" +
 	"#console.holos.run/ProvisioningTokenR\x04name\"\xad\x01\n" +
