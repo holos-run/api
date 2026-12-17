@@ -215,7 +215,6 @@ message DeleteProjectMemberRequest {
 enum ProjectRole {
   // The role is not set.
   PROJECT_ROLE_UNSPECIFIED = 0;
-  // An owner manages the project: its enrollment tokens, its agent, its
-  // members and its deletion.
+  // An owner manages the project: its agent, its members and its deletion.
   PROJECT_ROLE_OWNER = 1;
 }

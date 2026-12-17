@@ -20,8 +20,7 @@ option java_outer_classname = "AgentProto";
 option java_package = "run.holos.console.v1";
 
 // AgentService reads, updates and revokes the agents of a project. People
-// call it.
-// The agent itself calls ClusterAgentService.
+// call it; the agent does not.
 service AgentService {
   option (google.api.default_host) = "console.holos.build";
 
@@ -39,8 +38,9 @@ service AgentService {
 
   // Updates an agent. Only reporting_mode may change: the console may tell an
   // agent to report, pause or stop, and nothing more. It never sends an
-  // agent new code or configuration. The agent learns the new mode in the
-  // response of its next ReportUsageSnapshot.
+  // agent new code or configuration. The agent learns the new mode from
+  // ReportUsageSnapshotResponse.reporting_mode, the directive it receives in
+  // answer to its next usage snapshot.
   //
   // The project's owners, direct or inherited from its organization, and
   // Holos staff may call it. Other callers are refused with
@@ -54,11 +54,11 @@ service AgentService {
     option (google.api.method_signature) = "agent,update_mask";
   }
 
-  // Revokes an agent's key. The server refuses every later call signed with
-  // the key. The agent stays, so its history can still be read. The
-  // project's owners and the owners of its organization may call it, and so
-  // may Holos staff, so that a
-  // leaked key can be stopped when no owner can be reached.
+  // Revokes an agent. The server refuses every later usage snapshot of the
+  // agent. The agent stays, so its history can still be read. The project's
+  // owners and the owners of its organization may call it, and so may Holos
+  // staff, so that a leaked agent can be stopped when no owner can be
+  // reached.
   rpc RevokeAgent(RevokeAgentRequest) returns (Agent) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/agents/*}:revoke"
@@ -70,9 +70,10 @@ service AgentService {
 
 // Agent is the program that runs in the namespace of a project on the
 // customer's platform and reports its usage. A project has at most one active
-// agent: when a new agent enrolls, the old one is revoked. It is enrolled with an
-// enrollment token, and signs every call with an Ed25519 key that it made in
-// the cluster. The private key never leaves the cluster.
+// agent: when a new agent enrolls, the old one is revoked. This package does
+// not define how an agent enrolls or authenticates; the system that enrolls
+// it does. The agent sends ReportUsageSnapshotRequest and receives
+// ReportUsageSnapshotResponse.
 message Agent {
   option (google.api.resource) = {
     type: "console.holos.run/Agent"
@@ -85,9 +86,9 @@ message Agent {
   enum State {
     // The state is not set.
     STATE_UNSPECIFIED = 0;
-    // The agent is enrolled and its key is accepted.
+    // The agent is enrolled and its usage snapshots are accepted.
     STATE_ACTIVE = 1;
-    // The agent's key was revoked and is refused.
+    // The agent was revoked and its usage snapshots are refused.
     STATE_REVOKED = 2;
   }
 
@@ -121,7 +122,7 @@ message Agent {
 
   // ReportingMode says what the console tells an agent to do about its
   // reports. People set it with AgentService.UpdateAgent, and the agent
-  // learns it from the response of ReportUsageSnapshot. It is not
+  // learns it from ReportUsageSnapshotResponse. It is not
   // ReportingState, which the server derives from the snapshots it received.
   enum ReportingMode {
     // The mode is not set. The agent reports, as with REPORTING_MODE_REPORT,
@@ -129,32 +130,21 @@ message Agent {
     REPORTING_MODE_UNSPECIFIED = 0;
     // The agent sends its counts every report_interval.
     REPORTING_MODE_REPORT = 1;
-    // The agent keeps its key and sends a snapshot with no counts every
+    // The agent keeps running and sends a snapshot with no counts every
     // report_interval, only to learn when to report again. The server
     // ignores any counts it sends while paused: they add no preview-hours.
     REPORTING_MODE_PAUSE = 2;
     // The agent sends nothing until its Pod restarts, and reports itself not
-    // Ready. After a restart it calls ReportUsageSnapshot once and follows
-    // the mode it gets.
+    // Ready. After a restart it sends one usage snapshot and follows the
+    // mode it gets.
     REPORTING_MODE_STOP = 3;
   }
 
-  // The agent's Ed25519 public key, 32 bytes, as RFC 8032 encodes it.
-  bytes public_key = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // The ID of the agent's key: the SHA-256 of public_key, in lower-case hex.
-  // The agent sends it in the `Holos-Agent-Key-Id` header of every call. No
-  // two agents have the same key ID.
-  string key_id = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // The resource name of the enrollment token the agent exchanged. It keeps
-  // naming the token after the token is deleted;
-  // EnrollmentTokenService.GetEnrollmentToken still returns a deleted token,
-  // with delete_time set.
-  string enrollment_token = 6 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (google.api.resource_reference).type = "console.holos.run/EnrollmentToken"
-  ];
+  // Fields 4 to 6 were the agent's Ed25519 public key, its key ID and the
+  // enrollment token it exchanged. The console no longer enrolls agents or
+  // checks their signatures.
+  reserved 4, 5, 6;
+  reserved "public_key", "key_id", "enrollment_token";
 
   // The Kubernetes namespace the agent runs in, as the agent reported it
   // when it enrolled.
@@ -170,7 +160,7 @@ message Agent {
   // When the agent enrolled.
   google.protobuf.Timestamp create_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // When the agent's key was revoked. Unset while the agent is active.
+  // When the agent was revoked. Unset while the agent is active.
   google.protobuf.Timestamp revoke_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Whether the agent reports its usage, derived by the server from the

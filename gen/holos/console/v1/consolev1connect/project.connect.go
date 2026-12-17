@@ -12,14 +12,11 @@
 //
 // Organizations, projects and billing accounts are top-level collections, as
 // in Google Cloud. A project names its parent organization and the billing
-// account it is billed to. Agents and enrollment tokens sit under the project
-// they serve.
+// account it is billed to. Agents sit under the project they serve.
 //
 // A project here is a console project, `console.holos.run/Project`. It is
 // not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
 // live in the same repository and both name it `projects/{project}`.
-//
-// ClusterAgentService documents how the agent signs its calls.
 package consolev1connect
 
 import (
@@ -102,10 +99,9 @@ type ProjectServiceClient interface {
 	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
 	// deleted project is refused with NOT_FOUND.
 	//
-	// A project with an active agent or an unused enrollment token is refused
-	// with FAILED_PRECONDITION unless force is set. With force, the delete
-	// revokes the active agent and deletes the unused tokens. Usage snapshots,
-	// revoked agents and used tokens are kept.
+	// A project with an active agent is refused with FAILED_PRECONDITION
+	// unless force is set. With force, the delete revokes the active agent.
+	// Usage snapshots and revoked agents are kept.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
@@ -259,10 +255,9 @@ type ProjectServiceHandler interface {
 	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
 	// deleted project is refused with NOT_FOUND.
 	//
-	// A project with an active agent or an unused enrollment token is refused
-	// with FAILED_PRECONDITION unless force is set. With force, the delete
-	// revokes the active agent and deletes the unused tokens. Usage snapshots,
-	// revoked agents and used tokens are kept.
+	// A project with an active agent is refused with FAILED_PRECONDITION
+	// unless force is set. With force, the delete revokes the active agent.
+	// Usage snapshots and revoked agents are kept.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
