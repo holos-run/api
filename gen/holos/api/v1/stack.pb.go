@@ -149,7 +149,23 @@ type Stack struct {
 	// Labels the caller sets to organize stacks, such as `pr: "42"`, in the
 	// style of AIP-148. Keys and values follow Kubernetes label rules.
 	// ListStacks filters on them.
-	Labels        map[string]string `protobuf:"bytes,14,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Labels map[string]string `protobuf:"bytes,14,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The resource names of the stacks this stack depends on, such as
+	// `projects/my-project/stacks/agent`. Each must be in the stack's own
+	// project, must exist and must not be the stack itself, and the stacks of
+	// a project must not depend on each other in a cycle.
+	//
+	// A stack reaches each stack it depends on by a stable name inside the
+	// project, gets the secrets that stack's kind gives to stacks, and may
+	// send requests to that stack's containers. Waking the stack wakes the
+	// stacks it depends on first, and they stay awake while it is awake or
+	// serving a request. A stack another stack depends on cannot be deleted.
+	//
+	// (-- api-linter: core::0121::no-mutable-cycles=disabled
+	// aip.dev/not-precedent: A stack may depend on other stacks of its
+	// project, which is a reference from Stack to Stack. The server refuses a
+	// create or update that would close a cycle. --)
+	DependsOn     []string `protobuf:"bytes,15,rep,name=depends_on,json=dependsOn,proto3" json:"depends_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -282,6 +298,13 @@ func (x *Stack) GetLabels() map[string]string {
 	return nil
 }
 
+func (x *Stack) GetDependsOn() []string {
+	if x != nil {
+		return x.DependsOn
+	}
+	return nil
+}
+
 // The request of StackService.GetStack.
 type GetStackRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -341,9 +364,10 @@ type ListStacksRequest struct {
 	// The other fields of the request must match the request that gave the
 	// token.
 	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	// An AIP-160 filter on the stacks. The fields `kind`, `layers`, `state`
-	// and `labels` can be filtered on, such as
-	// `layers:"projects/my-project/layers/my-layer"` or `labels.pr = "42"`.
+	// An AIP-160 filter on the stacks. The fields `kind`, `layers`,
+	// `depends_on`, `state` and `labels` can be filtered on, such as
+	// `layers:"projects/my-project/layers/my-layer"`,
+	// `depends_on:"projects/my-project/stacks/agent"` or `labels.pr = "42"`.
 	Filter        string `protobuf:"bytes,4,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -534,9 +558,9 @@ type UpdateStackRequest struct {
 	// The stack to update. Its name says which stack, and its etag, when set,
 	// must match the stack's current etag.
 	Stack *Stack `protobuf:"bytes,1,opt,name=stack,proto3" json:"stack,omitempty"`
-	// The fields to update: any of `image`, `images`, `labels`, `layers` and
-	// `parameters`. Any other path is refused with INVALID_ARGUMENT. Unset
-	// means all five.
+	// The fields to update: any of `depends_on`, `image`, `images`, `labels`,
+	// `layers` and `parameters`. Any other path is refused with
+	// INVALID_ARGUMENT. Unset means all six.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -770,7 +794,7 @@ var File_holos_api_v1_stack_proto protoreflect.FileDescriptor
 
 const file_holos_api_v1_stack_proto_rawDesc = "" +
 	"\n" +
-	"\x18holos/api/v1/stack.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19holos/api/v1/common.proto\"\xd1\b\n" +
+	"\x18holos/api/v1/stack.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a#google/longrunning/operations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19holos/api/v1/common.proto\"\x8e\t\n" +
 	"\x05Stack\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x120\n" +
@@ -794,7 +818,10 @@ const file_holos_api_v1_stack_proto_rawDesc = "" +
 	"updateTime\x12\x18\n" +
 	"\x04etag\x18\f \x01(\tB\x04\xe2A\x01\x01R\x04etag\x12=\n" +
 	"\x06images\x18\r \x03(\v2\x1f.holos.api.v1.Stack.ImagesEntryB\x04\xe2A\x01\x01R\x06images\x12=\n" +
-	"\x06labels\x18\x0e \x03(\v2\x1f.holos.api.v1.Stack.LabelsEntryB\x04\xe2A\x01\x01R\x06labels\x1a=\n" +
+	"\x06labels\x18\x0e \x03(\v2\x1f.holos.api.v1.Stack.LabelsEntryB\x04\xe2A\x01\x01R\x06labels\x12;\n" +
+	"\n" +
+	"depends_on\x18\x0f \x03(\tB\x1c\xe2A\x01\x01\xfaA\x15\n" +
+	"\x13api.holos.run/StackR\tdependsOn\x1a=\n" +
 	"\x0fParametersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a9\n" +

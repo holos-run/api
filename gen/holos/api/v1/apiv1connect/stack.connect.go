@@ -63,14 +63,18 @@ type StackServiceClient interface {
 	ListStacks(context.Context, *connect.Request[v1.ListStacksRequest]) (*connect.Response[v1.ListStacksResponse], error)
 	// Creates a stack from a stack kind on the layers it lists. The create is
 	// refused while a listed layer is not ready, or when a workload depends on
-	// a layer that is not below its own. The operation is done when the stack
-	// is ready or has failed.
+	// a layer that is not below its own. It is also refused when a stack it
+	// depends on does not exist, is in another project, is the stack itself,
+	// or would close a cycle. The operation is done when the stack is ready or
+	// has failed.
 	CreateStack(context.Context, *connect.Request[v1.CreateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
-	// Updates a stack. The fields `image`, `images`, `labels`, `layers` and
-	// `parameters` can be
-	// changed; the same checks as at create apply.
+	// Updates a stack. The fields `depends_on`, `image`, `images`, `labels`,
+	// `layers` and `parameters` can be changed; the same checks as at create
+	// apply.
 	UpdateStack(context.Context, *connect.Request[v1.UpdateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
-	// Deletes a stack. The layers it lists are left as they are.
+	// Deletes a stack. The layers it lists, and the stacks it depends on, are
+	// left as they are. Deleting a stack that another stack depends on is
+	// refused with FAILED_PRECONDITION, reason `STACK_IN_USE`.
 	DeleteStack(context.Context, *connect.Request[v1.DeleteStackRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Reads the logs of a stack's own containers, and follows them when asked.
 	// The logs of the layers it lists are read with LayerService.StreamLayerLogs.
@@ -175,14 +179,18 @@ type StackServiceHandler interface {
 	ListStacks(context.Context, *connect.Request[v1.ListStacksRequest]) (*connect.Response[v1.ListStacksResponse], error)
 	// Creates a stack from a stack kind on the layers it lists. The create is
 	// refused while a listed layer is not ready, or when a workload depends on
-	// a layer that is not below its own. The operation is done when the stack
-	// is ready or has failed.
+	// a layer that is not below its own. It is also refused when a stack it
+	// depends on does not exist, is in another project, is the stack itself,
+	// or would close a cycle. The operation is done when the stack is ready or
+	// has failed.
 	CreateStack(context.Context, *connect.Request[v1.CreateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
-	// Updates a stack. The fields `image`, `images`, `labels`, `layers` and
-	// `parameters` can be
-	// changed; the same checks as at create apply.
+	// Updates a stack. The fields `depends_on`, `image`, `images`, `labels`,
+	// `layers` and `parameters` can be changed; the same checks as at create
+	// apply.
 	UpdateStack(context.Context, *connect.Request[v1.UpdateStackRequest]) (*connect.Response[longrunningpb.Operation], error)
-	// Deletes a stack. The layers it lists are left as they are.
+	// Deletes a stack. The layers it lists, and the stacks it depends on, are
+	// left as they are. Deleting a stack that another stack depends on is
+	// refused with FAILED_PRECONDITION, reason `STACK_IN_USE`.
 	DeleteStack(context.Context, *connect.Request[v1.DeleteStackRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Reads the logs of a stack's own containers, and follows them when asked.
 	// The logs of the layers it lists are read with LayerService.StreamLayerLogs.
