@@ -48,7 +48,7 @@ Create, Update and Delete of layers, stacks and data services return a
 | ProjectMember | `projects/{project}/members/{member}` | Get, List, Create, Delete |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
-| Agent | `projects/{project}/agents/{agent}` | Get, List, RevokeAgent |
+| Agent | `projects/{project}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
 | EnrollmentToken | `projects/{project}/enrollmentTokens/{enrollment_token}` | Get, List, Create, Delete |
 
 Organizations, projects and billing accounts are top-level, as in Google
@@ -79,7 +79,10 @@ not a `holos.api.v1` project, `api.holos.run/Project`, though both are named
 
 The agent in a customer's cluster calls `ClusterAgentService`: it exchanges an
 enrollment token for an enrolled agent with `ExchangeEnrollmentToken`, then
-sends counts with `ReportUsageSnapshot`. It signs every call with its Ed25519
+sends counts with `ReportUsageSnapshot`. The response tells it when to
+report again and whether to report, pause or stop. The project's owners and
+staff set that with `UpdateAgent`, which changes `reporting_mode` and nothing
+else: the console never sends an agent new code or configuration. It signs every call with its Ed25519
 key. The comment on `ClusterAgentService` in
 `proto/holos/console/v1/cluster_agent.proto` says exactly what it signs.
 
@@ -119,6 +122,24 @@ and fails if `gen/` is not up to date.
 ## Changes
 
 ### Next release
+
+The console can tell an agent to report, pause or stop:
+
+- `Agent.ReportingMode`, an enum with `REPORTING_MODE_UNSPECIFIED`,
+  `REPORTING_MODE_REPORT`, `REPORTING_MODE_PAUSE` and
+  `REPORTING_MODE_STOP`. Unset means report, so an agent that does not know
+  it keeps working.
+- `Agent.reporting_mode`, field 14, which people set.
+- `ReportUsageSnapshotResponse.reporting_mode`, field 3, which tells the
+  agent the mode.
+- `AgentService.UpdateAgent` and `UpdateAgentRequest`, which change only
+  `reporting_mode`. The project's owners, direct or inherited, and staff may
+  call it; a revoked agent is refused with FAILED_PRECONDITION.
+
+`Agent.reporting_mode` is not `Agent.reporting_state`, which the server
+derives from the snapshots it received.
+
+### v0.9.0
 
 The product counts previews only, so `holos.console.v1` no longer carries
 any other count of usage. The second count was removed, and its field

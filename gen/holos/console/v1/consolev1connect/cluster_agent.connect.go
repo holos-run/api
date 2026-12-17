@@ -75,7 +75,9 @@ type ClusterAgentServiceClient interface {
 	ExchangeEnrollmentToken(context.Context, *connect.Request[v1.ExchangeEnrollmentTokenRequest]) (*connect.Response[v1.ExchangeEnrollmentTokenResponse], error)
 	// Reports what the agent counted at one moment: the active previews of its
 	// namespace. The server adds up preview-hours from the snapshots, by its own
-	// clock.
+	// clock. The response tells the agent when to report again and whether to
+	// report, pause or stop; Agent.ReportingMode says what the agent does in
+	// each mode.
 	ReportUsageSnapshot(context.Context, *connect.Request[v1.ReportUsageSnapshotRequest]) (*connect.Response[v1.ReportUsageSnapshotResponse], error)
 }
 
@@ -153,7 +155,9 @@ type ClusterAgentServiceHandler interface {
 	ExchangeEnrollmentToken(context.Context, *connect.Request[v1.ExchangeEnrollmentTokenRequest]) (*connect.Response[v1.ExchangeEnrollmentTokenResponse], error)
 	// Reports what the agent counted at one moment: the active previews of its
 	// namespace. The server adds up preview-hours from the snapshots, by its own
-	// clock.
+	// clock. The response tells the agent when to report again and whether to
+	// report, pause or stop; Agent.ReportingMode says what the agent does in
+	// each mode.
 	ReportUsageSnapshot(context.Context, *connect.Request[v1.ReportUsageSnapshotRequest]) (*connect.Response[v1.ReportUsageSnapshotResponse], error)
 }
 

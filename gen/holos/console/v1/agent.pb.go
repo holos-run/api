@@ -14,6 +14,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -139,6 +140,71 @@ func (Agent_ReportingState) EnumDescriptor() ([]byte, []int) {
 	return file_holos_console_v1_agent_proto_rawDescGZIP(), []int{0, 1}
 }
 
+// ReportingMode says what the console tells an agent to do about its
+// reports. People set it with AgentService.UpdateAgent, and the agent
+// learns it from the response of ReportUsageSnapshot. It is not
+// ReportingState, which the server derives from the snapshots it received.
+type Agent_ReportingMode int32
+
+const (
+	// The mode is not set. The agent reports, as with REPORTING_MODE_REPORT,
+	// so an agent that does not know the field keeps working.
+	Agent_REPORTING_MODE_UNSPECIFIED Agent_ReportingMode = 0
+	// The agent sends its counts every report_interval.
+	Agent_REPORTING_MODE_REPORT Agent_ReportingMode = 1
+	// The agent keeps its key and sends a snapshot with no counts every
+	// report_interval, only to learn when to report again. The server
+	// ignores any counts it sends while paused: they add no preview-hours.
+	Agent_REPORTING_MODE_PAUSE Agent_ReportingMode = 2
+	// The agent sends nothing until its Pod restarts, and reports itself not
+	// Ready. After a restart it calls ReportUsageSnapshot once and follows
+	// the mode it gets.
+	Agent_REPORTING_MODE_STOP Agent_ReportingMode = 3
+)
+
+// Enum value maps for Agent_ReportingMode.
+var (
+	Agent_ReportingMode_name = map[int32]string{
+		0: "REPORTING_MODE_UNSPECIFIED",
+		1: "REPORTING_MODE_REPORT",
+		2: "REPORTING_MODE_PAUSE",
+		3: "REPORTING_MODE_STOP",
+	}
+	Agent_ReportingMode_value = map[string]int32{
+		"REPORTING_MODE_UNSPECIFIED": 0,
+		"REPORTING_MODE_REPORT":      1,
+		"REPORTING_MODE_PAUSE":       2,
+		"REPORTING_MODE_STOP":        3,
+	}
+)
+
+func (x Agent_ReportingMode) Enum() *Agent_ReportingMode {
+	p := new(Agent_ReportingMode)
+	*p = x
+	return p
+}
+
+func (x Agent_ReportingMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Agent_ReportingMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_agent_proto_enumTypes[2].Descriptor()
+}
+
+func (Agent_ReportingMode) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_agent_proto_enumTypes[2]
+}
+
+func (x Agent_ReportingMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Agent_ReportingMode.Descriptor instead.
+func (Agent_ReportingMode) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_agent_proto_rawDescGZIP(), []int{0, 2}
+}
+
 // Agent is the program that runs in the namespace of a project on the
 // customer's platform and reports its usage. A project has at most one active
 // agent: when a new agent enrolls, the old one is revoked. It is enrolled with an
@@ -183,7 +249,10 @@ type Agent struct {
 	// How long one usage snapshot of the agent holds when no other follows.
 	// The agent is silent when its last snapshot is older than this. Unset
 	// until the agent sends its first snapshot.
-	HoldDuration  *durationpb.Duration `protobuf:"bytes,13,opt,name=hold_duration,json=holdDuration,proto3" json:"hold_duration,omitempty"`
+	HoldDuration *durationpb.Duration `protobuf:"bytes,13,opt,name=hold_duration,json=holdDuration,proto3" json:"hold_duration,omitempty"`
+	// What the console tells the agent to do about its reports. People set it
+	// with UpdateAgent. Unset means REPORTING_MODE_REPORT.
+	ReportingMode Agent_ReportingMode `protobuf:"varint,14,opt,name=reporting_mode,json=reportingMode,proto3,enum=holos.console.v1.Agent_ReportingMode" json:"reporting_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -307,6 +376,13 @@ func (x *Agent) GetHoldDuration() *durationpb.Duration {
 		return x.HoldDuration
 	}
 	return nil
+}
+
+func (x *Agent) GetReportingMode() Agent_ReportingMode {
+	if x != nil {
+		return x.ReportingMode
+	}
+	return Agent_REPORTING_MODE_UNSPECIFIED
 }
 
 // UsageSnapshot is what an agent counted at one moment.
@@ -543,6 +619,62 @@ func (x *ListAgentsResponse) GetNextPageToken() string {
 	return ""
 }
 
+// The request of AgentService.UpdateAgent.
+type UpdateAgentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The agent to update. Its name says which agent.
+	Agent *Agent `protobuf:"bytes,1,opt,name=agent,proto3" json:"agent,omitempty"`
+	// The fields to update. Only `reporting_mode` is allowed; any other path is
+	// refused with INVALID_ARGUMENT. Unset means `reporting_mode`.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAgentRequest) Reset() {
+	*x = UpdateAgentRequest{}
+	mi := &file_holos_console_v1_agent_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAgentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAgentRequest) ProtoMessage() {}
+
+func (x *UpdateAgentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_agent_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAgentRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAgentRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_agent_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateAgentRequest) GetAgent() *Agent {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+func (x *UpdateAgentRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
 // The request of AgentService.RevokeAgent.
 type RevokeAgentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -554,7 +686,7 @@ type RevokeAgentRequest struct {
 
 func (x *RevokeAgentRequest) Reset() {
 	*x = RevokeAgentRequest{}
-	mi := &file_holos_console_v1_agent_proto_msgTypes[5]
+	mi := &file_holos_console_v1_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +698,7 @@ func (x *RevokeAgentRequest) String() string {
 func (*RevokeAgentRequest) ProtoMessage() {}
 
 func (x *RevokeAgentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_agent_proto_msgTypes[5]
+	mi := &file_holos_console_v1_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +711,7 @@ func (x *RevokeAgentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeAgentRequest.ProtoReflect.Descriptor instead.
 func (*RevokeAgentRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_agent_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_agent_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RevokeAgentRequest) GetName() string {
@@ -593,7 +725,7 @@ var File_holos_console_v1_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xff\a\n" +
+	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd2\t\n" +
 	"\x05Agent\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x129\n" +
@@ -612,7 +744,8 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\vrevoke_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"revokeTime\x12U\n" +
 	"\x0freporting_state\x18\f \x01(\x0e2&.holos.console.v1.Agent.ReportingStateB\x04\xe2A\x01\x03R\x0ereportingState\x12D\n" +
-	"\rhold_duration\x18\r \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\fholdDuration\"C\n" +
+	"\rhold_duration\x18\r \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\fholdDuration\x12R\n" +
+	"\x0ereporting_mode\x18\x0e \x01(\x0e2%.holos.console.v1.Agent.ReportingModeB\x04\xe2A\x01\x01R\rreportingMode\"C\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x11\n" +
@@ -621,7 +754,12 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\x1bREPORTING_STATE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17REPORTING_STATE_WAITING\x10\x01\x12\x1d\n" +
 	"\x19REPORTING_STATE_REPORTING\x10\x02\x12\x1a\n" +
-	"\x16REPORTING_STATE_SILENT\x10\x03:N\xeaAK\n" +
+	"\x16REPORTING_STATE_SILENT\x10\x03\"}\n" +
+	"\rReportingMode\x12\x1e\n" +
+	"\x1aREPORTING_MODE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15REPORTING_MODE_REPORT\x10\x01\x12\x18\n" +
+	"\x14REPORTING_MODE_PAUSE\x10\x02\x12\x17\n" +
+	"\x13REPORTING_MODE_STOP\x10\x03:N\xeaAK\n" +
 	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agent\"\xd7\x01\n" +
 	"\rUsageSnapshot\x126\n" +
 	"\x14active_preview_count\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x12activePreviewCount\x12C\n" +
@@ -637,14 +775,19 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"m\n" +
 	"\x12ListAgentsResponse\x12/\n" +
 	"\x06agents\x18\x01 \x03(\v2\x17.holos.console.v1.AgentR\x06agents\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"J\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x8c\x01\n" +
+	"\x12UpdateAgentRequest\x123\n" +
+	"\x05agent\x18\x01 \x01(\v2\x17.holos.console.v1.AgentB\x04\xe2A\x01\x02R\x05agent\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask\"J\n" +
 	"\x12RevokeAgentRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
-	"\x17console.holos.run/AgentR\x04name2\xb0\x03\n" +
+	"\x17console.holos.run/AgentR\x04name2\xc8\x04\n" +
 	"\fAgentService\x12u\n" +
 	"\bGetAgent\x12!.holos.console.v1.GetAgentRequest\x1a\x17.holos.console.v1.Agent\"-\xdaA\x04name\x82\xd3\xe4\x93\x02 \x12\x1e/v1/{name=projects/*/agents/*}\x12\x88\x01\n" +
 	"\n" +
-	"ListAgents\x12#.holos.console.v1.ListAgentsRequest\x1a$.holos.console.v1.ListAgentsResponse\"/\xdaA\x06parent\x82\xd3\xe4\x93\x02 \x12\x1e/v1/{parent=projects/*}/agents\x12\x85\x01\n" +
+	"ListAgents\x12#.holos.console.v1.ListAgentsRequest\x1a$.holos.console.v1.ListAgentsResponse\"/\xdaA\x06parent\x82\xd3\xe4\x93\x02 \x12\x1e/v1/{parent=projects/*}/agents\x12\x95\x01\n" +
+	"\vUpdateAgent\x12$.holos.console.v1.UpdateAgentRequest\x1a\x17.holos.console.v1.Agent\"G\xdaA\x11agent,update_mask\x82\xd3\xe4\x93\x02-:\x05agent2$/v1/{agent.name=projects/*/agents/*}\x12\x85\x01\n" +
 	"\vRevokeAgent\x12$.holos.console.v1.RevokeAgentRequest\x1a\x17.holos.console.v1.Agent\"7\xdaA\x04name\x82\xd3\xe4\x93\x02*:\x01*\"%/v1/{name=projects/*/agents/*}:revoke\x1a\x16\xcaA\x13console.holos.buildB]\n" +
 	"\x14run.holos.console.v1B\n" +
 	"AgentProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
@@ -661,41 +804,49 @@ func file_holos_console_v1_agent_proto_rawDescGZIP() []byte {
 	return file_holos_console_v1_agent_proto_rawDescData
 }
 
-var file_holos_console_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_holos_console_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_holos_console_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_holos_console_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_holos_console_v1_agent_proto_goTypes = []any{
 	(Agent_State)(0),              // 0: holos.console.v1.Agent.State
 	(Agent_ReportingState)(0),     // 1: holos.console.v1.Agent.ReportingState
-	(*Agent)(nil),                 // 2: holos.console.v1.Agent
-	(*UsageSnapshot)(nil),         // 3: holos.console.v1.UsageSnapshot
-	(*GetAgentRequest)(nil),       // 4: holos.console.v1.GetAgentRequest
-	(*ListAgentsRequest)(nil),     // 5: holos.console.v1.ListAgentsRequest
-	(*ListAgentsResponse)(nil),    // 6: holos.console.v1.ListAgentsResponse
-	(*RevokeAgentRequest)(nil),    // 7: holos.console.v1.RevokeAgentRequest
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),   // 9: google.protobuf.Duration
+	(Agent_ReportingMode)(0),      // 2: holos.console.v1.Agent.ReportingMode
+	(*Agent)(nil),                 // 3: holos.console.v1.Agent
+	(*UsageSnapshot)(nil),         // 4: holos.console.v1.UsageSnapshot
+	(*GetAgentRequest)(nil),       // 5: holos.console.v1.GetAgentRequest
+	(*ListAgentsRequest)(nil),     // 6: holos.console.v1.ListAgentsRequest
+	(*ListAgentsResponse)(nil),    // 7: holos.console.v1.ListAgentsResponse
+	(*UpdateAgentRequest)(nil),    // 8: holos.console.v1.UpdateAgentRequest
+	(*RevokeAgentRequest)(nil),    // 9: holos.console.v1.RevokeAgentRequest
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),   // 11: google.protobuf.Duration
+	(*fieldmaskpb.FieldMask)(nil), // 12: google.protobuf.FieldMask
 }
 var file_holos_console_v1_agent_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Agent.state:type_name -> holos.console.v1.Agent.State
-	3,  // 1: holos.console.v1.Agent.last_usage_snapshot:type_name -> holos.console.v1.UsageSnapshot
-	8,  // 2: holos.console.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
-	8,  // 3: holos.console.v1.Agent.revoke_time:type_name -> google.protobuf.Timestamp
+	4,  // 1: holos.console.v1.Agent.last_usage_snapshot:type_name -> holos.console.v1.UsageSnapshot
+	10, // 2: holos.console.v1.Agent.create_time:type_name -> google.protobuf.Timestamp
+	10, // 3: holos.console.v1.Agent.revoke_time:type_name -> google.protobuf.Timestamp
 	1,  // 4: holos.console.v1.Agent.reporting_state:type_name -> holos.console.v1.Agent.ReportingState
-	9,  // 5: holos.console.v1.Agent.hold_duration:type_name -> google.protobuf.Duration
-	8,  // 6: holos.console.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
-	8,  // 7: holos.console.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
-	2,  // 8: holos.console.v1.ListAgentsResponse.agents:type_name -> holos.console.v1.Agent
-	4,  // 9: holos.console.v1.AgentService.GetAgent:input_type -> holos.console.v1.GetAgentRequest
-	5,  // 10: holos.console.v1.AgentService.ListAgents:input_type -> holos.console.v1.ListAgentsRequest
-	7,  // 11: holos.console.v1.AgentService.RevokeAgent:input_type -> holos.console.v1.RevokeAgentRequest
-	2,  // 12: holos.console.v1.AgentService.GetAgent:output_type -> holos.console.v1.Agent
-	6,  // 13: holos.console.v1.AgentService.ListAgents:output_type -> holos.console.v1.ListAgentsResponse
-	2,  // 14: holos.console.v1.AgentService.RevokeAgent:output_type -> holos.console.v1.Agent
-	12, // [12:15] is the sub-list for method output_type
-	9,  // [9:12] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	11, // 5: holos.console.v1.Agent.hold_duration:type_name -> google.protobuf.Duration
+	2,  // 6: holos.console.v1.Agent.reporting_mode:type_name -> holos.console.v1.Agent.ReportingMode
+	10, // 7: holos.console.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
+	10, // 8: holos.console.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
+	3,  // 9: holos.console.v1.ListAgentsResponse.agents:type_name -> holos.console.v1.Agent
+	3,  // 10: holos.console.v1.UpdateAgentRequest.agent:type_name -> holos.console.v1.Agent
+	12, // 11: holos.console.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	5,  // 12: holos.console.v1.AgentService.GetAgent:input_type -> holos.console.v1.GetAgentRequest
+	6,  // 13: holos.console.v1.AgentService.ListAgents:input_type -> holos.console.v1.ListAgentsRequest
+	8,  // 14: holos.console.v1.AgentService.UpdateAgent:input_type -> holos.console.v1.UpdateAgentRequest
+	9,  // 15: holos.console.v1.AgentService.RevokeAgent:input_type -> holos.console.v1.RevokeAgentRequest
+	3,  // 16: holos.console.v1.AgentService.GetAgent:output_type -> holos.console.v1.Agent
+	7,  // 17: holos.console.v1.AgentService.ListAgents:output_type -> holos.console.v1.ListAgentsResponse
+	3,  // 18: holos.console.v1.AgentService.UpdateAgent:output_type -> holos.console.v1.Agent
+	3,  // 19: holos.console.v1.AgentService.RevokeAgent:output_type -> holos.console.v1.Agent
+	16, // [16:20] is the sub-list for method output_type
+	12, // [12:16] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_agent_proto_init() }
@@ -708,8 +859,8 @@ func file_holos_console_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_agent_proto_rawDesc), len(file_holos_console_v1_agent_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   6,
+			NumEnums:      3,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

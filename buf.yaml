@@ -21,12 +21,3 @@ breaking:
   # check. Remove this entry once main no longer holds that package.
   ignore:
     - proto/holos/dashboard
-  # Three usage fields were removed from holos.console.v1, since the product
-  # counts previews only. Their numbers and names are reserved. This lets only
-  # FIELD_NO_DELETE pass, and only in the three files that held them. Remove
-  # this entry once main holds the removal.
-  ignore_only:
-    FIELD_NO_DELETE:
-      - proto/holos/console/v1/agent.proto
-      - proto/holos/console/v1/cluster_agent.proto
-      - proto/holos/console/v1/project.proto

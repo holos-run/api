@@ -40,6 +40,9 @@ const (
 	AgentServiceGetAgentProcedure = "/holos.console.v1.AgentService/GetAgent"
 	// AgentServiceListAgentsProcedure is the fully-qualified name of the AgentService's ListAgents RPC.
 	AgentServiceListAgentsProcedure = "/holos.console.v1.AgentService/ListAgents"
+	// AgentServiceUpdateAgentProcedure is the fully-qualified name of the AgentService's UpdateAgent
+	// RPC.
+	AgentServiceUpdateAgentProcedure = "/holos.console.v1.AgentService/UpdateAgent"
 	// AgentServiceRevokeAgentProcedure is the fully-qualified name of the AgentService's RevokeAgent
 	// RPC.
 	AgentServiceRevokeAgentProcedure = "/holos.console.v1.AgentService/RevokeAgent"
@@ -51,6 +54,16 @@ type AgentServiceClient interface {
 	GetAgent(context.Context, *connect.Request[v1.GetAgentRequest]) (*connect.Response[v1.Agent], error)
 	// Lists the agents of a project.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
+	// Updates an agent. Only reporting_mode may change: the console may tell an
+	// agent to report, pause or stop, and nothing more. It never sends an
+	// agent new code or configuration. The agent learns the new mode in the
+	// response of its next ReportUsageSnapshot.
+	//
+	// The project's owners, direct or inherited from its organization, and
+	// Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED. A revoked agent is refused with FAILED_PRECONDITION.
+	// The server logs each change, with who made it and when.
+	UpdateAgent(context.Context, *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error)
 	// Revokes an agent's key. The server refuses every later call signed with
 	// the key. The agent stays, so its history can still be read. The
 	// project's owners and the owners of its organization may call it, and so
@@ -82,6 +95,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("ListAgents")),
 			connect.WithClientOptions(opts...),
 		),
+		updateAgent: connect.NewClient[v1.UpdateAgentRequest, v1.Agent](
+			httpClient,
+			baseURL+AgentServiceUpdateAgentProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("UpdateAgent")),
+			connect.WithClientOptions(opts...),
+		),
 		revokeAgent: connect.NewClient[v1.RevokeAgentRequest, v1.Agent](
 			httpClient,
 			baseURL+AgentServiceRevokeAgentProcedure,
@@ -95,6 +114,7 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 type agentServiceClient struct {
 	getAgent    *connect.Client[v1.GetAgentRequest, v1.Agent]
 	listAgents  *connect.Client[v1.ListAgentsRequest, v1.ListAgentsResponse]
+	updateAgent *connect.Client[v1.UpdateAgentRequest, v1.Agent]
 	revokeAgent *connect.Client[v1.RevokeAgentRequest, v1.Agent]
 }
 
@@ -108,6 +128,11 @@ func (c *agentServiceClient) ListAgents(ctx context.Context, req *connect.Reques
 	return c.listAgents.CallUnary(ctx, req)
 }
 
+// UpdateAgent calls holos.console.v1.AgentService.UpdateAgent.
+func (c *agentServiceClient) UpdateAgent(ctx context.Context, req *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error) {
+	return c.updateAgent.CallUnary(ctx, req)
+}
+
 // RevokeAgent calls holos.console.v1.AgentService.RevokeAgent.
 func (c *agentServiceClient) RevokeAgent(ctx context.Context, req *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error) {
 	return c.revokeAgent.CallUnary(ctx, req)
@@ -119,6 +144,16 @@ type AgentServiceHandler interface {
 	GetAgent(context.Context, *connect.Request[v1.GetAgentRequest]) (*connect.Response[v1.Agent], error)
 	// Lists the agents of a project.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
+	// Updates an agent. Only reporting_mode may change: the console may tell an
+	// agent to report, pause or stop, and nothing more. It never sends an
+	// agent new code or configuration. The agent learns the new mode in the
+	// response of its next ReportUsageSnapshot.
+	//
+	// The project's owners, direct or inherited from its organization, and
+	// Holos staff may call it. Other callers are refused with
+	// PERMISSION_DENIED. A revoked agent is refused with FAILED_PRECONDITION.
+	// The server logs each change, with who made it and when.
+	UpdateAgent(context.Context, *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error)
 	// Revokes an agent's key. The server refuses every later call signed with
 	// the key. The agent stays, so its history can still be read. The
 	// project's owners and the owners of its organization may call it, and so
@@ -146,6 +181,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("ListAgents")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceUpdateAgentHandler := connect.NewUnaryHandler(
+		AgentServiceUpdateAgentProcedure,
+		svc.UpdateAgent,
+		connect.WithSchema(agentServiceMethods.ByName("UpdateAgent")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceRevokeAgentHandler := connect.NewUnaryHandler(
 		AgentServiceRevokeAgentProcedure,
 		svc.RevokeAgent,
@@ -158,6 +199,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceGetAgentHandler.ServeHTTP(w, r)
 		case AgentServiceListAgentsProcedure:
 			agentServiceListAgentsHandler.ServeHTTP(w, r)
+		case AgentServiceUpdateAgentProcedure:
+			agentServiceUpdateAgentHandler.ServeHTTP(w, r)
 		case AgentServiceRevokeAgentProcedure:
 			agentServiceRevokeAgentHandler.ServeHTTP(w, r)
 		default:
@@ -175,6 +218,10 @@ func (UnimplementedAgentServiceHandler) GetAgent(context.Context, *connect.Reque
 
 func (UnimplementedAgentServiceHandler) ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.AgentService.ListAgents is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) UpdateAgent(context.Context, *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.AgentService.UpdateAgent is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error) {
