@@ -1,16 +1,19 @@
 # api
 
 The public contracts of Holos: the protobuf definitions, and the Go and
-Connect code generated from them. The repository holds two packages:
+Connect code generated from them. The repository holds three packages:
 
 - `holos.api.v1`, the Holos API, which the platform serves.
 - `holos.console.v1`, the Holos Console, the hosted service at
   `console.holos.build` and each organization's `<org>.holos.build`, and
   the agent that reports usage to it from a customer's cluster. It was
   `holos.dashboard.v1` before v0.7.0.
+- `holos.console.provisioning.v1`, the console's private service for the
+  provisioning helper in `holos-provision`. The console serves it only over
+  Fly's private network, never on a public host.
 
-Both are resource-oriented and follow the Google
-[AIPs](https://google.aip.dev). The servers that implement them are
+All three follow the Google [AIPs](https://google.aip.dev), and the first
+two are resource-oriented. The servers that implement them are
 separate, private programs. This repository holds only the contracts, so the
 public `holos` CLI, the agent and any other client or provider can build
 against them.
@@ -55,6 +58,7 @@ Create, Update and Delete of layers, stacks and data services return a
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
+| ProvisioningToken | `projects/{project}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
 
 Organizations, projects and billing accounts are top-level, as in Google
 Cloud. A project names its parent organization and the billing account it is
@@ -82,13 +86,27 @@ A project here is a console project, `console.holos.run/Project`. It is
 not a `holos.api.v1` project, `api.holos.run/Project`, though both are named
 `projects/{project}`.
 
+A Machine Room site enrolls as a project's agent with a provisioning token.
+A project's owner creates one; it lasts 10 minutes, and creating one cancels
+the project's active token. The token is a Choria provisioning JWT, which
+only `CreateProvisioningToken` returns. The site enrolls with it through
+Choria Provisioner at `enroll.holos.build`. A helper beside Provisioner
+calls `MintAgentUser` in `holos.console.provisioning.v1`, and the console
+checks the JWT itself and mints the site's NATS user. The first site key
+binds the token, the same key gets the same user back, and the token is
+spent when the site first connects to `uplink.holos.build`. Each refusal
+is recorded on the token, with its reason, in `refusals`.
+
+| Service | Method | Caller |
+|---|---|---|
+| `holos.console.provisioning.v1.ProvisioningService` | MintAgentUser | The provisioning helper, with a service token, over Fly's private network |
+
 The agent in a customer's cluster sends its counts as a
 `ReportUsageSnapshotRequest`, the usage snapshot, and receives a
 `ReportUsageSnapshotResponse`, the directive, which tells it when to report
 again and whether to report, pause or stop. Both are plain messages in
 `proto/holos/console/v1/cluster_agent.proto`. This package defines no
-service that carries them and no way for an agent to enroll or
-authenticate; the system that enrolls the agent defines those. The
+service that carries them; Machine Room carries them over the Holos hub. The
 project's owners and staff set the mode with `UpdateAgent`, which changes
 `reporting_mode` and nothing else: the console never sends an agent new code
 or configuration.
@@ -103,8 +121,8 @@ JSON:
 
 ## Layout
 
-- `proto/holos/api/v1/` and `proto/holos/console/v1/` hold the `.proto`
-  files.
+- `proto/holos/api/v1/`, `proto/holos/console/v1/` and
+  `proto/holos/console/provisioning/v1/` hold the `.proto` files.
 - `gen/holos/api/v1/` holds the generated Go messages of `holos.api.v1`,
   package `apiv1`, and `gen/holos/api/v1/apiv1connect/` its Connect clients
   and handlers.
@@ -112,6 +130,10 @@ JSON:
   `holos.console.v1`, package `consolev1`, and
   `gen/holos/console/v1/consolev1connect/` its Connect clients and
   handlers.
+- `gen/holos/console/provisioning/v1/` holds the generated Go messages of
+  `holos.console.provisioning.v1`, package `provisioningv1`, and
+  `gen/holos/console/provisioning/v1/provisioningv1connect/` its Connect
+  client and handler.
 
 The generated code is checked in, so a consumer needs only:
 
@@ -135,6 +157,27 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.15.0
+
+A Machine Room site enrolls as a project's agent with a provisioning
+token. This adds:
+
+- `ProvisioningTokenService` and the `ProvisioningToken` resource,
+  `projects/{project}/provisioningTokens/{provisioning_token}`, in
+  `provisioning_token.proto`: Get, List, Create and a custom Cancel. Only
+  the project's owners create and cancel tokens. A token lasts 10 minutes,
+  creating one cancels the project's active token, and only Create returns
+  the token itself.
+- `ProvisioningRefusal`, which says why the console refused a mint. A token
+  keeps its 20 latest refusals in `refusals`, and counts them all in
+  `refusal_count`.
+- The package `holos.console.provisioning.v1`, with `ProvisioningService`
+  and its one method, `MintAgentUser`. The provisioning helper calls it over
+  Fly's private network. It has no HTTP bindings, and the console serves it
+  on no public host.
+
+Nothing existing changed but comments.
 
 ### v0.14.0
 

@@ -1,0 +1,131 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+// Package holos.console.provisioning.v1 is the contract between the Holos
+// Console and the provisioning helper, the small Go command that runs beside
+// Choria Provisioner in the Fly app `holos-provision`. When a Machine Room
+// site enrolls through `enroll.holos.build`, the helper asks the console for
+// the site's NATS user.
+//
+// It is private. The console serves it only on an internal listener, over
+// Fly's private network, at `holos-console.internal`. That listener does not
+// route by `holos.build` host, and no public host of the console serves
+// this package. It has no HTTP bindings.
+//
+// The public side, the provisioning tokens that people issue, is
+// holos.console.v1.ProvisioningTokenService.
+package holos.console.provisioning.v1;
+
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/provisioning/v1;provisioningv1";
+option java_multiple_files = true;
+option java_outer_classname = "ProvisioningProto";
+option java_package = "run.holos.console.provisioning.v1";
+
+// ProvisioningService mints the NATS users of Machine Room sites. Only the
+// provisioning helper calls it.
+//
+// The helper authenticates with a service token, a Fly secret on both
+// `holos-console` and `holos-provision`, sent as
+// `Authorization: Bearer <token>`. A call without it, or with a wrong one,
+// is refused with UNAUTHENTICATED.
+service ProvisioningService {
+  option (google.api.default_host) = "holos-console.internal";
+
+  // Mints the NATS user of a site that enrolls with a provisioning token.
+  //
+  // The console checks the raw provisioning JWT itself. It does not trust
+  // the claims Provisioner parsed, so the service token alone cannot mint a
+  // user. It checks, in this order:
+  //
+  //  1. The request is well formed. If not, INVALID_ARGUMENT.
+  //  2. The JWT is signed by the console's Choria issuer key.
+  //  3. The JWT's ID names a token the console issued, and the JWT names
+  //     that token's organization and project.
+  //  4. The token's project is not deleted.
+  //  5. The token is not cancelled.
+  //  6. The token is not spent.
+  //  7. The token has not expired, by the console's clock.
+  //  8. The token is not bound to another NATS public key.
+  //
+  // The first mint that passes binds the token to the site's public key and
+  // identity, and creates the site's agent in the token's project. A
+  // project has at most one active agent, as holos.console.v1.Agent says. A
+  // later mint with the same key gets the same agent and the same user back,
+  // so that Provisioner can retry a site from the start. The token is spent
+  // when the console first sees the site's user connect to the hub, and every
+  // mint after that is refused.
+  //
+  // Each refusal from step 2 on carries a google.rpc.ErrorInfo with the
+  // domain `console.holos.run`, the reason below, and, when the JWT names a
+  // token the console issued, the metadata `provisioning_token` with its
+  // resource name. The reasons are the values of
+  // holos.console.v1.ProvisioningRefusal.Reason without their `REASON_`
+  // prefix:
+  //
+  //   - `BAD_SIGNATURE`, PERMISSION_DENIED: step 2 failed.
+  //   - `WRONG_PROJECT`, PERMISSION_DENIED: step 3 failed.
+  //   - `PROJECT_DELETED`, FAILED_PRECONDITION: step 4 failed.
+  //   - `CANCELLED`, FAILED_PRECONDITION: step 5 failed.
+  //   - `SPENT`, FAILED_PRECONDITION: step 6 failed.
+  //   - `EXPIRED`, FAILED_PRECONDITION: step 7 failed.
+  //   - `KEY_MISMATCH`, PERMISSION_DENIED: step 8 failed.
+  //
+  // The console records each refusal on the token the JWT names, in
+  // holos.console.v1.ProvisioningToken.refusals, so the project's owners see
+  // why a site did not enroll. A refusal that names no token it issued is
+  // logged for Holos staff only.
+  //
+  // (-- api-linter: core::0127::http-annotation=disabled
+  //     aip.dev/not-precedent: The service is private and served only over
+  //     Connect on the console's internal listener. It has no HTTP
+  //     bindings, so that no gateway can expose it. --)
+  rpc MintAgentUser(MintAgentUserRequest) returns (MintAgentUserResponse);
+}
+
+// The request of ProvisioningService.MintAgentUser. Every field comes from
+// what Provisioner passes the helper about the site.
+message MintAgentUserRequest {
+  // The raw provisioning JWT the site enrolls with, from the site's fact
+  // `machine_room.provisioning.token`. It is not the claims Provisioner
+  // parsed.
+  string provisioning_jwt = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The site's Choria identity, such as `site-beta.example.net`.
+  string identity = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The site's NATS public key, from its fact
+  // `machine_room.server.public_nkey`, such as `UD2K...`. It must be a NATS
+  // user public key. The user the console mints is this key.
+  string public_nkey = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ProvisioningService.MintAgentUser.
+message MintAgentUserResponse {
+  // The resource name of the site's agent, such as
+  // `projects/my-project/agents/0f8b...`.
+  string agent = 1 [(google.api.resource_reference).type = "console.holos.run/Agent"];
+
+  // The resource name of the organization of the agent's project, such as
+  // `organizations/acme`.
+  string organization = 2 [(google.api.resource_reference).type = "console.holos.run/Organization"];
+
+  // The resource name of the agent's project, such as `projects/beta`.
+  string project = 3 [(google.api.resource_reference).type = "console.holos.run/Project"];
+
+  // The site's NATS user JWT, which the helper returns as
+  // `machine_room.source.nats_jwt`. Its subject is public_nkey, and it is
+  // signed by a signing key of the project's account. It allows only the
+  // subjects a site needs and only WebSocket connections.
+  string user_jwt = 4;
+
+  // When user_jwt expires. The helper returns it as `server_claims.exp`, in
+  // seconds since the Unix epoch, an absolute time and not a duration.
+  google.protobuf.Timestamp expire_time = 5;
+}
