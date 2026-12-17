@@ -161,14 +161,38 @@ type ReportUsageSnapshotRequest struct {
 	// request_id the agent already used returns the first snapshot unchanged,
 	// whatever the rest of the new request says.
 	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	// The number of previews that were active. Unset means 0.
+	// The number of previews that bill: every preview Stack of the namespace
+	// that is not being deleted, whatever its state, whether Creating, Ready,
+	// Updating, Sleeping, Failed or a state not set yet. A preview costs while
+	// it exists, asleep or broken. The server adds up preview-hours from this
+	// count alone. Unset means 0.
+	//
+	// It is the sum of ready_preview_count, progressing_preview_count,
+	// sleeping_preview_count and failed_preview_count. An agent that sends
+	// none of the four, as agents before them did, sends only this total, and
+	// the server stores the four as 0. When any of the four is not 0 and they
+	// do not add up to this count, the server refuses the snapshot with
+	// INVALID_ARGUMENT.
 	ActivePreviewCount int32 `protobuf:"varint,3,opt,name=active_preview_count,json=activePreviewCount,proto3" json:"active_preview_count,omitempty"`
 	// When the agent counted, by the agent's clock.
 	ObserveTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=observe_time,json=observeTime,proto3" json:"observe_time,omitempty"`
 	// The version of the agent, such as `v0.1.0`.
-	AgentVersion  string `protobuf:"bytes,6,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AgentVersion string `protobuf:"bytes,6,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
+	// The number of previews that are ready: their Stack is in state Ready.
+	// It is part of active_preview_count. Unset means 0.
+	ReadyPreviewCount int32 `protobuf:"varint,7,opt,name=ready_preview_count,json=readyPreviewCount,proto3" json:"ready_preview_count,omitempty"`
+	// The number of previews on their way to ready: their Stack is in state
+	// Creating or Updating, or its state is not set yet or is one the agent
+	// does not know. It is part of active_preview_count. Unset means 0.
+	ProgressingPreviewCount int32 `protobuf:"varint,8,opt,name=progressing_preview_count,json=progressingPreviewCount,proto3" json:"progressing_preview_count,omitempty"`
+	// The number of previews that are asleep: their Stack is in state
+	// Sleeping. It is part of active_preview_count. Unset means 0.
+	SleepingPreviewCount int32 `protobuf:"varint,9,opt,name=sleeping_preview_count,json=sleepingPreviewCount,proto3" json:"sleeping_preview_count,omitempty"`
+	// The number of previews that failed: their Stack is in state Failed. It
+	// is part of active_preview_count. Unset means 0.
+	FailedPreviewCount int32 `protobuf:"varint,10,opt,name=failed_preview_count,json=failedPreviewCount,proto3" json:"failed_preview_count,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ReportUsageSnapshotRequest) Reset() {
@@ -234,6 +258,34 @@ func (x *ReportUsageSnapshotRequest) GetAgentVersion() string {
 		return x.AgentVersion
 	}
 	return ""
+}
+
+func (x *ReportUsageSnapshotRequest) GetReadyPreviewCount() int32 {
+	if x != nil {
+		return x.ReadyPreviewCount
+	}
+	return 0
+}
+
+func (x *ReportUsageSnapshotRequest) GetProgressingPreviewCount() int32 {
+	if x != nil {
+		return x.ProgressingPreviewCount
+	}
+	return 0
+}
+
+func (x *ReportUsageSnapshotRequest) GetSleepingPreviewCount() int32 {
+	if x != nil {
+		return x.SleepingPreviewCount
+	}
+	return 0
+}
+
+func (x *ReportUsageSnapshotRequest) GetFailedPreviewCount() int32 {
+	if x != nil {
+		return x.FailedPreviewCount
+	}
+	return 0
 }
 
 // The response of ClusterAgentService.ReportUsageSnapshot.
@@ -329,7 +381,7 @@ const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"\tnamespace\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\x12)\n" +
 	"\ragent_version\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\fagentVersion\"P\n" +
 	"\x1fExchangeEnrollmentTokenResponse\x12-\n" +
-	"\x05agent\x18\x01 \x01(\v2\x17.holos.console.v1.AgentR\x05agent\"\xad\x02\n" +
+	"\x05agent\x18\x01 \x01(\v2\x17.holos.console.v1.AgentR\x05agent\"\x99\x04\n" +
 	"\x1aReportUsageSnapshotRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x04name\x12+\n" +
@@ -337,7 +389,12 @@ const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"request_id\x18\x02 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x126\n" +
 	"\x14active_preview_count\x18\x03 \x01(\x05B\x04\xe2A\x01\x01R\x12activePreviewCount\x12C\n" +
 	"\fobserve_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\vobserveTime\x12)\n" +
-	"\ragent_version\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\fagentVersionJ\x04\b\x04\x10\x05\"\xf7\x01\n" +
+	"\ragent_version\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\fagentVersion\x124\n" +
+	"\x13ready_preview_count\x18\a \x01(\x05B\x04\xe2A\x01\x01R\x11readyPreviewCount\x12@\n" +
+	"\x19progressing_preview_count\x18\b \x01(\x05B\x04\xe2A\x01\x01R\x17progressingPreviewCount\x12:\n" +
+	"\x16sleeping_preview_count\x18\t \x01(\x05B\x04\xe2A\x01\x01R\x14sleepingPreviewCount\x126\n" +
+	"\x14failed_preview_count\x18\n" +
+	" \x01(\x05B\x04\xe2A\x01\x01R\x12failedPreviewCountJ\x04\b\x04\x10\x05\"\xf7\x01\n" +
 	"\x1bReportUsageSnapshotResponse\x12F\n" +
 	"\x0eusage_snapshot\x18\x01 \x01(\v2\x1f.holos.console.v1.UsageSnapshotR\rusageSnapshot\x12B\n" +
 	"\x0freport_interval\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x0ereportInterval\x12L\n" +

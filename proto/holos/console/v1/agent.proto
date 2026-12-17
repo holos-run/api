@@ -189,7 +189,11 @@ message Agent {
 
 // UsageSnapshot is what an agent counted at one moment.
 message UsageSnapshot {
-  // The number of previews that were active.
+  // The number of previews that bill: every preview Stack that is not being
+  // deleted, whatever its state. It is the sum of ready_preview_count,
+  // progressing_preview_count, sleeping_preview_count and
+  // failed_preview_count, unless the agent sent only this total, as agents
+  // before the four counts did; then the four are 0.
   int32 active_preview_count = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Field 2 was a count the product no longer reports.
@@ -201,6 +205,19 @@ message UsageSnapshot {
   // When the server received the snapshot, by the server's clock. The server
   // uses this time, not observe_time, to add up hours.
   google.protobuf.Timestamp receive_time = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of previews whose Stack is Ready.
+  int32 ready_preview_count = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of previews whose Stack is Creating or Updating, or whose
+  // state is not set yet or is one the agent does not know.
+  int32 progressing_preview_count = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of previews whose Stack is Sleeping.
+  int32 sleeping_preview_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of previews whose Stack is Failed.
+  int32 failed_preview_count = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of AgentService.GetAgent.

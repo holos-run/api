@@ -122,7 +122,10 @@ type ProjectServiceClient interface {
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
 	// in the range. Since a project has at most one active agent at a time, the
-	// agents' reports do not overlap.
+	// agents' reports do not overlap. The counts of the moment, the total and
+	// the ready, progressing, sleeping and failed previews, are in the
+	// last_usage_snapshot of the project's active agent, from
+	// AgentService.ListAgents.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 
@@ -276,7 +279,10 @@ type ProjectServiceHandler interface {
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
 	// in the range. Since a project has at most one active agent at a time, the
-	// agents' reports do not overlap.
+	// agents' reports do not overlap. The counts of the moment, the total and
+	// the ready, progressing, sleeping and failed previews, are in the
+	// last_usage_snapshot of the project's active agent, from
+	// AgentService.ListAgents.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 
