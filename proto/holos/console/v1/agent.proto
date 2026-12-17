@@ -11,6 +11,7 @@ import "google/api/field_behavior.proto";
 import "google/api/field_info.proto";
 import "google/api/resource.proto";
 import "google/protobuf/duration.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
@@ -18,7 +19,8 @@ option java_multiple_files = true;
 option java_outer_classname = "AgentProto";
 option java_package = "run.holos.console.v1";
 
-// AgentService reads and revokes the agents of a project. People call it.
+// AgentService reads, updates and revokes the agents of a project. People
+// call it.
 // The agent itself calls ClusterAgentService.
 service AgentService {
   option (google.api.default_host) = "console.holos.build";
@@ -33,6 +35,23 @@ service AgentService {
   rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse) {
     option (google.api.http) = {get: "/v1/{parent=projects/*}/agents"};
     option (google.api.method_signature) = "parent";
+  }
+
+  // Updates an agent. Only reporting_mode may change: the console may tell an
+  // agent to report, pause or stop, and nothing more. It never sends an
+  // agent new code or configuration. The agent learns the new mode in the
+  // response of its next ReportUsageSnapshot.
+  //
+  // The project's owners, direct or inherited from its organization, and
+  // Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED. A revoked agent is refused with FAILED_PRECONDITION.
+  // The server logs each change, with who made it and when.
+  rpc UpdateAgent(UpdateAgentRequest) returns (Agent) {
+    option (google.api.http) = {
+      patch: "/v1/{agent.name=projects/*/agents/*}"
+      body: "agent"
+    };
+    option (google.api.method_signature) = "agent,update_mask";
   }
 
   // Revokes an agent's key. The server refuses every later call signed with
@@ -100,6 +119,26 @@ message Agent {
   // The state of the agent.
   State state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
+  // ReportingMode says what the console tells an agent to do about its
+  // reports. People set it with AgentService.UpdateAgent, and the agent
+  // learns it from the response of ReportUsageSnapshot. It is not
+  // ReportingState, which the server derives from the snapshots it received.
+  enum ReportingMode {
+    // The mode is not set. The agent reports, as with REPORTING_MODE_REPORT,
+    // so an agent that does not know the field keeps working.
+    REPORTING_MODE_UNSPECIFIED = 0;
+    // The agent sends its counts every report_interval.
+    REPORTING_MODE_REPORT = 1;
+    // The agent keeps its key and sends a snapshot with no counts every
+    // report_interval, only to learn when to report again. The server
+    // ignores any counts it sends while paused: they add no preview-hours.
+    REPORTING_MODE_PAUSE = 2;
+    // The agent sends nothing until its Pod restarts, and reports itself not
+    // Ready. After a restart it calls ReportUsageSnapshot once and follows
+    // the mode it gets.
+    REPORTING_MODE_STOP = 3;
+  }
+
   // The agent's Ed25519 public key, 32 bytes, as RFC 8032 encodes it.
   bytes public_key = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
@@ -142,6 +181,10 @@ message Agent {
   // The agent is silent when its last snapshot is older than this. Unset
   // until the agent sends its first snapshot.
   google.protobuf.Duration hold_duration = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the console tells the agent to do about its reports. People set it
+  // with UpdateAgent. Unset means REPORTING_MODE_REPORT.
+  ReportingMode reporting_mode = 14 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UsageSnapshot is what an agent counted at one moment.
@@ -195,6 +238,16 @@ message ListAgentsResponse {
 
   // A token for the next page, or empty when this page is the last.
   string next_page_token = 2;
+}
+
+// The request of AgentService.UpdateAgent.
+message UpdateAgentRequest {
+  // The agent to update. Its name says which agent.
+  Agent agent = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update. Only `reporting_mode` is allowed; any other path is
+  // refused with INVALID_ARGUMENT. Unset means `reporting_mode`.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of AgentService.RevokeAgent.

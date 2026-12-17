@@ -160,7 +160,9 @@ service ClusterAgentService {
 
   // Reports what the agent counted at one moment: the active previews of its
   // namespace. The server adds up preview-hours from the snapshots, by its own
-  // clock.
+  // clock. The response tells the agent when to report again and whether to
+  // report, pause or stop; Agent.ReportingMode says what the agent does in
+  // each mode.
   rpc ReportUsageSnapshot(ReportUsageSnapshotRequest) returns (ReportUsageSnapshotResponse) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/agents/*}:reportUsageSnapshot"
@@ -235,4 +237,21 @@ message ReportUsageSnapshotResponse {
   // How long the agent waits before it reports again. Unset means the agent
   // keeps its own interval.
   google.protobuf.Duration report_interval = 2;
+
+  // What the agent does about its reports from now on, as people set it on
+  // the agent with AgentService.UpdateAgent:
+  //
+  //   - REPORTING_MODE_REPORT: the agent sends its counts every
+  //     report_interval.
+  //   - REPORTING_MODE_PAUSE: the agent keeps its key and sends a snapshot
+  //     with no counts, only request_id, observe_time and agent_version,
+  //     every report_interval, to learn when to report again. The server
+  //     ignores any counts sent while paused: they add no preview-hours.
+  //   - REPORTING_MODE_STOP: the agent sends nothing until its Pod restarts,
+  //     and reports itself not Ready. After a restart it calls once and
+  //     follows the mode it gets.
+  //
+  // Unset means REPORTING_MODE_REPORT, so a server that does not set it
+  // keeps an agent reporting.
+  Agent.ReportingMode reporting_mode = 3;
 }

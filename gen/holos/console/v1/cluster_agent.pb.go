@@ -246,8 +246,24 @@ type ReportUsageSnapshotResponse struct {
 	// How long the agent waits before it reports again. Unset means the agent
 	// keeps its own interval.
 	ReportInterval *durationpb.Duration `protobuf:"bytes,2,opt,name=report_interval,json=reportInterval,proto3" json:"report_interval,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// What the agent does about its reports from now on, as people set it on
+	// the agent with AgentService.UpdateAgent:
+	//
+	//   - REPORTING_MODE_REPORT: the agent sends its counts every
+	//     report_interval.
+	//   - REPORTING_MODE_PAUSE: the agent keeps its key and sends a snapshot
+	//     with no counts, only request_id, observe_time and agent_version,
+	//     every report_interval, to learn when to report again. The server
+	//     ignores any counts sent while paused: they add no preview-hours.
+	//   - REPORTING_MODE_STOP: the agent sends nothing until its Pod restarts,
+	//     and reports itself not Ready. After a restart it calls once and
+	//     follows the mode it gets.
+	//
+	// Unset means REPORTING_MODE_REPORT, so a server that does not set it
+	// keeps an agent reporting.
+	ReportingMode Agent_ReportingMode `protobuf:"varint,3,opt,name=reporting_mode,json=reportingMode,proto3,enum=holos.console.v1.Agent_ReportingMode" json:"reporting_mode,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReportUsageSnapshotResponse) Reset() {
@@ -294,6 +310,13 @@ func (x *ReportUsageSnapshotResponse) GetReportInterval() *durationpb.Duration {
 	return nil
 }
 
+func (x *ReportUsageSnapshotResponse) GetReportingMode() Agent_ReportingMode {
+	if x != nil {
+		return x.ReportingMode
+	}
+	return Agent_REPORTING_MODE_UNSPECIFIED
+}
+
 var File_holos_console_v1_cluster_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
@@ -314,10 +337,11 @@ const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"request_id\x18\x02 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x126\n" +
 	"\x14active_preview_count\x18\x03 \x01(\x05B\x04\xe2A\x01\x01R\x12activePreviewCount\x12C\n" +
 	"\fobserve_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\vobserveTime\x12)\n" +
-	"\ragent_version\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\fagentVersionJ\x04\b\x04\x10\x05\"\xa9\x01\n" +
+	"\ragent_version\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\fagentVersionJ\x04\b\x04\x10\x05\"\xf7\x01\n" +
 	"\x1bReportUsageSnapshotResponse\x12F\n" +
 	"\x0eusage_snapshot\x18\x01 \x01(\v2\x1f.holos.console.v1.UsageSnapshotR\rusageSnapshot\x12B\n" +
-	"\x0freport_interval\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x0ereportInterval2\x8a\x03\n" +
+	"\x0freport_interval\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x0ereportInterval\x12L\n" +
+	"\x0ereporting_mode\x18\x03 \x01(\x0e2%.holos.console.v1.Agent.ReportingModeR\rreportingMode2\x8a\x03\n" +
 	"\x13ClusterAgentService\x12\xa6\x01\n" +
 	"\x17ExchangeEnrollmentToken\x120.holos.console.v1.ExchangeEnrollmentTokenRequest\x1a1.holos.console.v1.ExchangeEnrollmentTokenResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1:exchangeEnrollmentToken\x12\xb1\x01\n" +
 	"\x13ReportUsageSnapshot\x12,.holos.console.v1.ReportUsageSnapshotRequest\x1a-.holos.console.v1.ReportUsageSnapshotResponse\"=\x82\xd3\xe4\x93\x027:\x01*\"2/v1/{name=projects/*/agents/*}:reportUsageSnapshot\x1a\x16\xcaA\x13console.holos.buildBd\n" +
@@ -345,21 +369,23 @@ var file_holos_console_v1_cluster_agent_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),           // 5: google.protobuf.Timestamp
 	(*UsageSnapshot)(nil),                   // 6: holos.console.v1.UsageSnapshot
 	(*durationpb.Duration)(nil),             // 7: google.protobuf.Duration
+	(Agent_ReportingMode)(0),                // 8: holos.console.v1.Agent.ReportingMode
 }
 var file_holos_console_v1_cluster_agent_proto_depIdxs = []int32{
 	4, // 0: holos.console.v1.ExchangeEnrollmentTokenResponse.agent:type_name -> holos.console.v1.Agent
 	5, // 1: holos.console.v1.ReportUsageSnapshotRequest.observe_time:type_name -> google.protobuf.Timestamp
 	6, // 2: holos.console.v1.ReportUsageSnapshotResponse.usage_snapshot:type_name -> holos.console.v1.UsageSnapshot
 	7, // 3: holos.console.v1.ReportUsageSnapshotResponse.report_interval:type_name -> google.protobuf.Duration
-	0, // 4: holos.console.v1.ClusterAgentService.ExchangeEnrollmentToken:input_type -> holos.console.v1.ExchangeEnrollmentTokenRequest
-	2, // 5: holos.console.v1.ClusterAgentService.ReportUsageSnapshot:input_type -> holos.console.v1.ReportUsageSnapshotRequest
-	1, // 6: holos.console.v1.ClusterAgentService.ExchangeEnrollmentToken:output_type -> holos.console.v1.ExchangeEnrollmentTokenResponse
-	3, // 7: holos.console.v1.ClusterAgentService.ReportUsageSnapshot:output_type -> holos.console.v1.ReportUsageSnapshotResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	8, // 4: holos.console.v1.ReportUsageSnapshotResponse.reporting_mode:type_name -> holos.console.v1.Agent.ReportingMode
+	0, // 5: holos.console.v1.ClusterAgentService.ExchangeEnrollmentToken:input_type -> holos.console.v1.ExchangeEnrollmentTokenRequest
+	2, // 6: holos.console.v1.ClusterAgentService.ReportUsageSnapshot:input_type -> holos.console.v1.ReportUsageSnapshotRequest
+	1, // 7: holos.console.v1.ClusterAgentService.ExchangeEnrollmentToken:output_type -> holos.console.v1.ExchangeEnrollmentTokenResponse
+	3, // 8: holos.console.v1.ClusterAgentService.ReportUsageSnapshot:output_type -> holos.console.v1.ReportUsageSnapshotResponse
+	7, // [7:9] is the sub-list for method output_type
+	5, // [5:7] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_agent_proto_init() }
