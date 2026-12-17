@@ -314,8 +314,6 @@ type UsageSnapshot struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The number of previews that were active.
 	ActivePreviewCount int32 `protobuf:"varint,1,opt,name=active_preview_count,json=activePreviewCount,proto3" json:"active_preview_count,omitempty"`
-	// The number of workspaces that were running.
-	RunningWorkspaceCount int32 `protobuf:"varint,2,opt,name=running_workspace_count,json=runningWorkspaceCount,proto3" json:"running_workspace_count,omitempty"`
 	// When the agent counted, by the agent's clock.
 	ObserveTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=observe_time,json=observeTime,proto3" json:"observe_time,omitempty"`
 	// When the server received the snapshot, by the server's clock. The server
@@ -358,13 +356,6 @@ func (*UsageSnapshot) Descriptor() ([]byte, []int) {
 func (x *UsageSnapshot) GetActivePreviewCount() int32 {
 	if x != nil {
 		return x.ActivePreviewCount
-	}
-	return 0
-}
-
-func (x *UsageSnapshot) GetRunningWorkspaceCount() int32 {
-	if x != nil {
-		return x.RunningWorkspaceCount
 	}
 	return 0
 }
@@ -631,12 +622,11 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\x17REPORTING_STATE_WAITING\x10\x01\x12\x1d\n" +
 	"\x19REPORTING_STATE_REPORTING\x10\x02\x12\x1a\n" +
 	"\x16REPORTING_STATE_SILENT\x10\x03:N\xeaAK\n" +
-	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agent\"\x8f\x02\n" +
+	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agent\"\xd7\x01\n" +
 	"\rUsageSnapshot\x126\n" +
-	"\x14active_preview_count\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x12activePreviewCount\x12<\n" +
-	"\x17running_workspace_count\x18\x02 \x01(\x05B\x04\xe2A\x01\x03R\x15runningWorkspaceCount\x12C\n" +
+	"\x14active_preview_count\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x12activePreviewCount\x12C\n" +
 	"\fobserve_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vobserveTime\x12C\n" +
-	"\freceive_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vreceiveTime\"G\n" +
+	"\freceive_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vreceiveTimeJ\x04\b\x02\x10\x03\"G\n" +
 	"\x0fGetAgentRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x04name\"\x95\x01\n" +

@@ -113,10 +113,10 @@ service ProjectService {
     };
   }
 
-  // Gets the usage of a project over a time range: the preview-hours and the
-  // workspace-hours. The server adds them up from the snapshots of every
-  // agent the project has had in the range. Since a project has at most one
-  // active agent at a time, the agents' reports do not overlap.
+  // Gets the usage of a project over a time range: the preview-hours. The
+  // server adds them up from the snapshots of every agent the project has had
+  // in the range. Since a project has at most one active agent at a time, the
+  // agents' reports do not overlap.
   rpc QueryProjectUsage(QueryProjectUsageRequest) returns (QueryProjectUsageResponse) {
     option (google.api.http) = {get: "/v1/{name=projects/*}:queryUsage"};
     option (google.api.method_signature) = "name,start_time,end_time";
@@ -321,9 +321,8 @@ message QueryProjectUsageResponse {
   // number of active previews, added up over the range, in hours.
   double preview_hours = 1;
 
-  // The workspace-hours of the time range: for each moment of the range, the
-  // number of running workspaces, added up over the range, in hours.
-  double workspace_hours = 2;
+  // Field 2 was an amount of usage the product no longer counts.
+  reserved 2;
 
   // When the server last received a usage snapshot from an agent of the
   // project. Unset when it has received none.

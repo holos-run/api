@@ -163,8 +163,6 @@ type ReportUsageSnapshotRequest struct {
 	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// The number of previews that were active. Unset means 0.
 	ActivePreviewCount int32 `protobuf:"varint,3,opt,name=active_preview_count,json=activePreviewCount,proto3" json:"active_preview_count,omitempty"`
-	// The number of workspaces that were running. Unset means 0.
-	RunningWorkspaceCount int32 `protobuf:"varint,4,opt,name=running_workspace_count,json=runningWorkspaceCount,proto3" json:"running_workspace_count,omitempty"`
 	// When the agent counted, by the agent's clock.
 	ObserveTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=observe_time,json=observeTime,proto3" json:"observe_time,omitempty"`
 	// The version of the agent, such as `v0.1.0`.
@@ -220,13 +218,6 @@ func (x *ReportUsageSnapshotRequest) GetRequestId() string {
 func (x *ReportUsageSnapshotRequest) GetActivePreviewCount() int32 {
 	if x != nil {
 		return x.ActivePreviewCount
-	}
-	return 0
-}
-
-func (x *ReportUsageSnapshotRequest) GetRunningWorkspaceCount() int32 {
-	if x != nil {
-		return x.RunningWorkspaceCount
 	}
 	return 0
 }
@@ -315,16 +306,15 @@ const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"\tnamespace\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\x12)\n" +
 	"\ragent_version\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\fagentVersion\"P\n" +
 	"\x1fExchangeEnrollmentTokenResponse\x12-\n" +
-	"\x05agent\x18\x01 \x01(\v2\x17.holos.console.v1.AgentR\x05agent\"\xe5\x02\n" +
+	"\x05agent\x18\x01 \x01(\v2\x17.holos.console.v1.AgentR\x05agent\"\xad\x02\n" +
 	"\x1aReportUsageSnapshotRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x04name\x12+\n" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x126\n" +
-	"\x14active_preview_count\x18\x03 \x01(\x05B\x04\xe2A\x01\x01R\x12activePreviewCount\x12<\n" +
-	"\x17running_workspace_count\x18\x04 \x01(\x05B\x04\xe2A\x01\x01R\x15runningWorkspaceCount\x12C\n" +
+	"\x14active_preview_count\x18\x03 \x01(\x05B\x04\xe2A\x01\x01R\x12activePreviewCount\x12C\n" +
 	"\fobserve_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\vobserveTime\x12)\n" +
-	"\ragent_version\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\fagentVersion\"\xa9\x01\n" +
+	"\ragent_version\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\fagentVersionJ\x04\b\x04\x10\x05\"\xa9\x01\n" +
 	"\x1bReportUsageSnapshotResponse\x12F\n" +
 	"\x0eusage_snapshot\x18\x01 \x01(\v2\x1f.holos.console.v1.UsageSnapshotR\rusageSnapshot\x12B\n" +
 	"\x0freport_interval\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x0ereportInterval2\x8a\x03\n" +

@@ -158,9 +158,9 @@ service ClusterAgentService {
     };
   }
 
-  // Reports what the agent counted at one moment: the active previews and the
-  // running workspaces of its namespace. The server adds up preview-hours and
-  // workspace-hours from the snapshots, by its own clock.
+  // Reports what the agent counted at one moment: the active previews of its
+  // namespace. The server adds up preview-hours from the snapshots, by its own
+  // clock.
   rpc ReportUsageSnapshot(ReportUsageSnapshotRequest) returns (ReportUsageSnapshotResponse) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/agents/*}:reportUsageSnapshot"
@@ -215,8 +215,8 @@ message ReportUsageSnapshotRequest {
   // The number of previews that were active. Unset means 0.
   int32 active_preview_count = 3 [(google.api.field_behavior) = OPTIONAL];
 
-  // The number of workspaces that were running. Unset means 0.
-  int32 running_workspace_count = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Field 4 was a count the product no longer reports.
+  reserved 4;
 
   // When the agent counted, by the agent's clock.
   google.protobuf.Timestamp observe_time = 5 [(google.api.field_behavior) = REQUIRED];
