@@ -29,7 +29,8 @@ option java_package = "run.holos.console.v1";
 //
 // Anyone who may read the project's agents may get and list its tokens. Only
 // the project's owners, direct or inherited from its organization, may
-// create or cancel one; being Holos staff is not enough. Other callers are
+// create one; being Holos staff is not enough. The project's owners and Holos
+// staff may cancel one, so staff can cut off a leaked token. Other callers are
 // refused with PERMISSION_DENIED.
 service ProvisioningTokenService {
   option (google.api.default_host) = "console.holos.build";

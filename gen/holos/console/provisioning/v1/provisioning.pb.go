@@ -53,7 +53,10 @@ type MintAgentUserRequest struct {
 	// The site's NATS public key, from its fact
 	// `machine_room.server.public_nkey`, such as `UD2K...`. It must be a NATS
 	// user public key. The user the console mints is this key.
-	PublicNkey    string `protobuf:"bytes,3,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
+	PublicNkey string `protobuf:"bytes,3,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
+	// The Kubernetes namespace the site runs in, from its facts, when it
+	// reports one. The console records it as the agent's namespace.
+	Namespace     string `protobuf:"bytes,4,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -105,6 +108,13 @@ func (x *MintAgentUserRequest) GetIdentity() string {
 func (x *MintAgentUserRequest) GetPublicNkey() string {
 	if x != nil {
 		return x.PublicNkey
+	}
+	return ""
+}
+
+func (x *MintAgentUserRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
 	}
 	return ""
 }
@@ -201,12 +211,13 @@ var File_holos_console_provisioning_v1_provisioning_proto protoreflect.FileDescr
 
 const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
 	"\n" +
-	"0holos/console/provisioning/v1/provisioning.proto\x12\x1dholos.console.provisioning.v1\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x01\n" +
+	"0holos/console/provisioning/v1/provisioning.proto\x12\x1dholos.console.provisioning.v1\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb4\x01\n" +
 	"\x14MintAgentUserRequest\x12/\n" +
 	"\x10provisioning_jwt\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x0fprovisioningJwt\x12 \n" +
 	"\bidentity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\bidentity\x12%\n" +
 	"\vpublic_nkey\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\n" +
-	"publicNkey\"\xa6\x02\n" +
+	"publicNkey\x12\"\n" +
+	"\tnamespace\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\"\xa6\x02\n" +
 	"\x15MintAgentUserResponse\x122\n" +
 	"\x05agent\x18\x01 \x01(\tB\x1c\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x05agent\x12G\n" +
