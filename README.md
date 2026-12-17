@@ -43,8 +43,9 @@ Create, Update and Delete of layers, stacks and data services return a
 |---|---|---|
 | Organization | `organizations/{organization}` | Get, List, Create (staff) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
-| Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Delete (staff) |
+| Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Create (staff), Update (staff), QueryProjectUsage |
+| ProjectMember | `projects/{project}/members/{member}` | Get, List, Create, Delete |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/agents/{agent}` | Get, List, RevokeAgent |
@@ -59,6 +60,18 @@ no invitation; the person signs in the first time with an email code or a
 password. A member is a WorkOS organization membership, and its ID is that
 membership's id in lower case with a hyphen for the underscore.
 Invitations need a WorkOS plan that sends email.
+
+Staff change a member's role, owner or member, with `UpdateMember`. An owner
+of an organization is an owner of every project in it. A project member is a
+person's grant of a role on a project: direct, made on the project, or
+inherited from the organization. `ListProjectMembers` lists the effective
+grants, each with its `source` and, for an inherited grant, the organization
+it comes from in `inherited_from`. Create and Delete change direct grants
+only, and only an active member of the project's organization can be given
+one. A project member's ID is the person's WorkOS user id in lower case with
+a hyphen for the underscore, and a direct and an inherited grant of the same
+person share it. `Project.owners` lists the direct owners only. The project's
+owners, direct or inherited, and staff manage its members.
 
 A project here is a console project, `console.holos.run/Project`. It is
 not a `holos.api.v1` project, `api.holos.run/Project`, though both are named

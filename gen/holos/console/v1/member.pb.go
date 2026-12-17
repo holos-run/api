@@ -14,6 +14,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -412,6 +413,62 @@ func (x *CreateMemberRequest) GetMember() *Member {
 	return nil
 }
 
+// The request of MemberService.UpdateMember.
+type UpdateMemberRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The member to update. Its name says which member.
+	Member *Member `protobuf:"bytes,1,opt,name=member,proto3" json:"member,omitempty"`
+	// The fields to update. Only `role` is allowed; any other path is refused
+	// with INVALID_ARGUMENT. Unset means `role`.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMemberRequest) Reset() {
+	*x = UpdateMemberRequest{}
+	mi := &file_holos_console_v1_member_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMemberRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMemberRequest) ProtoMessage() {}
+
+func (x *UpdateMemberRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_member_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMemberRequest.ProtoReflect.Descriptor instead.
+func (*UpdateMemberRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateMemberRequest) GetMember() *Member {
+	if x != nil {
+		return x.Member
+	}
+	return nil
+}
+
+func (x *UpdateMemberRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
 // The request of MemberService.DeleteMember.
 type DeleteMemberRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -423,7 +480,7 @@ type DeleteMemberRequest struct {
 
 func (x *DeleteMemberRequest) Reset() {
 	*x = DeleteMemberRequest{}
-	mi := &file_holos_console_v1_member_proto_msgTypes[5]
+	mi := &file_holos_console_v1_member_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -435,7 +492,7 @@ func (x *DeleteMemberRequest) String() string {
 func (*DeleteMemberRequest) ProtoMessage() {}
 
 func (x *DeleteMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_member_proto_msgTypes[5]
+	mi := &file_holos_console_v1_member_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -448,7 +505,7 @@ func (x *DeleteMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMemberRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMemberRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_member_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeleteMemberRequest) GetName() string {
@@ -462,7 +519,7 @@ var File_holos_console_v1_member_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_member_proto_rawDesc = "" +
 	"\n" +
-	"\x1dholos/console/v1/member.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!holos/console/v1/invitation.proto\"\xc7\x03\n" +
+	"\x1dholos/console/v1/member.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!holos/console/v1/invitation.proto\"\xc7\x03\n" +
 	"\x06Member\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1b\n" +
 	"\x05email\x18\x02 \x01(\tB\x05\xe2A\x02\x02\x05R\x05email\x120\n" +
@@ -490,14 +547,19 @@ const file_holos_console_v1_member_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x88\x01\n" +
 	"\x13CreateMemberRequest\x129\n" +
 	"\x06parent\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\x12\x18console.holos.run/MemberR\x06parent\x126\n" +
-	"\x06member\x18\x02 \x01(\v2\x18.holos.console.v1.MemberB\x04\xe2A\x01\x02R\x06member\"L\n" +
+	"\x06member\x18\x02 \x01(\v2\x18.holos.console.v1.MemberB\x04\xe2A\x01\x02R\x06member\"\x90\x01\n" +
+	"\x13UpdateMemberRequest\x126\n" +
+	"\x06member\x18\x01 \x01(\v2\x18.holos.console.v1.MemberB\x04\xe2A\x01\x02R\x06member\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask\"L\n" +
 	"\x13DeleteMemberRequest\x125\n" +
 	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
-	"\x18console.holos.run/MemberR\x04name2\xd8\x04\n" +
+	"\x18console.holos.run/MemberR\x04name2\xfc\x05\n" +
 	"\rMemberService\x12~\n" +
 	"\tGetMember\x12\".holos.console.v1.GetMemberRequest\x1a\x18.holos.console.v1.Member\"3\xdaA\x04name\x82\xd3\xe4\x93\x02&\x12$/v1/{name=organizations/*/members/*}\x12\x91\x01\n" +
 	"\vListMembers\x12$.holos.console.v1.ListMembersRequest\x1a%.holos.console.v1.ListMembersResponse\"5\xdaA\x06parent\x82\xd3\xe4\x93\x02&\x12$/v1/{parent=organizations/*}/members\x12\x95\x01\n" +
-	"\fCreateMember\x12%.holos.console.v1.CreateMemberRequest\x1a\x18.holos.console.v1.Member\"D\xdaA\rparent,member\x82\xd3\xe4\x93\x02.:\x06member\"$/v1/{parent=organizations/*}/members\x12\x82\x01\n" +
+	"\fCreateMember\x12%.holos.console.v1.CreateMemberRequest\x1a\x18.holos.console.v1.Member\"D\xdaA\rparent,member\x82\xd3\xe4\x93\x02.:\x06member\"$/v1/{parent=organizations/*}/members\x12\xa1\x01\n" +
+	"\fUpdateMember\x12%.holos.console.v1.UpdateMemberRequest\x1a\x18.holos.console.v1.Member\"P\xdaA\x12member,update_mask\x82\xd3\xe4\x93\x025:\x06member2+/v1/{member.name=organizations/*/members/*}\x12\x82\x01\n" +
 	"\fDeleteMember\x12%.holos.console.v1.DeleteMemberRequest\x1a\x16.google.protobuf.Empty\"3\xdaA\x04name\x82\xd3\xe4\x93\x02&*$/v1/{name=organizations/*/members/*}\x1a\x16\xcaA\x13console.holos.buildB^\n" +
 	"\x14run.holos.console.v1B\vMemberProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
@@ -514,7 +576,7 @@ func file_holos_console_v1_member_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_console_v1_member_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_holos_console_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_holos_console_v1_member_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_holos_console_v1_member_proto_goTypes = []any{
 	(Member_State)(0),             // 0: holos.console.v1.Member.State
 	(*Member)(nil),                // 1: holos.console.v1.Member
@@ -522,30 +584,36 @@ var file_holos_console_v1_member_proto_goTypes = []any{
 	(*ListMembersRequest)(nil),    // 3: holos.console.v1.ListMembersRequest
 	(*ListMembersResponse)(nil),   // 4: holos.console.v1.ListMembersResponse
 	(*CreateMemberRequest)(nil),   // 5: holos.console.v1.CreateMemberRequest
-	(*DeleteMemberRequest)(nil),   // 6: holos.console.v1.DeleteMemberRequest
-	(Role)(0),                     // 7: holos.console.v1.Role
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),         // 9: google.protobuf.Empty
+	(*UpdateMemberRequest)(nil),   // 6: holos.console.v1.UpdateMemberRequest
+	(*DeleteMemberRequest)(nil),   // 7: holos.console.v1.DeleteMemberRequest
+	(Role)(0),                     // 8: holos.console.v1.Role
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil), // 10: google.protobuf.FieldMask
+	(*emptypb.Empty)(nil),         // 11: google.protobuf.Empty
 }
 var file_holos_console_v1_member_proto_depIdxs = []int32{
-	7, // 0: holos.console.v1.Member.role:type_name -> holos.console.v1.Role
-	0, // 1: holos.console.v1.Member.state:type_name -> holos.console.v1.Member.State
-	8, // 2: holos.console.v1.Member.create_time:type_name -> google.protobuf.Timestamp
-	1, // 3: holos.console.v1.ListMembersResponse.members:type_name -> holos.console.v1.Member
-	1, // 4: holos.console.v1.CreateMemberRequest.member:type_name -> holos.console.v1.Member
-	2, // 5: holos.console.v1.MemberService.GetMember:input_type -> holos.console.v1.GetMemberRequest
-	3, // 6: holos.console.v1.MemberService.ListMembers:input_type -> holos.console.v1.ListMembersRequest
-	5, // 7: holos.console.v1.MemberService.CreateMember:input_type -> holos.console.v1.CreateMemberRequest
-	6, // 8: holos.console.v1.MemberService.DeleteMember:input_type -> holos.console.v1.DeleteMemberRequest
-	1, // 9: holos.console.v1.MemberService.GetMember:output_type -> holos.console.v1.Member
-	4, // 10: holos.console.v1.MemberService.ListMembers:output_type -> holos.console.v1.ListMembersResponse
-	1, // 11: holos.console.v1.MemberService.CreateMember:output_type -> holos.console.v1.Member
-	9, // 12: holos.console.v1.MemberService.DeleteMember:output_type -> google.protobuf.Empty
-	9, // [9:13] is the sub-list for method output_type
-	5, // [5:9] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	8,  // 0: holos.console.v1.Member.role:type_name -> holos.console.v1.Role
+	0,  // 1: holos.console.v1.Member.state:type_name -> holos.console.v1.Member.State
+	9,  // 2: holos.console.v1.Member.create_time:type_name -> google.protobuf.Timestamp
+	1,  // 3: holos.console.v1.ListMembersResponse.members:type_name -> holos.console.v1.Member
+	1,  // 4: holos.console.v1.CreateMemberRequest.member:type_name -> holos.console.v1.Member
+	1,  // 5: holos.console.v1.UpdateMemberRequest.member:type_name -> holos.console.v1.Member
+	10, // 6: holos.console.v1.UpdateMemberRequest.update_mask:type_name -> google.protobuf.FieldMask
+	2,  // 7: holos.console.v1.MemberService.GetMember:input_type -> holos.console.v1.GetMemberRequest
+	3,  // 8: holos.console.v1.MemberService.ListMembers:input_type -> holos.console.v1.ListMembersRequest
+	5,  // 9: holos.console.v1.MemberService.CreateMember:input_type -> holos.console.v1.CreateMemberRequest
+	6,  // 10: holos.console.v1.MemberService.UpdateMember:input_type -> holos.console.v1.UpdateMemberRequest
+	7,  // 11: holos.console.v1.MemberService.DeleteMember:input_type -> holos.console.v1.DeleteMemberRequest
+	1,  // 12: holos.console.v1.MemberService.GetMember:output_type -> holos.console.v1.Member
+	4,  // 13: holos.console.v1.MemberService.ListMembers:output_type -> holos.console.v1.ListMembersResponse
+	1,  // 14: holos.console.v1.MemberService.CreateMember:output_type -> holos.console.v1.Member
+	1,  // 15: holos.console.v1.MemberService.UpdateMember:output_type -> holos.console.v1.Member
+	11, // 16: holos.console.v1.MemberService.DeleteMember:output_type -> google.protobuf.Empty
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_member_proto_init() }
@@ -560,7 +628,7 @@ func file_holos_console_v1_member_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_member_proto_rawDesc), len(file_holos_console_v1_member_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

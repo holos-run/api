@@ -10,6 +10,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "holos/console/v1/invitation.proto";
 
@@ -23,6 +24,10 @@ option java_package = "run.holos.console.v1";
 // signs in the first time with an email code or a password, and no email is
 // sent to them. A member is a WorkOS organization membership: the server
 // keeps no copy of it.
+//
+// An owner of an organization is an owner of every project in it.
+// ProjectMemberService lists those inherited grants with a project's direct
+// ones.
 service MemberService {
   option (google.api.default_host) = "console.holos.build";
 
@@ -51,6 +56,20 @@ service MemberService {
       body: "member"
     };
     option (google.api.method_signature) = "parent,member";
+  }
+
+  // Changes a member's role in the organization. Only `role` can be
+  // changed. Making a member an owner makes them an owner of every project
+  // of the organization; making an owner a member takes those inherited
+  // grants away and leaves their direct grants on projects as they are. Only
+  // Holos staff may call it. Other callers are refused with
+  // PERMISSION_DENIED.
+  rpc UpdateMember(UpdateMemberRequest) returns (Member) {
+    option (google.api.http) = {
+      patch: "/v1/{member.name=organizations/*/members/*}"
+      body: "member"
+    };
+    option (google.api.method_signature) = "member,update_mask";
   }
 
   // Removes a person from an organization. Their user stays, and they keep
@@ -165,6 +184,16 @@ message CreateMemberRequest {
   // The member to create: its email and role. Its name is ignored; the
   // server names the member.
   Member member = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of MemberService.UpdateMember.
+message UpdateMemberRequest {
+  // The member to update. Its name says which member.
+  Member member = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update. Only `role` is allowed; any other path is refused
+  // with INVALID_ARGUMENT. Unset means `role`.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of MemberService.DeleteMember.
