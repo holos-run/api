@@ -42,9 +42,9 @@ const (
 )
 
 // Project is one project that a customer claimed on its platform: one
-// namespace, with at most one active agent at a time. When a new agent
-// enrolls, the old one is revoked. A project belongs to one organization and
-// is billed to one billing account.
+// namespace, with one agent at a time. When a new agent's site first
+// connects to the hub, the old agent is revoked. A project belongs to one
+// organization and is billed to one billing account.
 //
 // This is a console project. It is not a `holos.api.v1` project.
 //
@@ -562,7 +562,7 @@ type DeleteProjectRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the project, such as `projects/my-project`.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Whether to revoke the project's active agent. Unset refuses a project
+	// Whether to revoke the project's active agents. Unset refuses a project
 	// that has one with FAILED_PRECONDITION.
 	Force         bool `protobuf:"varint,2,opt,name=force,proto3" json:"force,omitempty"`
 	unknownFields protoimpl.UnknownFields

@@ -84,8 +84,14 @@ service ProjectService {
   // deleted project is refused with NOT_FOUND.
   //
   // A project with an active agent is refused with FAILED_PRECONDITION
-  // unless force is set. With force, the delete revokes the active agent.
+  // unless force is set. With force, the delete revokes its active agents.
   // Usage snapshots and revoked agents are kept.
+  //
+  // In the same change, the delete cancels the project's ACTIVE or BOUND
+  // provisioning token, as ProvisioningTokenService.CancelProvisioningToken
+  // does, and revokes the agent a BOUND token minted. A token's state is
+  // computed when it is read, so an ACTIVE token past its expire_time reads
+  // as EXPIRED and is left as it is.
   //
   // The project's owners may call it, direct or inherited, and so may Holos
   // staff. An owner of the project's organization is an inherited owner of
@@ -111,9 +117,10 @@ service ProjectService {
 
   // Gets the usage of a project over a time range: the preview-hours. The
   // server adds them up from the snapshots of every agent the project has had
-  // in the range. Since a project has at most one active agent at a time, the
-  // agents' reports do not overlap. The counts of the moment, the total and
-  // the ready, progressing, sleeping and failed previews, are in the
+  // in the range. Since the console revokes a project's previous agent when
+  // the new agent's site first connects to the hub, the agents' reports do
+  // not overlap. The counts of the moment, the total and the ready,
+  // progressing, sleeping and failed previews, are in the
   // last_usage_snapshot of the project's active agent, from
   // AgentService.ListAgents.
   rpc QueryProjectUsage(QueryProjectUsageRequest) returns (QueryProjectUsageResponse) {
@@ -123,9 +130,9 @@ service ProjectService {
 }
 
 // Project is one project that a customer claimed on its platform: one
-// namespace, with at most one active agent at a time. When a new agent
-// enrolls, the old one is revoked. A project belongs to one organization and
-// is billed to one billing account.
+// namespace, with one agent at a time. When a new agent's site first
+// connects to the hub, the old agent is revoked. A project belongs to one
+// organization and is billed to one billing account.
 //
 // This is a console project. It is not a `holos.api.v1` project.
 //
@@ -284,7 +291,7 @@ message DeleteProjectRequest {
     (google.api.resource_reference).type = "console.holos.run/Project"
   ];
 
-  // Whether to revoke the project's active agent. Unset refuses a project
+  // Whether to revoke the project's active agents. Unset refuses a project
   // that has one with FAILED_PRECONDITION.
   bool force = 2 [(google.api.field_behavior) = OPTIONAL];
 }

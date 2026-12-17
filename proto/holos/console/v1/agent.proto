@@ -69,11 +69,18 @@ service AgentService {
 }
 
 // Agent is the program that runs in the namespace of a project on the
-// customer's platform and reports its usage. A project has at most one active
-// agent: when a new agent enrolls, the old one is revoked. This package does
-// not define how an agent enrolls or authenticates; the system that enrolls
-// it does. The agent sends ReportUsageSnapshotRequest and receives
+// customer's platform and reports its usage. An agent is a Machine Room
+// site. It enrolls through Choria Provisioner with a ProvisioningToken, and
+// the console creates the agent, active, when it mints the site's NATS user.
+// The agent sends ReportUsageSnapshotRequest and receives
 // ReportUsageSnapshotResponse.
+//
+// A project has one agent at a time. The console does not revoke the
+// project's previous agent when it mints a new one. It revokes it when the
+// new agent's site first connects to the hub, which spends the token. Until
+// then both agents are active, but only the previous one can report. If the
+// token is cancelled before that, the new agent is revoked and the previous
+// one stays.
 message Agent {
   option (google.api.resource) = {
     type: "console.holos.run/Agent"
@@ -175,6 +182,28 @@ message Agent {
   // What the console tells the agent to do about its reports. People set it
   // with UpdateAgent. Unset means REPORTING_MODE_REPORT.
   ReportingMode reporting_mode = 14 [(google.api.field_behavior) = OPTIONAL];
+
+  // The Choria identity of the agent's site, such as
+  // `site-beta.example.net`, from the mint that created the agent. Empty for
+  // an agent that did not enroll with a provisioning token.
+  string identity = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The NATS public key of the agent's site, such as `UD2K...`. The
+  // agent's NATS user is this key. Empty for an agent that did not enroll
+  // with a provisioning token.
+  string public_nkey = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The resource name of the provisioning token the agent enrolled with,
+  // such as `projects/my-project/provisioningTokens/0f8b...`. Empty for an
+  // agent that did not enroll with one.
+  string provisioning_token = 17 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/ProvisioningToken"
+  ];
+
+  // When the agent's site first connected to the hub. It is the spend_time
+  // of the agent's provisioning token. Unset until then.
+  google.protobuf.Timestamp first_connect_time = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // UsageSnapshot is what an agent counted at one moment.

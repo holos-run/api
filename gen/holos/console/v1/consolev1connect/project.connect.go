@@ -100,8 +100,14 @@ type ProjectServiceClient interface {
 	// deleted project is refused with NOT_FOUND.
 	//
 	// A project with an active agent is refused with FAILED_PRECONDITION
-	// unless force is set. With force, the delete revokes the active agent.
+	// unless force is set. With force, the delete revokes its active agents.
 	// Usage snapshots and revoked agents are kept.
+	//
+	// In the same change, the delete cancels the project's ACTIVE or BOUND
+	// provisioning token, as ProvisioningTokenService.CancelProvisioningToken
+	// does, and revokes the agent a BOUND token minted. A token's state is
+	// computed when it is read, so an ACTIVE token past its expire_time reads
+	// as EXPIRED and is left as it is.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
@@ -117,9 +123,10 @@ type ProjectServiceClient interface {
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
-	// in the range. Since a project has at most one active agent at a time, the
-	// agents' reports do not overlap. The counts of the moment, the total and
-	// the ready, progressing, sleeping and failed previews, are in the
+	// in the range. Since the console revokes a project's previous agent when
+	// the new agent's site first connects to the hub, the agents' reports do
+	// not overlap. The counts of the moment, the total and the ready,
+	// progressing, sleeping and failed previews, are in the
 	// last_usage_snapshot of the project's active agent, from
 	// AgentService.ListAgents.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
@@ -256,8 +263,14 @@ type ProjectServiceHandler interface {
 	// deleted project is refused with NOT_FOUND.
 	//
 	// A project with an active agent is refused with FAILED_PRECONDITION
-	// unless force is set. With force, the delete revokes the active agent.
+	// unless force is set. With force, the delete revokes its active agents.
 	// Usage snapshots and revoked agents are kept.
+	//
+	// In the same change, the delete cancels the project's ACTIVE or BOUND
+	// provisioning token, as ProvisioningTokenService.CancelProvisioningToken
+	// does, and revokes the agent a BOUND token minted. A token's state is
+	// computed when it is read, so an ACTIVE token past its expire_time reads
+	// as EXPIRED and is left as it is.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
@@ -273,9 +286,10 @@ type ProjectServiceHandler interface {
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
-	// in the range. Since a project has at most one active agent at a time, the
-	// agents' reports do not overlap. The counts of the moment, the total and
-	// the ready, progressing, sleeping and failed previews, are in the
+	// in the range. Since the console revokes a project's previous agent when
+	// the new agent's site first connects to the hub, the agents' reports do
+	// not overlap. The counts of the moment, the total and the ready,
+	// progressing, sleeping and failed previews, are in the
 	// last_usage_snapshot of the project's active agent, from
 	// AgentService.ListAgents.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
