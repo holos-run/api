@@ -173,6 +173,24 @@ and fails if `gen/` is not up to date.
 
 ## Changes
 
+### v0.16.0
+
+A NATS key is never given to a second agent, and a revoked agent's token
+cannot mint again. This adds:
+
+- `ProvisioningRefusal.Reason` gains `REASON_KEY_IN_USE` (8): the site's
+  NATS public key is another agent's, a revoked one included.
+  `MintAgentUser` refuses it with PERMISSION_DENIED. To enroll again, the
+  site deletes its NATS key so that it makes a new one.
+- `REASON_IDENTITY_MISMATCH` (9): a mint on a BOUND token with the bound
+  key but another identity. `MintAgentUser` refuses it with
+  PERMISSION_DENIED.
+
+`MintAgentUser` now checks these as steps 9 and 10. A mint on a BOUND token
+whose agent is no longer active is refused with `CANCELLED`.
+`RevokeAgent` cancels the agent's BOUND token in the same change. Nothing
+else changed but comments.
+
 ### v0.15.0
 
 A Machine Room site enrolls as a project's agent with a provisioning

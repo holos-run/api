@@ -75,7 +75,8 @@ type ProvisioningTokenServiceClient interface {
 	//
 	// Cancelling a BOUND token also revokes the agent the token minted, so
 	// that its NATS user cannot connect. It leaves the project's previous
-	// agent alone.
+	// agent alone. Revoking that agent with AgentService.RevokeAgent cancels
+	// the token too.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
 }
 
@@ -170,7 +171,8 @@ type ProvisioningTokenServiceHandler interface {
 	//
 	// Cancelling a BOUND token also revokes the agent the token minted, so
 	// that its NATS user cannot connect. It leaves the project's previous
-	// agent alone.
+	// agent alone. Revoking that agent with AgentService.RevokeAgent cancels
+	// the token too.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
 }
 
