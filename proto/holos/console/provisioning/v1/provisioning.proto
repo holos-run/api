@@ -104,6 +104,10 @@ message MintAgentUserRequest {
   // `machine_room.server.public_nkey`, such as `UD2K...`. It must be a NATS
   // user public key. The user the console mints is this key.
   string public_nkey = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The Kubernetes namespace the site runs in, from its facts, when it
+  // reports one. The console records it as the agent's namespace.
+  string namespace = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The response of ProvisioningService.MintAgentUser.
