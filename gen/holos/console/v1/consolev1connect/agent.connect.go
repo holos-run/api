@@ -57,8 +57,8 @@ type AgentServiceClient interface {
 	// Updates an agent. Only reporting_mode may change: the console may tell an
 	// agent to report, pause or stop, and nothing more. It never sends an
 	// agent new code or configuration. The agent learns the new mode from
-	// ReportUsageSnapshotResponse.reporting_mode, the directive it receives in
-	// answer to its next usage snapshot.
+	// ReportUsageSnapshotResponse.reporting_mode, the directive the console
+	// writes for it when the mode changes.
 	//
 	// The project's owners, direct or inherited from its organization, and
 	// Holos staff may call it. Other callers are refused with
@@ -148,8 +148,8 @@ type AgentServiceHandler interface {
 	// Updates an agent. Only reporting_mode may change: the console may tell an
 	// agent to report, pause or stop, and nothing more. It never sends an
 	// agent new code or configuration. The agent learns the new mode from
-	// ReportUsageSnapshotResponse.reporting_mode, the directive it receives in
-	// answer to its next usage snapshot.
+	// ReportUsageSnapshotResponse.reporting_mode, the directive the console
+	// writes for it when the mode changes.
 	//
 	// The project's owners, direct or inherited from its organization, and
 	// Holos staff may call it. Other callers are refused with

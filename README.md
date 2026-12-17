@@ -93,6 +93,14 @@ project's owners and staff set the mode with `UpdateAgent`, which changes
 `reporting_mode` and nothing else: the console never sends an agent new code
 or configuration.
 
+A Machine Room agent carries both over the Holos hub, encoded as protobuf
+JSON:
+
+| Message | Where it travels |
+|---|---|
+| `ReportUsageSnapshotRequest` | A Machine Room submission with the subject `holos.console.usage`. The console reads it as `machine_room.submit.{organization}.{project}.holos.console.usage` and takes the organization and project from the subject, never the payload. |
+| `ReportUsageSnapshotResponse` | The key `holos.console.agents.{agent}.directive` of the project account's `CONFIG` bucket, which Machine Room copies down to the agent's site with no `ConfigBucketPrefix`. The console writes it after each snapshot it accepts, whenever the reporting mode changes, and with `REPORTING_MODE_STOP` when the agent is revoked. |
+
 ## Layout
 
 - `proto/holos/api/v1/` and `proto/holos/console/v1/` hold the `.proto`
@@ -128,7 +136,21 @@ and fails if `gen/` is not up to date.
 
 ## Changes
 
-### Next release
+### v0.14.0
+
+The usage snapshot and the directive now say how a Machine Room agent
+carries them over the Holos hub: the submission subject
+`holos.console.usage`, the backend subject the console reads, the
+`holos.console.agents.{agent}.directive` key of the project's `CONFIG`
+bucket, and protobuf JSON as the encoding. The console writes the directive
+rather than answering each snapshot, so
+`ReportUsageSnapshotResponse.usage_snapshot` is the last snapshot the server
+accepted, a reused `request_id` is ignored, and a paused agent's empty
+snapshots only show that it runs. A stopped agent ignores directives until
+its Pod restarts, then reads its directive again rather than sending a
+snapshot. No message, field or number changed.
+
+### v0.13.0
 
 The console no longer enrolls agents. A new agent enrolls through a
 different system, which carries its reports, so `holos.console.v1` drops its
