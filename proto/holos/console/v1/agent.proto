@@ -59,6 +59,11 @@ service AgentService {
   // owners and the owners of its organization may call it, and so may Holos
   // staff, so that a leaked agent can be stopped when no owner can be
   // reached.
+  //
+  // The agent's NATS user is revoked for good: the console never mints a
+  // user for its NATS public key again. When the agent's provisioning token
+  // is still BOUND, RevokeAgent cancels the token in the same change, so
+  // that no site can mint with it again.
   rpc RevokeAgent(RevokeAgentRequest) returns (Agent) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/agents/*}:revoke"

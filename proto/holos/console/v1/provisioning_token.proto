@@ -72,7 +72,8 @@ service ProvisioningTokenService {
   //
   // Cancelling a BOUND token also revokes the agent the token minted, so
   // that its NATS user cannot connect. It leaves the project's previous
-  // agent alone.
+  // agent alone. Revoking that agent with AgentService.RevokeAgent cancels
+  // the token too.
   rpc CancelProvisioningToken(CancelProvisioningTokenRequest) returns (ProvisioningToken) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/provisioningTokens/*}:cancel"
@@ -119,8 +120,9 @@ message ProvisioningToken {
     // the project's previous agent. The token cannot be used again.
     STATE_SPENT = 2;
     // The token was cancelled while ACTIVE or BOUND, by
-    // CancelProvisioningToken, by a newer token or by
-    // ProjectService.DeleteProject.
+    // CancelProvisioningToken, by a newer token, by
+    // ProjectService.DeleteProject, or, when BOUND, by
+    // AgentService.RevokeAgent of the agent it is bound to.
     STATE_CANCELLED = 3;
     // The token reached expire_time before any site bound it. Only a token
     // that was never bound expires.
@@ -224,7 +226,7 @@ message ProvisioningRefusal {
     REASON_WRONG_PROJECT = 2;
     // The token's project is deleted.
     REASON_PROJECT_DELETED = 3;
-    // The token was cancelled.
+    // The token was cancelled, or the agent it is bound to was revoked.
     REASON_CANCELLED = 4;
     // The token is spent: its site already connected to the hub.
     REASON_SPENT = 5;
@@ -232,6 +234,13 @@ message ProvisioningRefusal {
     REASON_EXPIRED = 6;
     // The token is bound to another site's NATS public key.
     REASON_KEY_MISMATCH = 7;
+    // The site's NATS public key is the key of another agent, a revoked
+    // one included. The console never gives a key to a second agent. To
+    // enroll again, delete the site's NATS key so that it makes a new one.
+    REASON_KEY_IN_USE = 8;
+    // The token is bound to the site's NATS public key, but to another
+    // Choria identity.
+    REASON_IDENTITY_MISMATCH = 9;
   }
 
   // Why the console refused the mint.
