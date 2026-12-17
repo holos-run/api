@@ -32,8 +32,7 @@ type Role int32
 const (
 	// The role is not set.
 	Role_ROLE_UNSPECIFIED Role = 0
-	// An owner manages the organization's projects, agents and enrollment
-	// tokens.
+	// An owner manages the organization's projects and agents.
 	Role_ROLE_OWNER Role = 1
 	// A member reads the organization's projects, agents and usage.
 	Role_ROLE_MEMBER Role = 2

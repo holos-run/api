@@ -34,9 +34,9 @@ type Agent_State int32
 const (
 	// The state is not set.
 	Agent_STATE_UNSPECIFIED Agent_State = 0
-	// The agent is enrolled and its key is accepted.
+	// The agent is enrolled and its usage snapshots are accepted.
 	Agent_STATE_ACTIVE Agent_State = 1
-	// The agent's key was revoked and is refused.
+	// The agent was revoked and its usage snapshots are refused.
 	Agent_STATE_REVOKED Agent_State = 2
 )
 
@@ -142,7 +142,7 @@ func (Agent_ReportingState) EnumDescriptor() ([]byte, []int) {
 
 // ReportingMode says what the console tells an agent to do about its
 // reports. People set it with AgentService.UpdateAgent, and the agent
-// learns it from the response of ReportUsageSnapshot. It is not
+// learns it from ReportUsageSnapshotResponse. It is not
 // ReportingState, which the server derives from the snapshots it received.
 type Agent_ReportingMode int32
 
@@ -152,13 +152,13 @@ const (
 	Agent_REPORTING_MODE_UNSPECIFIED Agent_ReportingMode = 0
 	// The agent sends its counts every report_interval.
 	Agent_REPORTING_MODE_REPORT Agent_ReportingMode = 1
-	// The agent keeps its key and sends a snapshot with no counts every
+	// The agent keeps running and sends a snapshot with no counts every
 	// report_interval, only to learn when to report again. The server
 	// ignores any counts it sends while paused: they add no preview-hours.
 	Agent_REPORTING_MODE_PAUSE Agent_ReportingMode = 2
 	// The agent sends nothing until its Pod restarts, and reports itself not
-	// Ready. After a restart it calls ReportUsageSnapshot once and follows
-	// the mode it gets.
+	// Ready. After a restart it sends one usage snapshot and follows the
+	// mode it gets.
 	Agent_REPORTING_MODE_STOP Agent_ReportingMode = 3
 )
 
@@ -207,9 +207,10 @@ func (Agent_ReportingMode) EnumDescriptor() ([]byte, []int) {
 
 // Agent is the program that runs in the namespace of a project on the
 // customer's platform and reports its usage. A project has at most one active
-// agent: when a new agent enrolls, the old one is revoked. It is enrolled with an
-// enrollment token, and signs every call with an Ed25519 key that it made in
-// the cluster. The private key never leaves the cluster.
+// agent: when a new agent enrolls, the old one is revoked. This package does
+// not define how an agent enrolls or authenticates; the system that enrolls
+// it does. The agent sends ReportUsageSnapshotRequest and receives
+// ReportUsageSnapshotResponse.
 type Agent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent, such as
@@ -220,17 +221,6 @@ type Agent struct {
 	Uid string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
 	// The state of the agent.
 	State Agent_State `protobuf:"varint,3,opt,name=state,proto3,enum=holos.console.v1.Agent_State" json:"state,omitempty"`
-	// The agent's Ed25519 public key, 32 bytes, as RFC 8032 encodes it.
-	PublicKey []byte `protobuf:"bytes,4,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
-	// The ID of the agent's key: the SHA-256 of public_key, in lower-case hex.
-	// The agent sends it in the `Holos-Agent-Key-Id` header of every call. No
-	// two agents have the same key ID.
-	KeyId string `protobuf:"bytes,5,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	// The resource name of the enrollment token the agent exchanged. It keeps
-	// naming the token after the token is deleted;
-	// EnrollmentTokenService.GetEnrollmentToken still returns a deleted token,
-	// with delete_time set.
-	EnrollmentToken string `protobuf:"bytes,6,opt,name=enrollment_token,json=enrollmentToken,proto3" json:"enrollment_token,omitempty"`
 	// The Kubernetes namespace the agent runs in, as the agent reported it
 	// when it enrolled.
 	Namespace string `protobuf:"bytes,7,opt,name=namespace,proto3" json:"namespace,omitempty"`
@@ -241,7 +231,7 @@ type Agent struct {
 	LastUsageSnapshot *UsageSnapshot `protobuf:"bytes,9,opt,name=last_usage_snapshot,json=lastUsageSnapshot,proto3" json:"last_usage_snapshot,omitempty"`
 	// When the agent enrolled.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	// When the agent's key was revoked. Unset while the agent is active.
+	// When the agent was revoked. Unset while the agent is active.
 	RevokeTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=revoke_time,json=revokeTime,proto3" json:"revoke_time,omitempty"`
 	// Whether the agent reports its usage, derived by the server from the
 	// receive time of its last usage snapshot and the time it reads the agent.
@@ -306,27 +296,6 @@ func (x *Agent) GetState() Agent_State {
 		return x.State
 	}
 	return Agent_STATE_UNSPECIFIED
-}
-
-func (x *Agent) GetPublicKey() []byte {
-	if x != nil {
-		return x.PublicKey
-	}
-	return nil
-}
-
-func (x *Agent) GetKeyId() string {
-	if x != nil {
-		return x.KeyId
-	}
-	return ""
-}
-
-func (x *Agent) GetEnrollmentToken() string {
-	if x != nil {
-		return x.EnrollmentToken
-	}
-	return ""
 }
 
 func (x *Agent) GetNamespace() string {
@@ -766,16 +735,11 @@ var File_holos_console_v1_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd2\t\n" +
+	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf1\b\n" +
 	"\x05Agent\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x129\n" +
-	"\x05state\x18\x03 \x01(\x0e2\x1d.holos.console.v1.Agent.StateB\x04\xe2A\x01\x03R\x05state\x12#\n" +
-	"\n" +
-	"public_key\x18\x04 \x01(\fB\x04\xe2A\x01\x03R\tpublicKey\x12\x1b\n" +
-	"\x06key_id\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x05keyId\x12U\n" +
-	"\x10enrollment_token\x18\x06 \x01(\tB*\xe2A\x01\x03\xfaA#\n" +
-	"!console.holos.run/EnrollmentTokenR\x0fenrollmentToken\x12\"\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x1d.holos.console.v1.Agent.StateB\x04\xe2A\x01\x03R\x05state\x12\"\n" +
 	"\tnamespace\x18\a \x01(\tB\x04\xe2A\x01\x03R\tnamespace\x12)\n" +
 	"\ragent_version\x18\b \x01(\tB\x04\xe2A\x01\x03R\fagentVersion\x12U\n" +
 	"\x13last_usage_snapshot\x18\t \x01(\v2\x1f.holos.console.v1.UsageSnapshotB\x04\xe2A\x01\x03R\x11lastUsageSnapshot\x12A\n" +
@@ -801,7 +765,8 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\x15REPORTING_MODE_REPORT\x10\x01\x12\x18\n" +
 	"\x14REPORTING_MODE_PAUSE\x10\x02\x12\x17\n" +
 	"\x13REPORTING_MODE_STOP\x10\x03:N\xeaAK\n" +
-	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agent\"\xc3\x03\n" +
+	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agentJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\n" +
+	"public_keyR\x06key_idR\x10enrollment_token\"\xc3\x03\n" +
 	"\rUsageSnapshot\x126\n" +
 	"\x14active_preview_count\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x12activePreviewCount\x12C\n" +
 	"\fobserve_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vobserveTime\x12C\n" +

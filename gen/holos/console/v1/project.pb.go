@@ -14,14 +14,11 @@
 //
 // Organizations, projects and billing accounts are top-level collections, as
 // in Google Cloud. A project names its parent organization and the billing
-// account it is billed to. Agents and enrollment tokens sit under the project
-// they serve.
+// account it is billed to. Agents sit under the project they serve.
 //
 // A project here is a console project, `console.holos.run/Project`. It is
 // not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
 // live in the same repository and both name it `projects/{project}`.
-//
-// ClusterAgentService documents how the agent signs its calls.
 
 package consolev1
 
@@ -82,7 +79,7 @@ type Project struct {
 	DeleteTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
 	// The people who own the project directly. A member of the organization
 	// who creates the project becomes its first owner. An owner of a project
-	// manages it: its enrollment tokens, its agent, its owners and its
+	// manages it: its agent, its owners and its
 	// deletion. Owning a project does not change a person's role in the
 	// organization.
 	//
@@ -565,9 +562,8 @@ type DeleteProjectRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the project, such as `projects/my-project`.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Whether to revoke the project's active agent and delete its unused
-	// enrollment tokens. Unset refuses a project that has either with
-	// FAILED_PRECONDITION.
+	// Whether to revoke the project's active agent. Unset refuses a project
+	// that has one with FAILED_PRECONDITION.
 	Force         bool `protobuf:"varint,2,opt,name=force,proto3" json:"force,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

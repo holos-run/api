@@ -34,8 +34,7 @@ type ProjectRole int32
 const (
 	// The role is not set.
 	ProjectRole_PROJECT_ROLE_UNSPECIFIED ProjectRole = 0
-	// An owner manages the project: its enrollment tokens, its agent, its
-	// members and its deletion.
+	// An owner manages the project: its agent, its members and its deletion.
 	ProjectRole_PROJECT_ROLE_OWNER ProjectRole = 1
 )
 

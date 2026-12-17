@@ -55,7 +55,6 @@ Create, Update and Delete of layers, stacks and data services return a
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
-| EnrollmentToken | `projects/{project}/enrollmentTokens/{enrollment_token}` | Get, List, Create, Delete |
 
 Organizations, projects and billing accounts are top-level, as in Google
 Cloud. A project names its parent organization and the billing account it is
@@ -83,14 +82,16 @@ A project here is a console project, `console.holos.run/Project`. It is
 not a `holos.api.v1` project, `api.holos.run/Project`, though both are named
 `projects/{project}`.
 
-The agent in a customer's cluster calls `ClusterAgentService`: it exchanges an
-enrollment token for an enrolled agent with `ExchangeEnrollmentToken`, then
-sends counts with `ReportUsageSnapshot`. The response tells it when to
-report again and whether to report, pause or stop. The project's owners and
-staff set that with `UpdateAgent`, which changes `reporting_mode` and nothing
-else: the console never sends an agent new code or configuration. It signs every call with its Ed25519
-key. The comment on `ClusterAgentService` in
-`proto/holos/console/v1/cluster_agent.proto` says exactly what it signs.
+The agent in a customer's cluster sends its counts as a
+`ReportUsageSnapshotRequest`, the usage snapshot, and receives a
+`ReportUsageSnapshotResponse`, the directive, which tells it when to report
+again and whether to report, pause or stop. Both are plain messages in
+`proto/holos/console/v1/cluster_agent.proto`. This package defines no
+service that carries them and no way for an agent to enroll or
+authenticate; the system that enrolls the agent defines those. The
+project's owners and staff set the mode with `UpdateAgent`, which changes
+`reporting_mode` and nothing else: the console never sends an agent new code
+or configuration.
 
 ## Layout
 
@@ -128,6 +129,32 @@ and fails if `gen/` is not up to date.
 ## Changes
 
 ### Next release
+
+The console no longer enrolls agents. A new agent enrolls through a
+different system, which carries its reports, so `holos.console.v1` drops its
+enrollment and the signed transport that went with it:
+
+- `EnrollmentTokenService` and the `EnrollmentToken` resource are removed,
+  with `enrollment_token.proto`.
+- `ClusterAgentService` is removed, with both its methods,
+  `ExchangeEnrollmentToken` and `ReportUsageSnapshot`, and the messages
+  `ExchangeEnrollmentTokenRequest` and `ExchangeEnrollmentTokenResponse`.
+  Both methods were authenticated only by the agent's Ed25519 signature,
+  which goes too.
+- `Agent` loses `public_key` (4), `key_id` (5) and `enrollment_token` (6),
+  which only enrollment set. Their numbers and names are reserved.
+
+`ReportUsageSnapshotRequest`, the usage snapshot, and
+`ReportUsageSnapshotResponse`, the directive, stay as plain messages, with
+the same names and fields, for the new agent to carry. `Agent`,
+`AgentService` (Get, List, Update of `reporting_mode`, Revoke),
+`last_usage_snapshot`, `reporting_state` and `reporting_mode` stay.
+`DeleteProjectRequest.force` now only revokes the active agent.
+
+A client that calls a removed service or reads a removed field must stop
+doing so.
+
+### v0.11.0
 
 An agent reports its previews by state, as well as the total that bills:
 

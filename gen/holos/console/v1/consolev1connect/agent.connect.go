@@ -56,19 +56,20 @@ type AgentServiceClient interface {
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
 	// Updates an agent. Only reporting_mode may change: the console may tell an
 	// agent to report, pause or stop, and nothing more. It never sends an
-	// agent new code or configuration. The agent learns the new mode in the
-	// response of its next ReportUsageSnapshot.
+	// agent new code or configuration. The agent learns the new mode from
+	// ReportUsageSnapshotResponse.reporting_mode, the directive it receives in
+	// answer to its next usage snapshot.
 	//
 	// The project's owners, direct or inherited from its organization, and
 	// Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED. A revoked agent is refused with FAILED_PRECONDITION.
 	// The server logs each change, with who made it and when.
 	UpdateAgent(context.Context, *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error)
-	// Revokes an agent's key. The server refuses every later call signed with
-	// the key. The agent stays, so its history can still be read. The
-	// project's owners and the owners of its organization may call it, and so
-	// may Holos staff, so that a
-	// leaked key can be stopped when no owner can be reached.
+	// Revokes an agent. The server refuses every later usage snapshot of the
+	// agent. The agent stays, so its history can still be read. The project's
+	// owners and the owners of its organization may call it, and so may Holos
+	// staff, so that a leaked agent can be stopped when no owner can be
+	// reached.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 
@@ -146,19 +147,20 @@ type AgentServiceHandler interface {
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
 	// Updates an agent. Only reporting_mode may change: the console may tell an
 	// agent to report, pause or stop, and nothing more. It never sends an
-	// agent new code or configuration. The agent learns the new mode in the
-	// response of its next ReportUsageSnapshot.
+	// agent new code or configuration. The agent learns the new mode from
+	// ReportUsageSnapshotResponse.reporting_mode, the directive it receives in
+	// answer to its next usage snapshot.
 	//
 	// The project's owners, direct or inherited from its organization, and
 	// Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED. A revoked agent is refused with FAILED_PRECONDITION.
 	// The server logs each change, with who made it and when.
 	UpdateAgent(context.Context, *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error)
-	// Revokes an agent's key. The server refuses every later call signed with
-	// the key. The agent stays, so its history can still be read. The
-	// project's owners and the owners of its organization may call it, and so
-	// may Holos staff, so that a
-	// leaked key can be stopped when no owner can be reached.
+	// Revokes an agent. The server refuses every later usage snapshot of the
+	// agent. The agent stays, so its history can still be read. The project's
+	// owners and the owners of its organization may call it, and so may Holos
+	// staff, so that a leaked agent can be stopped when no owner can be
+	// reached.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 

@@ -27,139 +27,28 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// The request of ClusterAgentService.ExchangeEnrollmentToken.
-type ExchangeEnrollmentTokenRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The secret of the enrollment token, as CreateEnrollmentToken returned it.
-	// It is an opaque ASCII string with no whitespace. The agent trims any
-	// whitespace around it, such as a line feed at the end of a Secret, before
-	// it sends it.
-	EnrollmentTokenSecret string `protobuf:"bytes,1,opt,name=enrollment_token_secret,json=enrollmentTokenSecret,proto3" json:"enrollment_token_secret,omitempty"`
-	// The agent's Ed25519 public key, 32 bytes, as RFC 8032 encodes it.
-	PublicKey []byte `protobuf:"bytes,2,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
-	// The Kubernetes namespace the agent runs in.
-	Namespace string `protobuf:"bytes,3,opt,name=namespace,proto3" json:"namespace,omitempty"`
-	// The version of the agent, such as `v0.1.0`.
-	AgentVersion  string `protobuf:"bytes,4,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ExchangeEnrollmentTokenRequest) Reset() {
-	*x = ExchangeEnrollmentTokenRequest{}
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ExchangeEnrollmentTokenRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ExchangeEnrollmentTokenRequest) ProtoMessage() {}
-
-func (x *ExchangeEnrollmentTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ExchangeEnrollmentTokenRequest.ProtoReflect.Descriptor instead.
-func (*ExchangeEnrollmentTokenRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_agent_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *ExchangeEnrollmentTokenRequest) GetEnrollmentTokenSecret() string {
-	if x != nil {
-		return x.EnrollmentTokenSecret
-	}
-	return ""
-}
-
-func (x *ExchangeEnrollmentTokenRequest) GetPublicKey() []byte {
-	if x != nil {
-		return x.PublicKey
-	}
-	return nil
-}
-
-func (x *ExchangeEnrollmentTokenRequest) GetNamespace() string {
-	if x != nil {
-		return x.Namespace
-	}
-	return ""
-}
-
-func (x *ExchangeEnrollmentTokenRequest) GetAgentVersion() string {
-	if x != nil {
-		return x.AgentVersion
-	}
-	return ""
-}
-
-// The response of ClusterAgentService.ExchangeEnrollmentToken.
-type ExchangeEnrollmentTokenResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The enrolled agent. Its name is the name the agent sends in every later
-	// call.
-	Agent         *Agent `protobuf:"bytes,1,opt,name=agent,proto3" json:"agent,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ExchangeEnrollmentTokenResponse) Reset() {
-	*x = ExchangeEnrollmentTokenResponse{}
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ExchangeEnrollmentTokenResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ExchangeEnrollmentTokenResponse) ProtoMessage() {}
-
-func (x *ExchangeEnrollmentTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ExchangeEnrollmentTokenResponse.ProtoReflect.Descriptor instead.
-func (*ExchangeEnrollmentTokenResponse) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_agent_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *ExchangeEnrollmentTokenResponse) GetAgent() *Agent {
-	if x != nil {
-		return x.Agent
-	}
-	return nil
-}
-
-// The request of ClusterAgentService.ReportUsageSnapshot.
+// ReportUsageSnapshotRequest is the usage snapshot an agent sends: what it
+// counted at one moment, the previews of its namespace. The server adds up
+// preview-hours from the snapshots, by its own clock. The agent sends one
+// every report_interval of the last directive it received, and the answer to
+// each is a ReportUsageSnapshotResponse.
+//
+// The two are plain messages, the payloads an agent sends and receives.
+// This package defines no service that carries them, and no way for an
+// agent to enroll or to authenticate: the system that enrolls the agent and
+// carries its reports defines those. They keep the names they had when a
+// service of this package carried them, so they stay the same on the wire
+// and in code.
 type ReportUsageSnapshotRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The resource name of the agent, as ExchangeEnrollmentToken returned it.
+	// The resource name of the agent that counted, such as
+	// `projects/my-project/agents/0f8b...`.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the agent picks for the snapshot. A retry of the same snapshot
 	// sends the same request_id, and the server counts the snapshot once. The
 	// server keeps each request_id of an agent for at least 24 hours. A
 	// request_id the agent already used returns the first snapshot unchanged,
-	// whatever the rest of the new request says.
+	// whatever the rest of the new snapshot says.
 	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// The number of previews that bill: every preview Stack of the namespace
 	// that is not being deleted, whatever its state, whether Creating, Ready,
@@ -197,7 +86,7 @@ type ReportUsageSnapshotRequest struct {
 
 func (x *ReportUsageSnapshotRequest) Reset() {
 	*x = ReportUsageSnapshotRequest{}
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[2]
+	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -209,7 +98,7 @@ func (x *ReportUsageSnapshotRequest) String() string {
 func (*ReportUsageSnapshotRequest) ProtoMessage() {}
 
 func (x *ReportUsageSnapshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[2]
+	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -222,7 +111,7 @@ func (x *ReportUsageSnapshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportUsageSnapshotRequest.ProtoReflect.Descriptor instead.
 func (*ReportUsageSnapshotRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_agent_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_v1_cluster_agent_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ReportUsageSnapshotRequest) GetName() string {
@@ -288,7 +177,9 @@ func (x *ReportUsageSnapshotRequest) GetFailedPreviewCount() int32 {
 	return 0
 }
 
-// The response of ClusterAgentService.ReportUsageSnapshot.
+// ReportUsageSnapshotResponse is the directive an agent receives in answer
+// to each usage snapshot: the snapshot as the server stored it, when to
+// report again, and whether to report, pause or stop.
 type ReportUsageSnapshotResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The snapshot as the server accepted it, with the time the server
@@ -303,13 +194,14 @@ type ReportUsageSnapshotResponse struct {
 	//
 	//   - REPORTING_MODE_REPORT: the agent sends its counts every
 	//     report_interval.
-	//   - REPORTING_MODE_PAUSE: the agent keeps its key and sends a snapshot
-	//     with no counts, only request_id, observe_time and agent_version,
-	//     every report_interval, to learn when to report again. The server
-	//     ignores any counts sent while paused: they add no preview-hours.
+	//   - REPORTING_MODE_PAUSE: the agent keeps running and sends a snapshot
+	//     with no counts, only name, request_id, observe_time and
+	//     agent_version, every report_interval, to learn when to report again.
+	//     The server ignores any counts sent while paused: they add no
+	//     preview-hours.
 	//   - REPORTING_MODE_STOP: the agent sends nothing until its Pod restarts,
-	//     and reports itself not Ready. After a restart it calls once and
-	//     follows the mode it gets.
+	//     and reports itself not Ready. After a restart it sends one snapshot
+	//     and follows the mode it gets.
 	//
 	// Unset means REPORTING_MODE_REPORT, so a server that does not set it
 	// keeps an agent reporting.
@@ -320,7 +212,7 @@ type ReportUsageSnapshotResponse struct {
 
 func (x *ReportUsageSnapshotResponse) Reset() {
 	*x = ReportUsageSnapshotResponse{}
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[3]
+	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -332,7 +224,7 @@ func (x *ReportUsageSnapshotResponse) String() string {
 func (*ReportUsageSnapshotResponse) ProtoMessage() {}
 
 func (x *ReportUsageSnapshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[3]
+	mi := &file_holos_console_v1_cluster_agent_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -345,7 +237,7 @@ func (x *ReportUsageSnapshotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportUsageSnapshotResponse.ProtoReflect.Descriptor instead.
 func (*ReportUsageSnapshotResponse) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_agent_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_cluster_agent_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ReportUsageSnapshotResponse) GetUsageSnapshot() *UsageSnapshot {
@@ -373,15 +265,7 @@ var File_holos_console_v1_cluster_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"\n" +
-	"$holos/console/v1/cluster_agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cholos/console/v1/agent.proto\"\xd2\x01\n" +
-	"\x1eExchangeEnrollmentTokenRequest\x12<\n" +
-	"\x17enrollment_token_secret\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x15enrollmentTokenSecret\x12#\n" +
-	"\n" +
-	"public_key\x18\x02 \x01(\fB\x04\xe2A\x01\x02R\tpublicKey\x12\"\n" +
-	"\tnamespace\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\x12)\n" +
-	"\ragent_version\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\fagentVersion\"P\n" +
-	"\x1fExchangeEnrollmentTokenResponse\x12-\n" +
-	"\x05agent\x18\x01 \x01(\v2\x17.holos.console.v1.AgentR\x05agent\"\x99\x04\n" +
+	"$holos/console/v1/cluster_agent.proto\x12\x10holos.console.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cholos/console/v1/agent.proto\"\x99\x04\n" +
 	"\x1aReportUsageSnapshotRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x04name\x12+\n" +
@@ -398,10 +282,7 @@ const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"\x1bReportUsageSnapshotResponse\x12F\n" +
 	"\x0eusage_snapshot\x18\x01 \x01(\v2\x1f.holos.console.v1.UsageSnapshotR\rusageSnapshot\x12B\n" +
 	"\x0freport_interval\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x0ereportInterval\x12L\n" +
-	"\x0ereporting_mode\x18\x03 \x01(\x0e2%.holos.console.v1.Agent.ReportingModeR\rreportingMode2\x8a\x03\n" +
-	"\x13ClusterAgentService\x12\xa6\x01\n" +
-	"\x17ExchangeEnrollmentToken\x120.holos.console.v1.ExchangeEnrollmentTokenRequest\x1a1.holos.console.v1.ExchangeEnrollmentTokenResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1:exchangeEnrollmentToken\x12\xb1\x01\n" +
-	"\x13ReportUsageSnapshot\x12,.holos.console.v1.ReportUsageSnapshotRequest\x1a-.holos.console.v1.ReportUsageSnapshotResponse\"=\x82\xd3\xe4\x93\x027:\x01*\"2/v1/{name=projects/*/agents/*}:reportUsageSnapshot\x1a\x16\xcaA\x13console.holos.buildBd\n" +
+	"\x0ereporting_mode\x18\x03 \x01(\x0e2%.holos.console.v1.Agent.ReportingModeR\rreportingModeBd\n" +
 	"\x14run.holos.console.v1B\x11ClusterAgentProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
@@ -416,33 +297,25 @@ func file_holos_console_v1_cluster_agent_proto_rawDescGZIP() []byte {
 	return file_holos_console_v1_cluster_agent_proto_rawDescData
 }
 
-var file_holos_console_v1_cluster_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_holos_console_v1_cluster_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_holos_console_v1_cluster_agent_proto_goTypes = []any{
-	(*ExchangeEnrollmentTokenRequest)(nil),  // 0: holos.console.v1.ExchangeEnrollmentTokenRequest
-	(*ExchangeEnrollmentTokenResponse)(nil), // 1: holos.console.v1.ExchangeEnrollmentTokenResponse
-	(*ReportUsageSnapshotRequest)(nil),      // 2: holos.console.v1.ReportUsageSnapshotRequest
-	(*ReportUsageSnapshotResponse)(nil),     // 3: holos.console.v1.ReportUsageSnapshotResponse
-	(*Agent)(nil),                           // 4: holos.console.v1.Agent
-	(*timestamppb.Timestamp)(nil),           // 5: google.protobuf.Timestamp
-	(*UsageSnapshot)(nil),                   // 6: holos.console.v1.UsageSnapshot
-	(*durationpb.Duration)(nil),             // 7: google.protobuf.Duration
-	(Agent_ReportingMode)(0),                // 8: holos.console.v1.Agent.ReportingMode
+	(*ReportUsageSnapshotRequest)(nil),  // 0: holos.console.v1.ReportUsageSnapshotRequest
+	(*ReportUsageSnapshotResponse)(nil), // 1: holos.console.v1.ReportUsageSnapshotResponse
+	(*timestamppb.Timestamp)(nil),       // 2: google.protobuf.Timestamp
+	(*UsageSnapshot)(nil),               // 3: holos.console.v1.UsageSnapshot
+	(*durationpb.Duration)(nil),         // 4: google.protobuf.Duration
+	(Agent_ReportingMode)(0),            // 5: holos.console.v1.Agent.ReportingMode
 }
 var file_holos_console_v1_cluster_agent_proto_depIdxs = []int32{
-	4, // 0: holos.console.v1.ExchangeEnrollmentTokenResponse.agent:type_name -> holos.console.v1.Agent
-	5, // 1: holos.console.v1.ReportUsageSnapshotRequest.observe_time:type_name -> google.protobuf.Timestamp
-	6, // 2: holos.console.v1.ReportUsageSnapshotResponse.usage_snapshot:type_name -> holos.console.v1.UsageSnapshot
-	7, // 3: holos.console.v1.ReportUsageSnapshotResponse.report_interval:type_name -> google.protobuf.Duration
-	8, // 4: holos.console.v1.ReportUsageSnapshotResponse.reporting_mode:type_name -> holos.console.v1.Agent.ReportingMode
-	0, // 5: holos.console.v1.ClusterAgentService.ExchangeEnrollmentToken:input_type -> holos.console.v1.ExchangeEnrollmentTokenRequest
-	2, // 6: holos.console.v1.ClusterAgentService.ReportUsageSnapshot:input_type -> holos.console.v1.ReportUsageSnapshotRequest
-	1, // 7: holos.console.v1.ClusterAgentService.ExchangeEnrollmentToken:output_type -> holos.console.v1.ExchangeEnrollmentTokenResponse
-	3, // 8: holos.console.v1.ClusterAgentService.ReportUsageSnapshot:output_type -> holos.console.v1.ReportUsageSnapshotResponse
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	2, // 0: holos.console.v1.ReportUsageSnapshotRequest.observe_time:type_name -> google.protobuf.Timestamp
+	3, // 1: holos.console.v1.ReportUsageSnapshotResponse.usage_snapshot:type_name -> holos.console.v1.UsageSnapshot
+	4, // 2: holos.console.v1.ReportUsageSnapshotResponse.report_interval:type_name -> google.protobuf.Duration
+	5, // 3: holos.console.v1.ReportUsageSnapshotResponse.reporting_mode:type_name -> holos.console.v1.Agent.ReportingMode
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_agent_proto_init() }
@@ -457,9 +330,9 @@ func file_holos_console_v1_cluster_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_cluster_agent_proto_rawDesc), len(file_holos_console_v1_cluster_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   2,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   0,
 		},
 		GoTypes:           file_holos_console_v1_cluster_agent_proto_goTypes,
 		DependencyIndexes: file_holos_console_v1_cluster_agent_proto_depIdxs,

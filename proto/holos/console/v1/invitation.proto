@@ -159,8 +159,7 @@ message CreateInvitationRequest {
 enum Role {
   // The role is not set.
   ROLE_UNSPECIFIED = 0;
-  // An owner manages the organization's projects, agents and enrollment
-  // tokens.
+  // An owner manages the organization's projects and agents.
   ROLE_OWNER = 1;
   // A member reads the organization's projects, agents and usage.
   ROLE_MEMBER = 2;

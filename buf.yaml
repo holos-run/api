@@ -21,3 +21,18 @@ breaking:
   # check. Remove this entry once main no longer holds that package.
   ignore:
     - proto/holos/dashboard
+  # The console no longer enrolls agents: EnrollmentTokenService, the
+  # EnrollmentToken resource, ClusterAgentService and its exchange messages
+  # were removed, with the Agent fields that only enrollment set, whose
+  # numbers and names are reserved. The usage snapshot and directive messages
+  # stay. This lets only these four rules pass, and only in the files that
+  # held what was removed. Remove this entry once main holds the removal.
+  ignore_only:
+    FILE_NO_DELETE:
+      - proto/holos/console/v1/enrollment_token.proto
+    FIELD_NO_DELETE:
+      - proto/holos/console/v1/agent.proto
+    MESSAGE_NO_DELETE:
+      - proto/holos/console/v1/cluster_agent.proto
+    SERVICE_NO_DELETE:
+      - proto/holos/console/v1/cluster_agent.proto
