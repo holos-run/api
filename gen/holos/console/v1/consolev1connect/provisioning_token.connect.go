@@ -53,15 +53,16 @@ const (
 // ProvisioningTokenServiceClient is a client for the holos.console.v1.ProvisioningTokenService
 // service.
 type ProvisioningTokenServiceClient interface {
-	// Gets a provisioning token. The response never holds the token itself.
+	// Gets a provisioning token. The response never holds the token itself
+	// or its install_uri.
 	GetProvisioningToken(context.Context, *connect.Request[v1.GetProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
 	// Lists the provisioning tokens of a project, newest first, in every
-	// state. The response never holds the token itself.
+	// state. The response never holds the token itself or its install_uri.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
 	// Creates a provisioning token. A site must bind it within 10 minutes,
-	// before its expire_time. The response
-	// holds the token itself. It is the only response that does, so the
-	// caller must keep it.
+	// before its expire_time. The response holds the token's one-time
+	// install_uri. It is the only response that does. No response holds the
+	// token itself: the install URI serves it, once.
 	//
 	// In the same change, it cancels the project's ACTIVE or BOUND token, if
 	// there is one, as CancelProvisioningToken does. A deleted project is
@@ -150,15 +151,16 @@ func (c *provisioningTokenServiceClient) CancelProvisioningToken(ctx context.Con
 // ProvisioningTokenServiceHandler is an implementation of the
 // holos.console.v1.ProvisioningTokenService service.
 type ProvisioningTokenServiceHandler interface {
-	// Gets a provisioning token. The response never holds the token itself.
+	// Gets a provisioning token. The response never holds the token itself
+	// or its install_uri.
 	GetProvisioningToken(context.Context, *connect.Request[v1.GetProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
 	// Lists the provisioning tokens of a project, newest first, in every
-	// state. The response never holds the token itself.
+	// state. The response never holds the token itself or its install_uri.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
 	// Creates a provisioning token. A site must bind it within 10 minutes,
-	// before its expire_time. The response
-	// holds the token itself. It is the only response that does, so the
-	// caller must keep it.
+	// before its expire_time. The response holds the token's one-time
+	// install_uri. It is the only response that does. No response holds the
+	// token itself: the install URI serves it, once.
 	//
 	// In the same change, it cancels the project's ACTIVE or BOUND token, if
 	// there is one, as CancelProvisioningToken does. A deleted project is
