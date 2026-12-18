@@ -69,10 +69,10 @@ type AgentServiceClient interface {
 	// agent, revokes its NATS user, which cuts its site off the hub at once,
 	// and writes its directive with REPORTING_MODE_STOP. The agent stays,
 	// with revoke_reason REVOKE_REASON_REVOKED_BY_USER and the caller as
-	// revoker, so its history can still be read. The project's
-	// owners and the owners of its organization may call it, and so may Holos
-	// staff, so that a leaked agent can be stopped when no owner can be
-	// reached.
+	// revoker, or with staff_revoker set when Holos staff call it as staff,
+	// so its history can still be read. The project's owners and the owners
+	// of its organization may call it, and so may Holos staff, so that a
+	// leaked agent can be stopped when no owner can be reached.
 	//
 	// The agent's NATS user is revoked for good: the console never mints a
 	// user for its NATS public key again. When the agent's provisioning token
@@ -171,10 +171,10 @@ type AgentServiceHandler interface {
 	// agent, revokes its NATS user, which cuts its site off the hub at once,
 	// and writes its directive with REPORTING_MODE_STOP. The agent stays,
 	// with revoke_reason REVOKE_REASON_REVOKED_BY_USER and the caller as
-	// revoker, so its history can still be read. The project's
-	// owners and the owners of its organization may call it, and so may Holos
-	// staff, so that a leaked agent can be stopped when no owner can be
-	// reached.
+	// revoker, or with staff_revoker set when Holos staff call it as staff,
+	// so its history can still be read. The project's owners and the owners
+	// of its organization may call it, and so may Holos staff, so that a
+	// leaked agent can be stopped when no owner can be reached.
 	//
 	// The agent's NATS user is revoked for good: the console never mints a
 	// user for its NATS public key again. When the agent's provisioning token

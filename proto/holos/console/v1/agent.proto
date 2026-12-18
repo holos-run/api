@@ -58,10 +58,10 @@ service AgentService {
   // agent, revokes its NATS user, which cuts its site off the hub at once,
   // and writes its directive with REPORTING_MODE_STOP. The agent stays,
   // with revoke_reason REVOKE_REASON_REVOKED_BY_USER and the caller as
-  // revoker, so its history can still be read. The project's
-  // owners and the owners of its organization may call it, and so may Holos
-  // staff, so that a leaked agent can be stopped when no owner can be
-  // reached.
+  // revoker, or with staff_revoker set when Holos staff call it as staff,
+  // so its history can still be read. The project's owners and the owners
+  // of its organization may call it, and so may Holos staff, so that a
+  // leaked agent can be stopped when no owner can be reached.
   //
   // The agent's NATS user is revoked for good: the console never mints a
   // user for its NATS public key again. When the agent's provisioning token
@@ -255,8 +255,9 @@ message Agent {
     REVOKE_REASON_UNSPECIFIED = 0;
     // A person revoked it with RevokeAgent. revoker says who.
     REVOKE_REASON_REVOKED_BY_USER = 1;
-    // A new agent's site first connected to the hub, so the console revoked
-    // the project's previous agent.
+    // A new agent's site first connected to the hub, or a new agent
+    // enrolled without a provisioning token, so the console revoked the
+    // project's previous agent.
     REVOKE_REASON_REPLACED_BY_NEW_AGENT = 2;
     // ProjectService.DeleteProject revoked it.
     REVOKE_REASON_PROJECT_DELETED = 3;
@@ -285,12 +286,21 @@ message Agent {
   RevokeReason revoke_reason = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The id of the WorkOS user who revoked the agent with RevokeAgent, such
-  // as `user_01HXYZ...`. Empty for any other revoke_reason.
+  // as `user_01HXYZ...`. Empty for any other revoke_reason, and empty when
+  // staff_revoker is true.
   string revoker = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The revoker's email address when they revoked the agent, for display.
-  // Empty when the sign-in did not name one.
+  // Empty when the sign-in did not name one, and empty when
+  // staff_revoker is true.
   string revoker_email = 24 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the revoker was Holos staff: staff revoked the agent with
+  // RevokeAgent, acting as staff rather than as an owner of the project.
+  // The server does not name a staff member to a customer: when it is
+  // true, revoker and revoker_email are empty, and a client shows
+  // `Holos staff`.
+  bool staff_revoker = 25 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // UsageSnapshot is what an agent counted at one moment.

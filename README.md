@@ -196,6 +196,9 @@ can see why one was cut off. This adds, all output only:
   why.
 - `Agent.revoker` (23) and `Agent.revoker_email` (24): who revoked the agent
   with `RevokeAgent`. Empty for any other reason.
+- `Agent.staff_revoker` (25): the revoker was Holos staff, acting as staff.
+  Then `revoker` and `revoker_email` are empty, so that no staff member is
+  named to a customer.
 - `Project.active_agent_count` (11): the number of the project's active
   agents, which `DeleteProject` with force revokes.
 
