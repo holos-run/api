@@ -130,7 +130,9 @@ func (x *MintAgentUserRequest) GetNamespace() string {
 type MintAgentUserResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the site's agent, such as
-	// `projects/my-project/agents/0f8b...`.
+	// `projects/my-project/placements/dev-east/agents/0f8b...` for an agent
+	// of a placement, or `projects/my-project/agents/0f8b...` for one of a
+	// project with no placement.
 	Agent string `protobuf:"bytes,1,opt,name=agent,proto3" json:"agent,omitempty"`
 	// The resource name of the organization of the agent's project, such as
 	// `organizations/acme`.
@@ -150,8 +152,13 @@ type MintAgentUserResponse struct {
 	// the Unix epoch, an absolute time and not a duration. The console picks
 	// it, one year after the mint.
 	ServerClaimsExpireTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=server_claims_expire_time,json=serverClaimsExpireTime,proto3" json:"server_claims_expire_time,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// The full resource name of the cluster the agent's placement is on, such
+	// as `organizations/acme/clusters/dev-east`. Its ID, the last part, is
+	// the ID of the placement. Empty for an
+	// agent of a project with no placement.
+	Cluster       string `protobuf:"bytes,6,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MintAgentUserResponse) Reset() {
@@ -219,6 +226,13 @@ func (x *MintAgentUserResponse) GetServerClaimsExpireTime() *timestamppb.Timesta
 	return nil
 }
 
+func (x *MintAgentUserResponse) GetCluster() string {
+	if x != nil {
+		return x.Cluster
+	}
+	return ""
+}
+
 var File_holos_console_provisioning_v1_provisioning_proto protoreflect.FileDescriptor
 
 const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
@@ -229,7 +243,7 @@ const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
 	"\bidentity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\bidentity\x12%\n" +
 	"\vpublic_nkey\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\n" +
 	"publicNkey\x12\"\n" +
-	"\tnamespace\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\"\xc0\x02\n" +
+	"\tnamespace\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tnamespace\"\xfa\x02\n" +
 	"\x15MintAgentUserResponse\x122\n" +
 	"\x05agent\x18\x01 \x01(\tB\x1c\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x05agent\x12G\n" +
@@ -238,7 +252,9 @@ const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
 	"\aproject\x18\x03 \x01(\tB\x1e\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\aproject\x12\x19\n" +
 	"\buser_jwt\x18\x04 \x01(\tR\auserJwt\x12U\n" +
-	"\x19server_claims_expire_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x16serverClaimsExpireTime2\xac\x01\n" +
+	"\x19server_claims_expire_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x16serverClaimsExpireTime\x128\n" +
+	"\acluster\x18\x06 \x01(\tB\x1e\xfaA\x1b\n" +
+	"\x19console.holos.run/ClusterR\acluster2\xac\x01\n" +
 	"\x13ProvisioningService\x12z\n" +
 	"\rMintAgentUser\x123.holos.console.provisioning.v1.MintAgentUserRequest\x1a4.holos.console.provisioning.v1.MintAgentUserResponse\x1a\x19\xcaA\x16holos-console.internalB\x83\x01\n" +
 	"!run.holos.console.provisioning.v1B\x11ProvisioningProtoP\x01ZIgithub.com/holos-run/api/gen/holos/console/provisioning/v1;provisioningv1b\x06proto3"

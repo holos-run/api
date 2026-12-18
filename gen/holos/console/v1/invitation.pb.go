@@ -36,6 +36,10 @@ const (
 	Role_ROLE_OWNER Role = 1
 	// A member reads the organization's projects, agents and usage.
 	Role_ROLE_MEMBER Role = 2
+	// A cluster admin has every permission of a member, may claim projects,
+	// and enrolls brokers on the organization's clusters, which makes them
+	// managed. Its WorkOS role slug is `cluster-admin`.
+	Role_ROLE_CLUSTER_ADMIN Role = 3
 )
 
 // Enum value maps for Role.
@@ -44,11 +48,13 @@ var (
 		0: "ROLE_UNSPECIFIED",
 		1: "ROLE_OWNER",
 		2: "ROLE_MEMBER",
+		3: "ROLE_CLUSTER_ADMIN",
 	}
 	Role_value = map[string]int32{
-		"ROLE_UNSPECIFIED": 0,
-		"ROLE_OWNER":       1,
-		"ROLE_MEMBER":      2,
+		"ROLE_UNSPECIFIED":   0,
+		"ROLE_OWNER":         1,
+		"ROLE_MEMBER":        2,
+		"ROLE_CLUSTER_ADMIN": 3,
 	}
 )
 
@@ -513,12 +519,13 @@ const file_holos_console_v1_invitation_proto_rawDesc = "" +
 	"\n" +
 	"invitation\x18\x02 \x01(\v2\x1c.holos.console.v1.InvitationB\x04\xe2A\x01\x02R\n" +
 	"invitation\x12)\n" +
-	"\rinvitation_id\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\finvitationId*=\n" +
+	"\rinvitation_id\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\finvitationId*U\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
 	"ROLE_OWNER\x10\x01\x12\x0f\n" +
-	"\vROLE_MEMBER\x10\x022\x9e\x04\n" +
+	"\vROLE_MEMBER\x10\x02\x12\x16\n" +
+	"\x12ROLE_CLUSTER_ADMIN\x10\x032\x9e\x04\n" +
 	"\x11InvitationService\x12\x8e\x01\n" +
 	"\rGetInvitation\x12&.holos.console.v1.GetInvitationRequest\x1a\x1c.holos.console.v1.Invitation\"7\xdaA\x04name\x82\xd3\xe4\x93\x02*\x12(/v1/{name=organizations/*/invitations/*}\x12\xa1\x01\n" +
 	"\x0fListInvitations\x12(.holos.console.v1.ListInvitationsRequest\x1a).holos.console.v1.ListInvitationsResponse\"9\xdaA\x06parent\x82\xd3\xe4\x93\x02*\x12(/v1/{parent=organizations/*}/invitations\x12\xbb\x01\n" +

@@ -152,7 +152,9 @@ message MintAgentUserRequest {
 // The response of ProvisioningService.MintAgentUser.
 message MintAgentUserResponse {
   // The resource name of the site's agent, such as
-  // `projects/my-project/agents/0f8b...`.
+  // `projects/my-project/placements/dev-east/agents/0f8b...` for an agent
+  // of a placement, or `projects/my-project/agents/0f8b...` for one of a
+  // project with no placement.
   string agent = 1 [(google.api.resource_reference).type = "console.holos.run/Agent"];
 
   // The resource name of the organization of the agent's project, such as
@@ -176,4 +178,10 @@ message MintAgentUserResponse {
   // the Unix epoch, an absolute time and not a duration. The console picks
   // it, one year after the mint.
   google.protobuf.Timestamp server_claims_expire_time = 5;
+
+  // The full resource name of the cluster the agent's placement is on, such
+  // as `organizations/acme/clusters/dev-east`. Its ID, the last part, is
+  // the ID of the placement. Empty for an
+  // agent of a project with no placement.
+  string cluster = 6 [(google.api.resource_reference).type = "console.holos.run/Cluster"];
 }

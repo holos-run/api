@@ -12,7 +12,9 @@
 //
 // Organizations, projects and billing accounts are top-level collections, as
 // in Google Cloud. A project names its parent organization and the billing
-// account it is billed to. Agents sit under the project they serve.
+// account it is billed to. Clusters are top-level too, each with its
+// organization in parent. A project is claimed on clusters, and each
+// placement, the project on one cluster, holds that cluster's agents.
 //
 // A project here is a console project, `console.holos.run/Project`. It is
 // not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
@@ -66,6 +68,12 @@ const (
 	// ProjectServiceUndeleteProjectProcedure is the fully-qualified name of the ProjectService's
 	// UndeleteProject RPC.
 	ProjectServiceUndeleteProjectProcedure = "/holos.console.v1.ProjectService/UndeleteProject"
+	// ProjectServiceClaimProjectProcedure is the fully-qualified name of the ProjectService's
+	// ClaimProject RPC.
+	ProjectServiceClaimProjectProcedure = "/holos.console.v1.ProjectService/ClaimProject"
+	// ProjectServiceReleaseProjectProcedure is the fully-qualified name of the ProjectService's
+	// ReleaseProject RPC.
+	ProjectServiceReleaseProjectProcedure = "/holos.console.v1.ProjectService/ReleaseProject"
 	// ProjectServiceQueryProjectUsageProcedure is the fully-qualified name of the ProjectService's
 	// QueryProjectUsage RPC.
 	ProjectServiceQueryProjectUsageProcedure = "/holos.console.v1.ProjectService/QueryProjectUsage"
@@ -79,14 +87,19 @@ type ProjectServiceClient interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	// Deprecated: use ClaimProject, which makes a project and places it on
+	// clusters. This method stays while the console's web client calls it.
+	//
 	// Creates a project in an organization, billed to a billing account of
-	// that organization. This is how a person claims a project. A member of
+	// that organization, on no cluster. A member of
 	// the organization with the Project Creator role may call it, signed in to
 	// that organization, and so may Holos staff. The role grants the WorkOS
 	// permission `projects:create`, which every member has by default. A
 	// member who creates a project becomes its first owner and stays a member
 	// of the organization; a project staff create has no owner. Other callers
 	// are refused with PERMISSION_DENIED.
+	//
+	// Deprecated: do not use.
 	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
 	// changed. Only Holos staff may call it. Other callers are refused with
@@ -98,6 +111,10 @@ type ProjectServiceClient interface {
 	// ListProjects leaves it out unless show_deleted is set. Every other change
 	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
 	// deleted project is refused with NOT_FOUND.
+	//
+	// A project with a placement that is not released is refused with
+	// FAILED_PRECONDITION, force or not: release it from its clusters with
+	// ReleaseProject first.
 	//
 	// A project with an active agent is refused with FAILED_PRECONDITION
 	// unless force is set. With force, the delete revokes its active agents,
@@ -123,6 +140,54 @@ type ProjectServiceClient interface {
 	// staff. An owner of the project's organization is an inherited owner of
 	// the project. Other callers are refused with PERMISSION_DENIED.
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
+	// Claims a project on clusters. It makes the project when it does not
+	// exist, and places it on each named cluster it is not placed on yet. It
+	// never removes a cluster: ReleaseProject does. On a cluster the project
+	// is placed on already, a claim revives a RELEASED placement and retries
+	// a REFUSED one, and leaves a placement in any other state as it is, so a
+	// repeated claim changes nothing. A claim does not revive the placements
+	// of a deleted cluster whose ID was registered again: it makes a fresh
+	// one.
+	//
+	// It returns the project at once, with a summary of each placement in
+	// placements. It does not wait for a cluster to be ready, since a cluster
+	// can be offline for days. Read the project or its placements again to
+	// follow them.
+	//
+	// To make a project, a member of the parent organization with the Project
+	// Creator role may call it, signed in to that organization, and so may
+	// Holos staff. The member becomes the project's first owner. On a project
+	// that exists, its owners may call it, direct or inherited, and so may
+	// Holos staff.
+	//
+	// The server checks, in this order:
+	//
+	//  1. The request is well formed. A project ID or cluster ID that breaks
+	//     the ID rule is refused with INVALID_ARGUMENT, naming the part that
+	//     fails. This holds for a project made before the rule too: it cannot
+	//     be claimed on a cluster.
+	//  2. The project ID is free, or names a project the caller can read. An
+	//     ID held by a project of another organization, by a project the
+	//     caller cannot read, or by a deleted project, is refused with
+	//     ALREADY_EXISTS. The error names no organization.
+	//  3. The caller may claim. A caller who can read the project and is not
+	//     its owner is refused with PERMISSION_DENIED, and so is a caller who
+	//     may not make a project in the parent.
+	//  4. Each cluster ID names a cluster of the project's organization. Any
+	//     other is refused with NOT_FOUND.
+	ClaimProject(context.Context, *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error)
+	// Releases a project from clusters. On an unmanaged cluster the placement
+	// is released at once and its agents are cut off; the console deletes
+	// nothing on the cluster. On a managed cluster the placement is releasing
+	// until the cluster's broker answers. The project itself stays.
+	//
+	// It is all or nothing: when any named cluster is refused, no placement
+	// changes. A cluster the project is not placed on is refused with
+	// FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+	//
+	// The project's owners may call it, direct or inherited, and so may Holos
+	// staff. Other callers are refused with PERMISSION_DENIED.
+	ReleaseProject(context.Context, *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
 	// in the range. Since the console revokes a project's previous agent when
@@ -181,6 +246,18 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("UndeleteProject")),
 			connect.WithClientOptions(opts...),
 		),
+		claimProject: connect.NewClient[v1.ClaimProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceClaimProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ClaimProject")),
+			connect.WithClientOptions(opts...),
+		),
+		releaseProject: connect.NewClient[v1.ReleaseProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceReleaseProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ReleaseProject")),
+			connect.WithClientOptions(opts...),
+		),
 		queryProjectUsage: connect.NewClient[v1.QueryProjectUsageRequest, v1.QueryProjectUsageResponse](
 			httpClient,
 			baseURL+ProjectServiceQueryProjectUsageProcedure,
@@ -198,6 +275,8 @@ type projectServiceClient struct {
 	updateProject     *connect.Client[v1.UpdateProjectRequest, v1.Project]
 	deleteProject     *connect.Client[v1.DeleteProjectRequest, v1.Project]
 	undeleteProject   *connect.Client[v1.UndeleteProjectRequest, v1.Project]
+	claimProject      *connect.Client[v1.ClaimProjectRequest, v1.Project]
+	releaseProject    *connect.Client[v1.ReleaseProjectRequest, v1.Project]
 	queryProjectUsage *connect.Client[v1.QueryProjectUsageRequest, v1.QueryProjectUsageResponse]
 }
 
@@ -212,6 +291,8 @@ func (c *projectServiceClient) ListProjects(ctx context.Context, req *connect.Re
 }
 
 // CreateProject calls holos.console.v1.ProjectService.CreateProject.
+//
+// Deprecated: do not use.
 func (c *projectServiceClient) CreateProject(ctx context.Context, req *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error) {
 	return c.createProject.CallUnary(ctx, req)
 }
@@ -231,6 +312,16 @@ func (c *projectServiceClient) UndeleteProject(ctx context.Context, req *connect
 	return c.undeleteProject.CallUnary(ctx, req)
 }
 
+// ClaimProject calls holos.console.v1.ProjectService.ClaimProject.
+func (c *projectServiceClient) ClaimProject(ctx context.Context, req *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.claimProject.CallUnary(ctx, req)
+}
+
+// ReleaseProject calls holos.console.v1.ProjectService.ReleaseProject.
+func (c *projectServiceClient) ReleaseProject(ctx context.Context, req *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.releaseProject.CallUnary(ctx, req)
+}
+
 // QueryProjectUsage calls holos.console.v1.ProjectService.QueryProjectUsage.
 func (c *projectServiceClient) QueryProjectUsage(ctx context.Context, req *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error) {
 	return c.queryProjectUsage.CallUnary(ctx, req)
@@ -244,14 +335,19 @@ type ProjectServiceHandler interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	// Deprecated: use ClaimProject, which makes a project and places it on
+	// clusters. This method stays while the console's web client calls it.
+	//
 	// Creates a project in an organization, billed to a billing account of
-	// that organization. This is how a person claims a project. A member of
+	// that organization, on no cluster. A member of
 	// the organization with the Project Creator role may call it, signed in to
 	// that organization, and so may Holos staff. The role grants the WorkOS
 	// permission `projects:create`, which every member has by default. A
 	// member who creates a project becomes its first owner and stays a member
 	// of the organization; a project staff create has no owner. Other callers
 	// are refused with PERMISSION_DENIED.
+	//
+	// Deprecated: do not use.
 	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
 	// changed. Only Holos staff may call it. Other callers are refused with
@@ -263,6 +359,10 @@ type ProjectServiceHandler interface {
 	// ListProjects leaves it out unless show_deleted is set. Every other change
 	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
 	// deleted project is refused with NOT_FOUND.
+	//
+	// A project with a placement that is not released is refused with
+	// FAILED_PRECONDITION, force or not: release it from its clusters with
+	// ReleaseProject first.
 	//
 	// A project with an active agent is refused with FAILED_PRECONDITION
 	// unless force is set. With force, the delete revokes its active agents,
@@ -288,6 +388,54 @@ type ProjectServiceHandler interface {
 	// staff. An owner of the project's organization is an inherited owner of
 	// the project. Other callers are refused with PERMISSION_DENIED.
 	UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error)
+	// Claims a project on clusters. It makes the project when it does not
+	// exist, and places it on each named cluster it is not placed on yet. It
+	// never removes a cluster: ReleaseProject does. On a cluster the project
+	// is placed on already, a claim revives a RELEASED placement and retries
+	// a REFUSED one, and leaves a placement in any other state as it is, so a
+	// repeated claim changes nothing. A claim does not revive the placements
+	// of a deleted cluster whose ID was registered again: it makes a fresh
+	// one.
+	//
+	// It returns the project at once, with a summary of each placement in
+	// placements. It does not wait for a cluster to be ready, since a cluster
+	// can be offline for days. Read the project or its placements again to
+	// follow them.
+	//
+	// To make a project, a member of the parent organization with the Project
+	// Creator role may call it, signed in to that organization, and so may
+	// Holos staff. The member becomes the project's first owner. On a project
+	// that exists, its owners may call it, direct or inherited, and so may
+	// Holos staff.
+	//
+	// The server checks, in this order:
+	//
+	//  1. The request is well formed. A project ID or cluster ID that breaks
+	//     the ID rule is refused with INVALID_ARGUMENT, naming the part that
+	//     fails. This holds for a project made before the rule too: it cannot
+	//     be claimed on a cluster.
+	//  2. The project ID is free, or names a project the caller can read. An
+	//     ID held by a project of another organization, by a project the
+	//     caller cannot read, or by a deleted project, is refused with
+	//     ALREADY_EXISTS. The error names no organization.
+	//  3. The caller may claim. A caller who can read the project and is not
+	//     its owner is refused with PERMISSION_DENIED, and so is a caller who
+	//     may not make a project in the parent.
+	//  4. Each cluster ID names a cluster of the project's organization. Any
+	//     other is refused with NOT_FOUND.
+	ClaimProject(context.Context, *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error)
+	// Releases a project from clusters. On an unmanaged cluster the placement
+	// is released at once and its agents are cut off; the console deletes
+	// nothing on the cluster. On a managed cluster the placement is releasing
+	// until the cluster's broker answers. The project itself stays.
+	//
+	// It is all or nothing: when any named cluster is refused, no placement
+	// changes. A cluster the project is not placed on is refused with
+	// FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+	//
+	// The project's owners may call it, direct or inherited, and so may Holos
+	// staff. Other callers are refused with PERMISSION_DENIED.
+	ReleaseProject(context.Context, *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
 	// in the range. Since the console revokes a project's previous agent when
@@ -342,6 +490,18 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("UndeleteProject")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceClaimProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceClaimProjectProcedure,
+		svc.ClaimProject,
+		connect.WithSchema(projectServiceMethods.ByName("ClaimProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceReleaseProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceReleaseProjectProcedure,
+		svc.ReleaseProject,
+		connect.WithSchema(projectServiceMethods.ByName("ReleaseProject")),
+		connect.WithHandlerOptions(opts...),
+	)
 	projectServiceQueryProjectUsageHandler := connect.NewUnaryHandler(
 		ProjectServiceQueryProjectUsageProcedure,
 		svc.QueryProjectUsage,
@@ -362,6 +522,10 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 			projectServiceDeleteProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceUndeleteProjectProcedure:
 			projectServiceUndeleteProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceClaimProjectProcedure:
+			projectServiceClaimProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceReleaseProjectProcedure:
+			projectServiceReleaseProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceQueryProjectUsageProcedure:
 			projectServiceQueryProjectUsageHandler.ServeHTTP(w, r)
 		default:
@@ -395,6 +559,14 @@ func (UnimplementedProjectServiceHandler) DeleteProject(context.Context, *connec
 
 func (UnimplementedProjectServiceHandler) UndeleteProject(context.Context, *connect.Request[v1.UndeleteProjectRequest]) (*connect.Response[v1.Project], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectService.UndeleteProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ClaimProject(context.Context, *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectService.ClaimProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ReleaseProject(context.Context, *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectService.ReleaseProject is not implemented"))
 }
 
 func (UnimplementedProjectServiceHandler) QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error) {

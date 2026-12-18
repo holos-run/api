@@ -10,7 +10,9 @@ syntax = "proto3";
 //
 // Organizations, projects and billing accounts are top-level collections, as
 // in Google Cloud. A project names its parent organization and the billing
-// account it is billed to. Agents sit under the project they serve.
+// account it is billed to. Clusters are top-level too, each with its
+// organization in parent. A project is claimed on clusters, and each
+// placement, the project on one cluster, holds that cluster's agents.
 //
 // A project here is a console project, `console.holos.run/Project`. It is
 // not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
@@ -25,6 +27,7 @@ import "google/api/resource.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
+import "holos/console/v1/placement.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
@@ -49,8 +52,11 @@ service ProjectService {
     option (google.api.method_signature) = "";
   }
 
+  // Deprecated: use ClaimProject, which makes a project and places it on
+  // clusters. This method stays while the console's web client calls it.
+  //
   // Creates a project in an organization, billed to a billing account of
-  // that organization. This is how a person claims a project. A member of
+  // that organization, on no cluster. A member of
   // the organization with the Project Creator role may call it, signed in to
   // that organization, and so may Holos staff. The role grants the WorkOS
   // permission `projects:create`, which every member has by default. A
@@ -58,6 +64,7 @@ service ProjectService {
   // of the organization; a project staff create has no owner. Other callers
   // are refused with PERMISSION_DENIED.
   rpc CreateProject(CreateProjectRequest) returns (Project) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/v1/projects"
       body: "project"
@@ -82,6 +89,10 @@ service ProjectService {
   // ListProjects leaves it out unless show_deleted is set. Every other change
   // to a deleted project is refused with FAILED_PRECONDITION. Deleting a
   // deleted project is refused with NOT_FOUND.
+  //
+  // A project with a placement that is not released is refused with
+  // FAILED_PRECONDITION, force or not: release it from its clusters with
+  // ReleaseProject first.
   //
   // A project with an active agent is refused with FAILED_PRECONDITION
   // unless force is set. With force, the delete revokes its active agents,
@@ -117,6 +128,68 @@ service ProjectService {
     };
   }
 
+  // Claims a project on clusters. It makes the project when it does not
+  // exist, and places it on each named cluster it is not placed on yet. It
+  // never removes a cluster: ReleaseProject does. On a cluster the project
+  // is placed on already, a claim revives a RELEASED placement and retries
+  // a REFUSED one, and leaves a placement in any other state as it is, so a
+  // repeated claim changes nothing. A claim does not revive the placements
+  // of a deleted cluster whose ID was registered again: it makes a fresh
+  // one.
+  //
+  // It returns the project at once, with a summary of each placement in
+  // placements. It does not wait for a cluster to be ready, since a cluster
+  // can be offline for days. Read the project or its placements again to
+  // follow them.
+  //
+  // To make a project, a member of the parent organization with the Project
+  // Creator role may call it, signed in to that organization, and so may
+  // Holos staff. The member becomes the project's first owner. On a project
+  // that exists, its owners may call it, direct or inherited, and so may
+  // Holos staff.
+  //
+  // The server checks, in this order:
+  //
+  //  1. The request is well formed. A project ID or cluster ID that breaks
+  //     the ID rule is refused with INVALID_ARGUMENT, naming the part that
+  //     fails. This holds for a project made before the rule too: it cannot
+  //     be claimed on a cluster.
+  //  2. The project ID is free, or names a project the caller can read. An
+  //     ID held by a project of another organization, by a project the
+  //     caller cannot read, or by a deleted project, is refused with
+  //     ALREADY_EXISTS. The error names no organization.
+  //  3. The caller may claim. A caller who can read the project and is not
+  //     its owner is refused with PERMISSION_DENIED, and so is a caller who
+  //     may not make a project in the parent.
+  //  4. Each cluster ID names a cluster of the project's organization. Any
+  //     other is refused with NOT_FOUND.
+  rpc ClaimProject(ClaimProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*}:claim"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,parent,cluster_ids";
+  }
+
+  // Releases a project from clusters. On an unmanaged cluster the placement
+  // is released at once and its agents are cut off; the console deletes
+  // nothing on the cluster. On a managed cluster the placement is releasing
+  // until the cluster's broker answers. The project itself stays.
+  //
+  // It is all or nothing: when any named cluster is refused, no placement
+  // changes. A cluster the project is not placed on is refused with
+  // FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+  //
+  // The project's owners may call it, direct or inherited, and so may Holos
+  // staff. Other callers are refused with PERMISSION_DENIED.
+  rpc ReleaseProject(ReleaseProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*}:release"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,cluster_ids";
+  }
+
   // Gets the usage of a project over a time range: the preview-hours. The
   // server adds them up from the snapshots of every agent the project has had
   // in the range. Since the console revokes a project's previous agent when
@@ -136,6 +209,9 @@ service ProjectService {
 // connects to the hub, the old agent is revoked. A project belongs to one
 // organization and is billed to one billing account.
 //
+// A project claimed with ClaimProject has a namespace on each cluster it is
+// claimed on, a Placement, and one agent at a time in each.
+//
 // This is a console project. It is not a `holos.api.v1` project.
 //
 // (-- api-linter: core::0164::resource-expire-time-field=disabled
@@ -151,7 +227,9 @@ message Project {
   };
 
   // The resource name of the project, such as `projects/my-project`. The ID
-  // is unique across all organizations.
+  // is unique across all organizations. A new ID follows the rule of
+  // CreateProjectRequest.project_id, so that it can name the project's
+  // namespace on a cluster.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // A UUID the server assigns to the project.
@@ -210,6 +288,44 @@ message Project {
   // revokes each of them and cuts its site off the hub. It is at most 2: the
   // project's agent, and a new one whose site has not connected yet.
   int32 active_agent_count = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A summary of each placement of the project that is not released, in
+  // order of cluster. PlacementService has the whole placements.
+  repeated PlacementSummary placements = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The full resource names of the clusters of the project's organization
+  // that the project could be claimed on and is not, such as
+  // `organizations/my-organization/clusters/dev-west`, in order of name.
+  // A cluster registered after the project was claimed is listed here
+  // until an owner claims the project on it.
+  repeated string available_clusters = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+}
+
+// PlacementSummary is the state of a project on one cluster.
+message PlacementSummary {
+  // The resource name of the placement, such as
+  // `projects/checkout/placements/dev-east`.
+  string placement = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Placement"
+  ];
+
+  // The full resource name of the cluster, such as
+  // `organizations/my-organization/clusters/dev-east`.
+  string cluster = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+
+  // The state of the placement.
+  Placement.State state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the placement is in its state. Unset when there is nothing to
+  // explain.
+  Placement.Reason reason = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ProjectOwner is a person who owns a project directly.
@@ -273,9 +389,14 @@ message CreateProjectRequest {
   Project project = 1 [(google.api.field_behavior) = REQUIRED];
 
   // The ID of the project, which becomes the last part of its resource name.
-  // It must be unique across all organizations, and 1 to 63 lower-case
-  // letters, digits or hyphens, start with a letter and end with a letter or
-  // digit.
+  // It must be unique across all organizations. It names the project's
+  // namespace on a cluster, so it must pass the rule of the console and of
+  // every platform: it matches `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54
+  // characters long, and does not start with `kube-` or `project-`, the
+  // prefixes every platform reserves. Any other is refused with
+  // INVALID_ARGUMENT, naming the part that fails. A name a platform
+  // reserves on its own is refused only for that cluster, on its
+  // placement, with REASON_NAME_RESERVED.
   string project_id = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -310,6 +431,56 @@ message UndeleteProjectRequest {
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "console.holos.run/Project"
   ];
+}
+
+// The request of ProjectService.ClaimProject.
+message ClaimProjectRequest {
+  // The resource name of the project to claim, such as
+  // `projects/checkout`. Its ID follows the rule of
+  // CreateProjectRequest.project_id.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Project"
+  ];
+
+  // The resource name of the organization the project belongs to, such as
+  // `organizations/my-organization`. A claim on a project that exists in
+  // another organization is refused with ALREADY_EXISTS.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Organization"
+  ];
+
+  // The resource name of the billing account to bill a new project to,
+  // such as `billingAccounts/my-billing-account`. It must belong to the
+  // parent. Unset uses the organization's billing account when it has
+  // exactly one. When it has several, the claim is refused with
+  // INVALID_ARGUMENT, and the error lists them. On a project that exists it
+  // is ignored.
+  string billing_account = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "console.holos.run/BillingAccount"
+  ];
+
+  // The IDs of the clusters to place the project on, such as `dev-east`,
+  // not their full names. The server reads each in the project's
+  // organization. Empty makes the project, when it does not exist, on no
+  // cluster.
+  repeated string cluster_ids = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of ProjectService.ReleaseProject.
+message ReleaseProjectRequest {
+  // The resource name of the project, such as `projects/checkout`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Project"
+  ];
+
+  // The IDs of the clusters to release the project from, such as
+  // `dev-east`, not their full names. The server reads each in the
+  // project's organization. It must name at least one.
+  repeated string cluster_ids = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 // The request of ProjectService.QueryProjectUsage.

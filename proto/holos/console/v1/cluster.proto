@@ -1,0 +1,214 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "ClusterProto";
+option java_package = "run.holos.console.v1";
+
+// ClusterService registers the clusters of an organization, where its
+// projects are claimed. A cluster sits under its organization, and its ID
+// is unique within that organization only, so one organization's IDs tell
+// nothing about another's.
+service ClusterService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a cluster. Holos staff and the active members of the cluster's
+  // organization may call it.
+  rpc GetCluster(GetClusterRequest) returns (Cluster) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*/clusters/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the clusters of an organization. Holos staff and the active
+  // members of the organization may call it.
+  rpc ListClusters(ListClustersRequest) returns (ListClustersResponse) {
+    option (google.api.http) = {get: "/v1/{parent=organizations/*}/clusters"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Registers a cluster in an organization. The cluster starts unmanaged:
+  // it is only a label, and registering it proves nothing about a real
+  // cluster.
+  //
+  // A member of the organization who may claim projects may call it,
+  // signed in to that organization, and so may Holos staff. For a caller
+  // who is not staff, the parent must be an organization they are a member
+  // of and signed in to. Other callers are refused with PERMISSION_DENIED.
+  //
+  // An ID a cluster of the organization holds is refused with
+  // ALREADY_EXISTS. The ID of a deleted cluster may be registered again.
+  // The new cluster starts with no placements: the released placements of
+  // the deleted one stay as history and are not revived.
+  rpc CreateCluster(CreateClusterRequest) returns (Cluster) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*}/clusters"
+      body: "cluster"
+    };
+    option (google.api.method_signature) = "parent,cluster,cluster_id";
+  }
+
+  // Deletes a cluster. A cluster with a placement that is not released is
+  // refused with FAILED_PRECONDITION: release its projects first. The
+  // released placements of the cluster stay as history.
+  //
+  // The person who registered the cluster may call it, and so may the
+  // organization's owners and Holos staff. Other callers, Cluster Admins
+  // included, are refused with PERMISSION_DENIED.
+  rpc DeleteCluster(DeleteClusterRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/v1/{name=organizations/*/clusters/*}"};
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// Cluster is a Kubernetes cluster of an organization where its projects
+// are claimed. Claiming a project on a cluster makes a Placement, the
+// project on that cluster.
+//
+// A cluster is unmanaged until a broker enrolls on it, and managed after.
+// An unmanaged cluster is only a label: the console reaches nothing on it
+// but the agents of its placements. When a Cluster Admin enrolls a broker,
+// the broker reports the real cluster's identity and the console records it
+// in broker_identity. A project's owners confirm before a placement made
+// while the cluster was unmanaged is handed to the broker.
+message Cluster {
+  option (google.api.resource) = {
+    type: "console.holos.run/Cluster"
+    pattern: "organizations/{organization}/clusters/{cluster}"
+    singular: "cluster"
+    plural: "clusters"
+  };
+
+  // State says whether a broker manages a cluster.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // No broker is enrolled on the cluster. It is only a label.
+    STATE_UNMANAGED = 1;
+    // A broker is enrolled on the cluster.
+    STATE_MANAGED = 2;
+  }
+
+  // The resource name of the cluster, such as
+  // `organizations/my-organization/clusters/dev-east`. The ID is unique
+  // within the organization and follows the rule of a project ID, as
+  // CreateClusterRequest.cluster_id says.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // A UUID the server assigns to the cluster.
+  string uid = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // A human-readable name of the cluster, up to 63 characters.
+  string display_name = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether a broker manages the cluster.
+  State state = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The identity of the real cluster, as its broker reported it when it
+  // enrolled. Empty until a broker enrolls.
+  string broker_identity = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the cluster was registered.
+  google.protobuf.Timestamp create_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the cluster was last changed.
+  google.protobuf.Timestamp update_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The id of the WorkOS user who registered the cluster, such as
+  // `user_01HXYZ...`. Empty when Holos staff registered it.
+  string creator = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The registering person's email address when they registered the
+  // cluster, for display. Empty when the sign-in did not name one, and
+  // when Holos staff registered it.
+  string creator_email = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ClusterService.GetCluster.
+message GetClusterRequest {
+  // The resource name of the cluster, such as
+  // `organizations/my-organization/clusters/dev-east`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+}
+
+// The request of ClusterService.ListClusters.
+message ListClustersRequest {
+  // The organization whose clusters to list, such as
+  // `organizations/my-organization`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/Cluster"
+  ];
+
+  // The most clusters to return in one page. The server may return fewer.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+  // negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // An AIP-160 filter on the clusters. The field `state` can be filtered
+  // on, such as `state = STATE_MANAGED`.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ClusterService.ListClusters.
+message ListClustersResponse {
+  // The clusters of this page.
+  repeated Cluster clusters = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// The request of ClusterService.CreateCluster.
+message CreateClusterRequest {
+  // The organization to register the cluster in, such as
+  // `organizations/my-organization`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/Cluster"
+  ];
+
+  // The cluster to register. Its name is ignored; cluster_id names it.
+  Cluster cluster = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the cluster, which becomes the last part of its resource
+  // name. It follows the rule of a project ID: it matches
+  // `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54 characters long, and does
+  // not start with `kube-` or `project-`. Any other is refused with
+  // INVALID_ARGUMENT, naming the part that fails. It must be unique among
+  // the organization's clusters.
+  string cluster_id = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of ClusterService.DeleteCluster.
+message DeleteClusterRequest {
+  // The resource name of the cluster, such as
+  // `organizations/my-organization/clusters/dev-east`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+}

@@ -90,6 +90,11 @@ message Organization {
     (google.api.field_behavior) = IMMUTABLE,
     (google.api.field_behavior) = OPTIONAL
   ];
+
+  // The URL of the organization's MCP connector, such as
+  // `https://my-organization.holos.build/mcp`. A person adds it to Claude
+  // as a connector, and its tools take the project as an argument.
+  string mcp_uri = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of OrganizationService.GetOrganization.

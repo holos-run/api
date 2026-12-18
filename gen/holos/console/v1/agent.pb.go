@@ -405,6 +405,14 @@ func (Agent_RevokeReason) EnumDescriptor() ([]byte, []int) {
 // then both agents are active, but only the previous one can report. If the
 // token is cancelled before that, the new agent is revoked and the previous
 // one stays.
+//
+// An agent of a placement is named under it, such as
+// `projects/checkout/placements/dev-east/agents/0f8b...`, and the rule of
+// one agent at a time holds per placement. An agent named
+// `projects/{project}/agents/{agent}` serves a project that has no
+// placement. An agent has exactly one name: once it belongs to a
+// placement, the placement's name is its only name, and the project-level
+// form does not find it.
 type Agent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent, such as
@@ -824,7 +832,11 @@ func (x *GetAgentRequest) GetName() string {
 // The request of AgentService.ListAgents.
 type ListAgentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The project whose agents to list, such as `projects/my-project`.
+	// The project or placement whose agents to list, such as
+	// `projects/my-project` or `projects/my-project/placements/dev-east`.
+	// A project's agents are those named under the project. To list the
+	// agents of every placement of a project, use `-` for the placement, as
+	// in `projects/my-project/placements/-`.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The most agents to return in one page. The server may return fewer.
 	// Unset or 0 means a default of 50; values above 1000 are read as 1000. A
@@ -1050,7 +1062,7 @@ var File_holos_console_v1_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x82\x12\n" +
+	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbe\x12\n" +
 	"\x05Agent\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x129\n" +
@@ -1108,8 +1120,8 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\x1dREVOKE_REASON_REVOKED_BY_USER\x10\x01\x12'\n" +
 	"#REVOKE_REASON_REPLACED_BY_NEW_AGENT\x10\x02\x12!\n" +
 	"\x1dREVOKE_REASON_PROJECT_DELETED\x10\x03\x12!\n" +
-	"\x1dREVOKE_REASON_TOKEN_CANCELLED\x10\x04:N\xeaAK\n" +
-	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}*\x06agents2\x05agentJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\n" +
+	"\x1dREVOKE_REASON_TOKEN_CANCELLED\x10\x04:\x89\x01\xeaA\x85\x01\n" +
+	"\x17console.holos.run/Agent\x12!projects/{project}/agents/{agent}\x128projects/{project}/placements/{placement}/agents/{agent}*\x06agents2\x05agentJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\n" +
 	"public_keyR\x06key_idR\x10enrollment_token\"\xc3\x03\n" +
 	"\rUsageSnapshot\x126\n" +
 	"\x14active_preview_count\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x12activePreviewCount\x12C\n" +
@@ -1136,13 +1148,13 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"updateMask\"J\n" +
 	"\x12RevokeAgentRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
-	"\x17console.holos.run/AgentR\x04name2\xc8\x04\n" +
-	"\fAgentService\x12u\n" +
-	"\bGetAgent\x12!.holos.console.v1.GetAgentRequest\x1a\x17.holos.console.v1.Agent\"-\xdaA\x04name\x82\xd3\xe4\x93\x02 \x12\x1e/v1/{name=projects/*/agents/*}\x12\x88\x01\n" +
+	"\x17console.holos.run/AgentR\x04name2\x9d\x06\n" +
+	"\fAgentService\x12\xa4\x01\n" +
+	"\bGetAgent\x12!.holos.console.v1.GetAgentRequest\x1a\x17.holos.console.v1.Agent\"\\\xdaA\x04name\x82\xd3\xe4\x93\x02OZ-\x12+/v1/{name=projects/*/placements/*/agents/*}\x12\x1e/v1/{name=projects/*/agents/*}\x12\xb7\x01\n" +
 	"\n" +
-	"ListAgents\x12#.holos.console.v1.ListAgentsRequest\x1a$.holos.console.v1.ListAgentsResponse\"/\xdaA\x06parent\x82\xd3\xe4\x93\x02 \x12\x1e/v1/{parent=projects/*}/agents\x12\x95\x01\n" +
-	"\vUpdateAgent\x12$.holos.console.v1.UpdateAgentRequest\x1a\x17.holos.console.v1.Agent\"G\xdaA\x11agent,update_mask\x82\xd3\xe4\x93\x02-:\x05agent2$/v1/{agent.name=projects/*/agents/*}\x12\x85\x01\n" +
-	"\vRevokeAgent\x12$.holos.console.v1.RevokeAgentRequest\x1a\x17.holos.console.v1.Agent\"7\xdaA\x04name\x82\xd3\xe4\x93\x02*:\x01*\"%/v1/{name=projects/*/agents/*}:revoke\x1a\x16\xcaA\x13console.holos.buildB]\n" +
+	"ListAgents\x12#.holos.console.v1.ListAgentsRequest\x1a$.holos.console.v1.ListAgentsResponse\"^\xdaA\x06parent\x82\xd3\xe4\x93\x02OZ-\x12+/v1/{parent=projects/*/placements/*}/agents\x12\x1e/v1/{parent=projects/*}/agents\x12\xd2\x01\n" +
+	"\vUpdateAgent\x12$.holos.console.v1.UpdateAgentRequest\x1a\x17.holos.console.v1.Agent\"\x83\x01\xdaA\x11agent,update_mask\x82\xd3\xe4\x93\x02i:\x05agentZ::\x05agent21/v1/{agent.name=projects/*/placements/*/agents/*}2$/v1/{agent.name=projects/*/agents/*}\x12\xbe\x01\n" +
+	"\vRevokeAgent\x12$.holos.console.v1.RevokeAgentRequest\x1a\x17.holos.console.v1.Agent\"p\xdaA\x04name\x82\xd3\xe4\x93\x02c:\x01*Z7:\x01*\"2/v1/{name=projects/*/placements/*/agents/*}:revoke\"%/v1/{name=projects/*/agents/*}:revoke\x1a\x16\xcaA\x13console.holos.buildB]\n" +
 	"\x14run.holos.console.v1B\n" +
 	"AgentProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 

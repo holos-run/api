@@ -52,7 +52,7 @@ const (
 type AgentServiceClient interface {
 	// Gets an agent.
 	GetAgent(context.Context, *connect.Request[v1.GetAgentRequest]) (*connect.Response[v1.Agent], error)
-	// Lists the agents of a project.
+	// Lists the agents of a project, or of one placement of a project.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
 	// Updates an agent. Only reporting_mode may change: the console may tell an
 	// agent to report, pause or stop, and nothing more. It never sends an
@@ -154,7 +154,7 @@ func (c *agentServiceClient) RevokeAgent(ctx context.Context, req *connect.Reque
 type AgentServiceHandler interface {
 	// Gets an agent.
 	GetAgent(context.Context, *connect.Request[v1.GetAgentRequest]) (*connect.Response[v1.Agent], error)
-	// Lists the agents of a project.
+	// Lists the agents of a project, or of one placement of a project.
 	ListAgents(context.Context, *connect.Request[v1.ListAgentsRequest]) (*connect.Response[v1.ListAgentsResponse], error)
 	// Updates an agent. Only reporting_mode may change: the console may tell an
 	// agent to report, pause or stop, and nothing more. It never sends an

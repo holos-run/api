@@ -914,7 +914,10 @@ func (x *HubHealth_Consumer) GetLastAckTime() *timestamppb.Timestamp {
 	return nil
 }
 
-// ProjectConnections are the connections of one live project's sites.
+// ProjectConnections are the connections of one live project's sites. A
+// project's placements each have their own NATS account, so a project
+// has one for each placement, with cluster set, and one with cluster
+// empty for its agents that have no placement.
 type HubHealth_ProjectConnections struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The project, such as `projects/my-project`.
@@ -930,8 +933,13 @@ type HubHealth_ProjectConnections struct {
 	// The number of the project's active agents, as the console's
 	// database says.
 	ActiveAgentCount int32 `protobuf:"varint,4,opt,name=active_agent_count,json=activeAgentCount,proto3" json:"active_agent_count,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The full resource name of the cluster of the placement whose account
+	// these are, such as `organizations/my-organization/clusters/dev-east`.
+	// Empty for the project's agents that have no
+	// placement.
+	Cluster       string `protobuf:"bytes,5,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HubHealth_ProjectConnections) Reset() {
@@ -990,6 +998,13 @@ func (x *HubHealth_ProjectConnections) GetActiveAgentCount() int32 {
 		return x.ActiveAgentCount
 	}
 	return 0
+}
+
+func (x *HubHealth_ProjectConnections) GetCluster() string {
+	if x != nil {
+		return x.Cluster
+	}
+	return ""
 }
 
 // RecentRefusal is one mint the console refused, in any project.
@@ -1134,7 +1149,7 @@ var File_holos_console_v1_hub_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_hub_proto_rawDesc = "" +
 	"\n" +
-	"\x1aholos/console/v1/hub.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)holos/console/v1/provisioning_token.proto\"\xdd\x1c\n" +
+	"\x1aholos/console/v1/hub.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)holos/console/v1/provisioning_token.proto\"\x9b\x1d\n" +
 	"\tHubHealth\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12=\n" +
 	"\x05state\x18\x02 \x01(\x0e2!.holos.console.v1.HubHealth.StateB\x04\xe2A\x01\x03R\x05state\x12E\n" +
@@ -1205,14 +1220,16 @@ const file_holos_console_v1_hub_proto_rawDesc = "" +
 	"\x13oldest_unacked_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x11oldestUnackedTime\x12N\n" +
 	"\x12last_delivery_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10lastDeliveryTime\x12D\n" +
 	"\rlast_ack_time\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vlastAckTime\x1a\xde\x01\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vlastAckTime\x1a\x9c\x02\n" +
 	"\x12ProjectConnections\x12<\n" +
 	"\aproject\x18\x01 \x01(\tB\"\xe2A\x01\x03\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\aproject\x12%\n" +
 	"\vagent_count\x18\x02 \x01(\x05B\x04\xe2A\x01\x03R\n" +
 	"agentCount\x12/\n" +
 	"\x10connection_count\x18\x03 \x01(\x05B\x04\xe2A\x01\x03R\x0fconnectionCount\x122\n" +
-	"\x12active_agent_count\x18\x04 \x01(\x05B\x04\xe2A\x01\x03R\x10activeAgentCount\x1a\xb3\x01\n" +
+	"\x12active_agent_count\x18\x04 \x01(\x05B\x04\xe2A\x01\x03R\x10activeAgentCount\x12<\n" +
+	"\acluster\x18\x05 \x01(\tB\"\xe2A\x01\x03\xfaA\x1b\n" +
+	"\x19console.holos.run/ClusterR\acluster\x1a\xb3\x01\n" +
 	"\rRecentRefusal\x12[\n" +
 	"\x12provisioning_token\x18\x01 \x01(\tB,\xe2A\x01\x03\xfaA%\n" +
 	"#console.holos.run/ProvisioningTokenR\x11provisioningToken\x12E\n" +

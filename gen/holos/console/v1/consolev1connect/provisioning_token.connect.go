@@ -56,8 +56,9 @@ type ProvisioningTokenServiceClient interface {
 	// Gets a provisioning token. The response never holds the token itself
 	// or its install_uri.
 	GetProvisioningToken(context.Context, *connect.Request[v1.GetProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
-	// Lists the provisioning tokens of a project, newest first, in every
-	// state. The response never holds the token itself or its install_uri.
+	// Lists the provisioning tokens of a project, or of one placement of a
+	// project, newest first, in every state. The response never holds the
+	// token itself or its install_uri.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
 	// Creates a provisioning token. A site must bind it within 10 minutes,
 	// before its expire_time. The response holds the token's one-time
@@ -154,8 +155,9 @@ type ProvisioningTokenServiceHandler interface {
 	// Gets a provisioning token. The response never holds the token itself
 	// or its install_uri.
 	GetProvisioningToken(context.Context, *connect.Request[v1.GetProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
-	// Lists the provisioning tokens of a project, newest first, in every
-	// state. The response never holds the token itself or its install_uri.
+	// Lists the provisioning tokens of a project, or of one placement of a
+	// project, newest first, in every state. The response never holds the
+	// token itself or its install_uri.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
 	// Creates a provisioning token. A site must bind it within 10 minutes,
 	// before its expire_time. The response holds the token's one-time

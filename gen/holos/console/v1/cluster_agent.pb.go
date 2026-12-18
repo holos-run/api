@@ -55,10 +55,25 @@ const (
 // the payload, and refuses a snapshot whose name is not the active agent of
 // that project. A refused snapshot is dropped and logged, and its directive
 // does not change.
+//
+// Each placement of a project has its own NATS account, and the cluster
+// joins the subject. The import of a placement's account delivers the
+// snapshot to the console's backend account as:
+//
+//	machine_room.submit.{organization}.{project}.{cluster}.holos.console.usage
+//
+// The fifth token is the cluster's ID, the last part of
+// `organizations/{organization}/clusters/{cluster}`, not its full name.
+// The console takes the cluster from the subject too,
+// and refuses a snapshot whose name is not the active agent of that
+// placement. The directive key below is in the `CONFIG` bucket of the
+// placement's account.
 type ReportUsageSnapshotRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent that counted, such as
-	// `projects/my-project/agents/0f8b...`. The agent reads it from its
+	// `projects/my-project/placements/dev-east/agents/0f8b...`, or
+	// `projects/my-project/agents/0f8b...` for an agent of a project with no
+	// placement. The agent reads it from its
 	// configuration, which the system that enrolls it writes.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the agent picks for the snapshot. A retry of the same snapshot
@@ -97,8 +112,15 @@ type ReportUsageSnapshotRequest struct {
 	// The number of previews that failed: their Stack is in state Failed. It
 	// is part of active_preview_count. Unset means 0.
 	FailedPreviewCount int32 `protobuf:"varint,10,opt,name=failed_preview_count,json=failedPreviewCount,proto3" json:"failed_preview_count,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The full resource name of the cluster the agent runs on, such as
+	// `organizations/my-organization/clusters/dev-east`, for an agent of a
+	// placement. The agent reads it from its configuration, as it reads
+	// name. Empty for an agent of a project with no placement. The console
+	// takes the cluster's ID from the subject, and refuses a snapshot whose
+	// cluster is set and does not end in that ID.
+	Cluster       string `protobuf:"bytes,11,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReportUsageSnapshotRequest) Reset() {
@@ -192,6 +214,13 @@ func (x *ReportUsageSnapshotRequest) GetFailedPreviewCount() int32 {
 		return x.FailedPreviewCount
 	}
 	return 0
+}
+
+func (x *ReportUsageSnapshotRequest) GetCluster() string {
+	if x != nil {
+		return x.Cluster
+	}
+	return ""
 }
 
 // ReportUsageSnapshotResponse is the directive an agent receives: the last
@@ -296,7 +325,7 @@ var File_holos_console_v1_cluster_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"\n" +
-	"$holos/console/v1/cluster_agent.proto\x12\x10holos.console.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cholos/console/v1/agent.proto\"\x99\x04\n" +
+	"$holos/console/v1/cluster_agent.proto\x12\x10holos.console.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cholos/console/v1/agent.proto\"\xd7\x04\n" +
 	"\x1aReportUsageSnapshotRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe2A\x01\x02\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x04name\x12+\n" +
@@ -309,7 +338,9 @@ const file_holos_console_v1_cluster_agent_proto_rawDesc = "" +
 	"\x19progressing_preview_count\x18\b \x01(\x05B\x04\xe2A\x01\x01R\x17progressingPreviewCount\x12:\n" +
 	"\x16sleeping_preview_count\x18\t \x01(\x05B\x04\xe2A\x01\x01R\x14sleepingPreviewCount\x126\n" +
 	"\x14failed_preview_count\x18\n" +
-	" \x01(\x05B\x04\xe2A\x01\x01R\x12failedPreviewCountJ\x04\b\x04\x10\x05\"\xf7\x01\n" +
+	" \x01(\x05B\x04\xe2A\x01\x01R\x12failedPreviewCount\x12<\n" +
+	"\acluster\x18\v \x01(\tB\"\xe2A\x01\x01\xfaA\x1b\n" +
+	"\x19console.holos.run/ClusterR\aclusterJ\x04\b\x04\x10\x05\"\xf7\x01\n" +
 	"\x1bReportUsageSnapshotResponse\x12F\n" +
 	"\x0eusage_snapshot\x18\x01 \x01(\v2\x1f.holos.console.v1.UsageSnapshotR\rusageSnapshot\x12B\n" +
 	"\x0freport_interval\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x0ereportInterval\x12L\n" +

@@ -26,13 +26,19 @@ service AgentService {
 
   // Gets an agent.
   rpc GetAgent(GetAgentRequest) returns (Agent) {
-    option (google.api.http) = {get: "/v1/{name=projects/*/agents/*}"};
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/agents/*}"
+      additional_bindings: {get: "/v1/{name=projects/*/placements/*/agents/*}"}
+    };
     option (google.api.method_signature) = "name";
   }
 
-  // Lists the agents of a project.
+  // Lists the agents of a project, or of one placement of a project.
   rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse) {
-    option (google.api.http) = {get: "/v1/{parent=projects/*}/agents"};
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*}/agents"
+      additional_bindings: {get: "/v1/{parent=projects/*/placements/*}/agents"}
+    };
     option (google.api.method_signature) = "parent";
   }
 
@@ -50,6 +56,10 @@ service AgentService {
     option (google.api.http) = {
       patch: "/v1/{agent.name=projects/*/agents/*}"
       body: "agent"
+      additional_bindings: {
+        patch: "/v1/{agent.name=projects/*/placements/*/agents/*}"
+        body: "agent"
+      }
     };
     option (google.api.method_signature) = "agent,update_mask";
   }
@@ -74,6 +84,10 @@ service AgentService {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/agents/*}:revoke"
       body: "*"
+      additional_bindings: {
+        post: "/v1/{name=projects/*/placements/*/agents/*}:revoke"
+        body: "*"
+      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -92,10 +106,19 @@ service AgentService {
 // then both agents are active, but only the previous one can report. If the
 // token is cancelled before that, the new agent is revoked and the previous
 // one stays.
+//
+// An agent of a placement is named under it, such as
+// `projects/checkout/placements/dev-east/agents/0f8b...`, and the rule of
+// one agent at a time holds per placement. An agent named
+// `projects/{project}/agents/{agent}` serves a project that has no
+// placement. An agent has exactly one name: once it belongs to a
+// placement, the placement's name is its only name, and the project-level
+// form does not find it.
 message Agent {
   option (google.api.resource) = {
     type: "console.holos.run/Agent"
     pattern: "projects/{project}/agents/{agent}"
+    pattern: "projects/{project}/placements/{placement}/agents/{agent}"
     singular: "agent"
     plural: "agents"
   };
@@ -347,7 +370,11 @@ message GetAgentRequest {
 
 // The request of AgentService.ListAgents.
 message ListAgentsRequest {
-  // The project whose agents to list, such as `projects/my-project`.
+  // The project or placement whose agents to list, such as
+  // `projects/my-project` or `projects/my-project/placements/dev-east`.
+  // A project's agents are those named under the project. To list the
+  // agents of every placement of a project, use `-` for the placement, as
+  // in `projects/my-project/placements/-`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).child_type = "console.holos.run/Agent"
