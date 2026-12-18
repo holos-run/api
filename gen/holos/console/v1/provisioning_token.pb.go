@@ -205,8 +205,9 @@ func (ProvisioningRefusal_Reason) EnumDescriptor() ([]byte, []int) {
 // console revokes the project's previous agent.
 //
 // The server keeps every token, the 20 newest refusals of each, and a count
-// of all its refusals. It keeps only what it needs to check the token, never
-// the token itself.
+// of all its refusals. It keeps what it needs to check the token. It keeps
+// the token itself only sealed under a key that the install URI alone
+// gives, until the install URI is fetched.
 type ProvisioningToken struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the token, such as
@@ -217,9 +218,11 @@ type ProvisioningToken struct {
 	Uid string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
 	// The state of the token.
 	State ProvisioningToken_State `protobuf:"varint,3,opt,name=state,proto3,enum=holos.console.v1.ProvisioningToken_State" json:"state,omitempty"`
-	// The token itself: the Choria provisioning JWT a site enrolls with. It is
-	// set only in the response of CreateProvisioningToken. GetProvisioningToken
-	// and ListProvisioningTokens never return it.
+	// Deprecated: never set. Before v0.19.0, the response of
+	// CreateProvisioningToken held the Choria provisioning JWT here. The
+	// install_uri serves it now.
+	//
+	// Deprecated: Marked as deprecated in holos/console/v1/provisioning_token.proto.
 	Token string `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
 	// The id of the WorkOS user who created the token, such as
 	// `user_01HXYZ...`.
@@ -256,9 +259,34 @@ type ProvisioningToken struct {
 	Refusals []*ProvisioningRefusal `protobuf:"bytes,15,rep,name=refusals,proto3" json:"refusals,omitempty"`
 	// The number of refusals of mints with the token, all of them. It can be
 	// more than refusals holds.
-	RefusalCount  int32 `protobuf:"varint,16,opt,name=refusal_count,json=refusalCount,proto3" json:"refusal_count,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	RefusalCount int32 `protobuf:"varint,16,opt,name=refusal_count,json=refusalCount,proto3" json:"refusal_count,omitempty"`
+	// The one-time install URI of the token, on the host of the project's
+	// organization, such as
+	// `https://my-org.holos.build/agent-install/hpi_...`. It is set only in
+	// the response of CreateProvisioningToken. GetProvisioningToken and
+	// ListProvisioningTokens never return it.
+	//
+	// The URI is a secret: its last part is a random handle, not the token.
+	// It needs no sign-in. The first GET, before expire_time, answers 200 with
+	// a Kubernetes `v1` Secret in YAML, `Content-Type: application/yaml`,
+	// named `holos-agent-provisioning`, with no namespace, of type `Opaque`,
+	// whose `stringData` holds:
+	//
+	// - `token`: the Choria provisioning JWT a site enrolls with;
+	// - `token-id`: the token's ID, the last part of its name.
+	//
+	// So `kubectl apply -n <namespace> -f <install_uri>` puts the token into
+	// the site's namespace, and the token never passes through the caller.
+	// Every later GET, and any GET after expire_time, or once the token is
+	// cancelled or bound, answers 410 Gone with one line of text that says to
+	// issue a new token. Only GET is served.
+	InstallUri string `protobuf:"bytes,17,opt,name=install_uri,json=installUri,proto3" json:"install_uri,omitempty"`
+	// When the install URI was fetched, its one use. Unset until then, and for
+	// a token made without one. A token fetched but never bound means the
+	// apply or the site's enrollment failed: issue a new token.
+	InstallFetchTime *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=install_fetch_time,json=installFetchTime,proto3" json:"install_fetch_time,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ProvisioningToken) Reset() {
@@ -312,6 +340,7 @@ func (x *ProvisioningToken) GetState() ProvisioningToken_State {
 	return ProvisioningToken_STATE_UNSPECIFIED
 }
 
+// Deprecated: Marked as deprecated in holos/console/v1/provisioning_token.proto.
 func (x *ProvisioningToken) GetToken() string {
 	if x != nil {
 		return x.Token
@@ -401,6 +430,20 @@ func (x *ProvisioningToken) GetRefusalCount() int32 {
 		return x.RefusalCount
 	}
 	return 0
+}
+
+func (x *ProvisioningToken) GetInstallUri() string {
+	if x != nil {
+		return x.InstallUri
+	}
+	return ""
+}
+
+func (x *ProvisioningToken) GetInstallFetchTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.InstallFetchTime
+	}
+	return nil
 }
 
 // ProvisioningRefusal is one mint that the console refused. The console
@@ -671,7 +714,7 @@ type CreateProvisioningTokenRequest struct {
 	// An ID the project already used is refused with ALREADY_EXISTS. So a
 	// retried Create whose ID exists returns ALREADY_EXISTS, not the token.
 	// The caller should then create a new token, since only the response of
-	// the first Create held the token itself.
+	// the first Create held its install_uri.
 	ProvisioningTokenId string `protobuf:"bytes,3,opt,name=provisioning_token_id,json=provisioningTokenId,proto3" json:"provisioning_token_id,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -778,12 +821,12 @@ var File_holos_console_v1_provisioning_token_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\n" +
-	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc4\b\n" +
+	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\t\n" +
 	"\x11ProvisioningToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12E\n" +
-	"\x05state\x18\x03 \x01(\x0e2).holos.console.v1.ProvisioningToken.StateB\x04\xe2A\x01\x03R\x05state\x12\x1a\n" +
-	"\x05token\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\x05token\x12\x1e\n" +
+	"\x05state\x18\x03 \x01(\x0e2).holos.console.v1.ProvisioningToken.StateB\x04\xe2A\x01\x03R\x05state\x12\x1c\n" +
+	"\x05token\x18\x04 \x01(\tB\x06\xe2A\x01\x03\x18\x01R\x05token\x12\x1e\n" +
 	"\acreator\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\acreator\x12)\n" +
 	"\rcreator_email\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\fcreatorEmail\x12A\n" +
 	"\vcreate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -802,7 +845,10 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x05agent\x18\x0e \x01(\tB \xe2A\x01\x03\xfaA\x19\n" +
 	"\x17console.holos.run/AgentR\x05agent\x12G\n" +
 	"\brefusals\x18\x0f \x03(\v2%.holos.console.v1.ProvisioningRefusalB\x04\xe2A\x01\x03R\brefusals\x12)\n" +
-	"\rrefusal_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x03R\frefusalCount\"z\n" +
+	"\rrefusal_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x03R\frefusalCount\x12%\n" +
+	"\vinstall_uri\x18\x11 \x01(\tB\x04\xe2A\x01\x03R\n" +
+	"installUri\x12N\n" +
+	"\x12install_fetch_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10installFetchTime\"z\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x0f\n" +
@@ -888,23 +934,24 @@ var file_holos_console_v1_provisioning_token_proto_depIdxs = []int32{
 	9,  // 4: holos.console.v1.ProvisioningToken.spend_time:type_name -> google.protobuf.Timestamp
 	9,  // 5: holos.console.v1.ProvisioningToken.cancel_time:type_name -> google.protobuf.Timestamp
 	3,  // 6: holos.console.v1.ProvisioningToken.refusals:type_name -> holos.console.v1.ProvisioningRefusal
-	1,  // 7: holos.console.v1.ProvisioningRefusal.reason:type_name -> holos.console.v1.ProvisioningRefusal.Reason
-	9,  // 8: holos.console.v1.ProvisioningRefusal.refuse_time:type_name -> google.protobuf.Timestamp
-	2,  // 9: holos.console.v1.ListProvisioningTokensResponse.provisioning_tokens:type_name -> holos.console.v1.ProvisioningToken
-	2,  // 10: holos.console.v1.CreateProvisioningTokenRequest.provisioning_token:type_name -> holos.console.v1.ProvisioningToken
-	4,  // 11: holos.console.v1.ProvisioningTokenService.GetProvisioningToken:input_type -> holos.console.v1.GetProvisioningTokenRequest
-	5,  // 12: holos.console.v1.ProvisioningTokenService.ListProvisioningTokens:input_type -> holos.console.v1.ListProvisioningTokensRequest
-	7,  // 13: holos.console.v1.ProvisioningTokenService.CreateProvisioningToken:input_type -> holos.console.v1.CreateProvisioningTokenRequest
-	8,  // 14: holos.console.v1.ProvisioningTokenService.CancelProvisioningToken:input_type -> holos.console.v1.CancelProvisioningTokenRequest
-	2,  // 15: holos.console.v1.ProvisioningTokenService.GetProvisioningToken:output_type -> holos.console.v1.ProvisioningToken
-	6,  // 16: holos.console.v1.ProvisioningTokenService.ListProvisioningTokens:output_type -> holos.console.v1.ListProvisioningTokensResponse
-	2,  // 17: holos.console.v1.ProvisioningTokenService.CreateProvisioningToken:output_type -> holos.console.v1.ProvisioningToken
-	2,  // 18: holos.console.v1.ProvisioningTokenService.CancelProvisioningToken:output_type -> holos.console.v1.ProvisioningToken
-	15, // [15:19] is the sub-list for method output_type
-	11, // [11:15] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	9,  // 7: holos.console.v1.ProvisioningToken.install_fetch_time:type_name -> google.protobuf.Timestamp
+	1,  // 8: holos.console.v1.ProvisioningRefusal.reason:type_name -> holos.console.v1.ProvisioningRefusal.Reason
+	9,  // 9: holos.console.v1.ProvisioningRefusal.refuse_time:type_name -> google.protobuf.Timestamp
+	2,  // 10: holos.console.v1.ListProvisioningTokensResponse.provisioning_tokens:type_name -> holos.console.v1.ProvisioningToken
+	2,  // 11: holos.console.v1.CreateProvisioningTokenRequest.provisioning_token:type_name -> holos.console.v1.ProvisioningToken
+	4,  // 12: holos.console.v1.ProvisioningTokenService.GetProvisioningToken:input_type -> holos.console.v1.GetProvisioningTokenRequest
+	5,  // 13: holos.console.v1.ProvisioningTokenService.ListProvisioningTokens:input_type -> holos.console.v1.ListProvisioningTokensRequest
+	7,  // 14: holos.console.v1.ProvisioningTokenService.CreateProvisioningToken:input_type -> holos.console.v1.CreateProvisioningTokenRequest
+	8,  // 15: holos.console.v1.ProvisioningTokenService.CancelProvisioningToken:input_type -> holos.console.v1.CancelProvisioningTokenRequest
+	2,  // 16: holos.console.v1.ProvisioningTokenService.GetProvisioningToken:output_type -> holos.console.v1.ProvisioningToken
+	6,  // 17: holos.console.v1.ProvisioningTokenService.ListProvisioningTokens:output_type -> holos.console.v1.ListProvisioningTokensResponse
+	2,  // 18: holos.console.v1.ProvisioningTokenService.CreateProvisioningToken:output_type -> holos.console.v1.ProvisioningToken
+	2,  // 19: holos.console.v1.ProvisioningTokenService.CancelProvisioningToken:output_type -> holos.console.v1.ProvisioningToken
+	16, // [16:20] is the sub-list for method output_type
+	12, // [12:16] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_provisioning_token_proto_init() }

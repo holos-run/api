@@ -19,8 +19,9 @@ option java_package = "run.holos.console.v1";
 
 // ProvisioningTokenService issues the provisioning tokens of a project. A
 // project's owner issues a token, in the web UI or the project's MCP
-// server, and gives it to a Machine Room site. The site enrolls with it
-// through Choria Provisioner at `enroll.holos.build`. A helper beside
+// server, and applies its one-time install URL to the site's namespace with
+// `kubectl apply`, which puts the token in a Secret there. The site enrolls
+// with it through Choria Provisioner at `enroll.holos.build`. A helper beside
 // Provisioner asks the console for the site's NATS user with
 // holos.console.provisioning.v1.ProvisioningService.MintAgentUser.
 //
@@ -35,23 +36,24 @@ option java_package = "run.holos.console.v1";
 service ProvisioningTokenService {
   option (google.api.default_host) = "console.holos.build";
 
-  // Gets a provisioning token. The response never holds the token itself.
+  // Gets a provisioning token. The response never holds the token itself
+  // or its install_uri.
   rpc GetProvisioningToken(GetProvisioningTokenRequest) returns (ProvisioningToken) {
     option (google.api.http) = {get: "/v1/{name=projects/*/provisioningTokens/*}"};
     option (google.api.method_signature) = "name";
   }
 
   // Lists the provisioning tokens of a project, newest first, in every
-  // state. The response never holds the token itself.
+  // state. The response never holds the token itself or its install_uri.
   rpc ListProvisioningTokens(ListProvisioningTokensRequest) returns (ListProvisioningTokensResponse) {
     option (google.api.http) = {get: "/v1/{parent=projects/*}/provisioningTokens"};
     option (google.api.method_signature) = "parent";
   }
 
   // Creates a provisioning token. A site must bind it within 10 minutes,
-  // before its expire_time. The response
-  // holds the token itself. It is the only response that does, so the
-  // caller must keep it.
+  // before its expire_time. The response holds the token's one-time
+  // install_uri. It is the only response that does. No response holds the
+  // token itself: the install URI serves it, once.
   //
   // In the same change, it cancels the project's ACTIVE or BOUND token, if
   // there is one, as CancelProvisioningToken does. A deleted project is
@@ -98,8 +100,9 @@ service ProvisioningTokenService {
 // console revokes the project's previous agent.
 //
 // The server keeps every token, the 20 newest refusals of each, and a count
-// of all its refusals. It keeps only what it needs to check the token, never
-// the token itself.
+// of all its refusals. It keeps what it needs to check the token. It keeps
+// the token itself only sealed under a key that the install URI alone
+// gives, until the install URI is fetched.
 message ProvisioningToken {
   option (google.api.resource) = {
     type: "console.holos.run/ProvisioningToken"
@@ -150,10 +153,13 @@ message ProvisioningToken {
   // The state of the token.
   State state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The token itself: the Choria provisioning JWT a site enrolls with. It is
-  // set only in the response of CreateProvisioningToken. GetProvisioningToken
-  // and ListProvisioningTokens never return it.
-  string token = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Deprecated: never set. Before v0.19.0, the response of
+  // CreateProvisioningToken held the Choria provisioning JWT here. The
+  // install_uri serves it now.
+  string token = 4 [
+    deprecated = true,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
 
   // The id of the WorkOS user who created the token, such as
   // `user_01HXYZ...`.
@@ -205,6 +211,33 @@ message ProvisioningToken {
   // The number of refusals of mints with the token, all of them. It can be
   // more than refusals holds.
   int32 refusal_count = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The one-time install URI of the token, on the host of the project's
+  // organization, such as
+  // `https://my-org.holos.build/agent-install/hpi_...`. It is set only in
+  // the response of CreateProvisioningToken. GetProvisioningToken and
+  // ListProvisioningTokens never return it.
+  //
+  // The URI is a secret: its last part is a random handle, not the token.
+  // It needs no sign-in. The first GET, before expire_time, answers 200 with
+  // a Kubernetes `v1` Secret in YAML, `Content-Type: application/yaml`,
+  // named `holos-agent-provisioning`, with no namespace, of type `Opaque`,
+  // whose `stringData` holds:
+  //
+  // - `token`: the Choria provisioning JWT a site enrolls with;
+  // - `token-id`: the token's ID, the last part of its name.
+  //
+  // So `kubectl apply -n <namespace> -f <install_uri>` puts the token into
+  // the site's namespace, and the token never passes through the caller.
+  // Every later GET, and any GET after expire_time, or once the token is
+  // cancelled or bound, answers 410 Gone with one line of text that says to
+  // issue a new token. Only GET is served.
+  string install_uri = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the install URI was fetched, its one use. Unset until then, and for
+  // a token made without one. A token fetched but never bound means the
+  // apply or the site's enrollment failed: issue a new token.
+  google.protobuf.Timestamp install_fetch_time = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ProvisioningRefusal is one mint that the console refused. The console
@@ -320,7 +353,7 @@ message CreateProvisioningTokenRequest {
   // An ID the project already used is refused with ALREADY_EXISTS. So a
   // retried Create whose ID exists returns ALREADY_EXISTS, not the token.
   // The caller should then create a new token, since only the response of
-  // the first Create held the token itself.
+  // the first Create held its install_uri.
   string provisioning_token_id = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 

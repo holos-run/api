@@ -91,8 +91,13 @@ A Machine Room site enrolls as a project's agent with a provisioning token.
 Only the project's owners create tokens; owners and Holos staff cancel them.
 A site must bind a token within 10 minutes, and creating one cancels the
 project's ACTIVE or BOUND token. The token is a Choria provisioning JWT,
-which only `CreateProvisioningToken` returns. The site enrolls with it
-through Choria Provisioner at `enroll.holos.build`. A helper beside
+which no response holds. `CreateProvisioningToken` returns its one-time
+`install_uri` instead, on the host of the project's organization. Its first
+GET, within the token's 10 minutes, serves the Secret
+`holos-agent-provisioning` with the JWT in `token` and the token's ID in
+`token-id`, so `kubectl apply -n <namespace> -f <install_uri>` puts the
+token into the site's namespace. Every later GET is 410 Gone. The site
+enrolls with the token through Choria Provisioner at `enroll.holos.build`. A helper beside
 Provisioner calls `MintAgentUser` in `holos.console.provisioning.v1`, and
 the console checks the JWT itself and mints the site's NATS user.
 
@@ -181,6 +186,28 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.19.0
+
+A provisioning token reaches the site's namespace without passing
+through the person or the client who issued it. This adds
+`ProvisioningToken.install_uri` (17), output only and set only in the
+response of `CreateProvisioningToken`: a one-time URI on the host of the
+project's organization. Its first GET, before `expire_time`, serves a
+Kubernetes `v1` Secret named `holos-agent-provisioning`, of type `Opaque`,
+with no namespace, whose `stringData` holds `token`, the provisioning JWT,
+and `token-id`, the token's ID. Every later GET, and any GET once the token
+expired, was cancelled or was bound, is 410 Gone with one line that says to
+issue a new token.
+
+`ProvisioningToken.install_fetch_time` (18), output only, says when the
+install URI was fetched. A token fetched but never bound means the apply or
+the site's enrollment failed.
+
+`CreateProvisioningToken` no longer returns the JWT. An old client that
+reads `ProvisioningToken.token` (4) from its response gets an empty string:
+the field is deprecated and never set. Such a client must read
+`install_uri` instead. Nothing else changed but comments.
 
 ### v0.18.0
 
