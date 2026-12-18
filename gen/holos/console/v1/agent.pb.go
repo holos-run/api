@@ -336,8 +336,9 @@ const (
 	Agent_REVOKE_REASON_UNSPECIFIED Agent_RevokeReason = 0
 	// A person revoked it with RevokeAgent. revoker says who.
 	Agent_REVOKE_REASON_REVOKED_BY_USER Agent_RevokeReason = 1
-	// A new agent's site first connected to the hub, so the console revoked
-	// the project's previous agent.
+	// A new agent's site first connected to the hub, or a new agent
+	// enrolled without a provisioning token, so the console revoked the
+	// project's previous agent.
 	Agent_REVOKE_REASON_REPLACED_BY_NEW_AGENT Agent_RevokeReason = 2
 	// ProjectService.DeleteProject revoked it.
 	Agent_REVOKE_REASON_PROJECT_DELETED Agent_RevokeReason = 3
@@ -467,11 +468,19 @@ type Agent struct {
 	// Why the agent was revoked. Unset while the agent is active.
 	RevokeReason Agent_RevokeReason `protobuf:"varint,22,opt,name=revoke_reason,json=revokeReason,proto3,enum=holos.console.v1.Agent_RevokeReason" json:"revoke_reason,omitempty"`
 	// The id of the WorkOS user who revoked the agent with RevokeAgent, such
-	// as `user_01HXYZ...`. Empty for any other revoke_reason.
+	// as `user_01HXYZ...`. Empty for any other revoke_reason, and empty when
+	// staff_revoker is true.
 	Revoker string `protobuf:"bytes,23,opt,name=revoker,proto3" json:"revoker,omitempty"`
 	// The revoker's email address when they revoked the agent, for display.
-	// Empty when the sign-in did not name one.
-	RevokerEmail  string `protobuf:"bytes,24,opt,name=revoker_email,json=revokerEmail,proto3" json:"revoker_email,omitempty"`
+	// Empty when the sign-in did not name one, and empty when
+	// staff_revoker is true.
+	RevokerEmail string `protobuf:"bytes,24,opt,name=revoker_email,json=revokerEmail,proto3" json:"revoker_email,omitempty"`
+	// Whether the revoker was Holos staff: staff revoked the agent with
+	// RevokeAgent, acting as staff rather than as an owner of the project.
+	// The server does not name a staff member to a customer: when it is
+	// true, revoker and revoker_email are empty, and a client shows
+	// `Holos staff`.
+	StaffRevoker  bool `protobuf:"varint,25,opt,name=staff_revoker,json=staffRevoker,proto3" json:"staff_revoker,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -651,6 +660,13 @@ func (x *Agent) GetRevokerEmail() string {
 		return x.RevokerEmail
 	}
 	return ""
+}
+
+func (x *Agent) GetStaffRevoker() bool {
+	if x != nil {
+		return x.StaffRevoker
+	}
+	return false
 }
 
 // UsageSnapshot is what an agent counted at one moment.
@@ -1034,7 +1050,7 @@ var File_holos_console_v1_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd7\x11\n" +
+	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x82\x12\n" +
 	"\x05Agent\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x129\n" +
@@ -1061,7 +1077,8 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\rdelivery_mode\x18\x15 \x01(\x0e2$.holos.console.v1.Agent.DeliveryModeB\x04\xe2A\x01\x03R\fdeliveryMode\x12O\n" +
 	"\rrevoke_reason\x18\x16 \x01(\x0e2$.holos.console.v1.Agent.RevokeReasonB\x04\xe2A\x01\x03R\frevokeReason\x12\x1e\n" +
 	"\arevoker\x18\x17 \x01(\tB\x04\xe2A\x01\x03R\arevoker\x12)\n" +
-	"\rrevoker_email\x18\x18 \x01(\tB\x04\xe2A\x01\x03R\frevokerEmail\"C\n" +
+	"\rrevoker_email\x18\x18 \x01(\tB\x04\xe2A\x01\x03R\frevokerEmail\x12)\n" +
+	"\rstaff_revoker\x18\x19 \x01(\bB\x04\xe2A\x01\x03R\fstaffRevoker\"C\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x11\n" +
