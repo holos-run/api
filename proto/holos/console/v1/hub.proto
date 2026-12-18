@@ -224,7 +224,8 @@ message HubHealth {
     ];
 
     // The name of the server that leads the consumer. Empty when the
-    // consumer is missing.
+    // consumer is missing, or when the console could not read it; a
+    // finding then says which.
     string leader = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
     // The messages no console machine has taken yet: the lag.
@@ -345,16 +346,18 @@ message HubHealth {
   // console returns at most 20.
   repeated RecentRefusal recent_refusals = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The probe of `https://enroll.holos.build/`, the public address where
-  // sites enroll. The broker behind it answers a plain GET with 400. It
-  // checks the whole path a site takes: DNS, Fly's proxy, the certificate,
-  // the hop and the broker. Unset when the console does not probe it.
+  // The probe of the public address where sites enroll, such as
+  // `https://enroll.holos.build/`. The broker behind it answers a plain
+  // GET with 400. It checks the whole path a site takes: DNS, Fly's proxy,
+  // the certificate, the hop and the broker. Unset when the console does
+  // not probe it.
   Probe enroll_probe = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The probe of `http://holos-provision.internal:8081/healthz`, on Fly's
-  // private network, which answers 200 when the hop reaches the broker.
-  // With enroll_probe, it tells a fault of the public path from a fault of
-  // the machine. Unset when the console does not probe it.
+  // The probe of holos-provision's health check on Fly's private network,
+  // such as `http://holos-provision.internal:8081/healthz`, which answers
+  // 200 when the hop reaches the broker. With enroll_probe, it tells a
+  // fault of the public path from a fault of the machine. Unset when the
+  // console does not probe it.
   Probe provision_health_probe = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 

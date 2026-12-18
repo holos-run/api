@@ -142,15 +142,17 @@ type HubHealth struct {
 	// The newest refusals of mints in every project, newest first. The
 	// console returns at most 20.
 	RecentRefusals []*HubHealth_RecentRefusal `protobuf:"bytes,11,rep,name=recent_refusals,json=recentRefusals,proto3" json:"recent_refusals,omitempty"`
-	// The probe of `https://enroll.holos.build/`, the public address where
-	// sites enroll. The broker behind it answers a plain GET with 400. It
-	// checks the whole path a site takes: DNS, Fly's proxy, the certificate,
-	// the hop and the broker. Unset when the console does not probe it.
+	// The probe of the public address where sites enroll, such as
+	// `https://enroll.holos.build/`. The broker behind it answers a plain
+	// GET with 400. It checks the whole path a site takes: DNS, Fly's proxy,
+	// the certificate, the hop and the broker. Unset when the console does
+	// not probe it.
 	EnrollProbe *HubHealth_Probe `protobuf:"bytes,12,opt,name=enroll_probe,json=enrollProbe,proto3" json:"enroll_probe,omitempty"`
-	// The probe of `http://holos-provision.internal:8081/healthz`, on Fly's
-	// private network, which answers 200 when the hop reaches the broker.
-	// With enroll_probe, it tells a fault of the public path from a fault of
-	// the machine. Unset when the console does not probe it.
+	// The probe of holos-provision's health check on Fly's private network,
+	// such as `http://holos-provision.internal:8081/healthz`, which answers
+	// 200 when the hop reaches the broker. With enroll_probe, it tells a
+	// fault of the public path from a fault of the machine. Unset when the
+	// console does not probe it.
 	ProvisionHealthProbe *HubHealth_Probe `protobuf:"bytes,13,opt,name=provision_health_probe,json=provisionHealthProbe,proto3" json:"provision_health_probe,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -789,7 +791,8 @@ type HubHealth_Consumer struct {
 	// The project of the stream, such as `projects/my-project`.
 	Project string `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
 	// The name of the server that leads the consumer. Empty when the
-	// consumer is missing.
+	// consumer is missing, or when the console could not read it; a
+	// finding then says which.
 	Leader string `protobuf:"bytes,3,opt,name=leader,proto3" json:"leader,omitempty"`
 	// The messages no console machine has taken yet: the lag.
 	PendingCount int64 `protobuf:"varint,4,opt,name=pending_count,json=pendingCount,proto3" json:"pending_count,omitempty"`
