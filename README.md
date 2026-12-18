@@ -53,17 +53,52 @@ Create, Update and Delete of layers, stacks and data services return a
 | Organization | `organizations/{organization}` | Get, List, Create (staff) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
-| Project | `projects/{project}` | Get, List, Create (staff), Update (staff), QueryProjectUsage |
+| Project | `projects/{project}` | Get, List, Create (staff), Update (staff), ClaimProject, ReleaseProject, QueryProjectUsage |
 | ProjectMember | `projects/{project}/members/{member}` | Get, List, Create, Delete |
+| Cluster | `clusters/{cluster}` | Get, List, Create, Delete |
+| Placement | `projects/{project}/placements/{placement}` | Get, List |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
-| Agent | `projects/{project}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
-| ProvisioningToken | `projects/{project}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
+| Agent | `projects/{project}/agents/{agent}`, `projects/{project}/placements/{placement}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
+| ProvisioningToken | `projects/{project}/provisioningTokens/{provisioning_token}`, `projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
 | HubHealth | `hubHealth`, a singleton | Get (staff) |
 
-Organizations, projects and billing accounts are top-level, as in Google
-Cloud. A project names its parent organization and the billing account it is
-billed to. Methods marked staff are for Holos staff only.
+Organizations, projects, billing accounts and clusters are top-level, as in
+Google Cloud. A project names its parent organization and the billing account
+it is billed to, and a cluster names its organization. Methods marked staff
+are for Holos staff only.
+
+A cluster ID is unique within its organization, not across the console, and
+the server reads `clusters/{cluster}` in the caller's active organization. A
+cluster is unmanaged, only a label, until a Cluster Admin enrolls a broker on
+it, and managed after; the broker's report of the real cluster's identity is
+kept in `broker_identity`. Anyone who may claim a project may register an
+unmanaged cluster.
+
+`ClaimProject` claims a project on a list of clusters. It makes the project
+when it does not exist, adds each cluster the project is not on yet, and
+never removes one. It returns the Project at once, with a summary of each
+placement's state and reason in `placements`, and lists the clusters the
+project could be claimed on and is not in `available_clusters`.
+`ReleaseProject` releases a project from the clusters it names. The billing
+account may be left out when the organization has exactly one. A project ID
+and a cluster ID match `^[a-z0-9]+(-[a-z0-9]+)*$` and are 2 to 54
+characters long, so that a project ID can name its namespace on a cluster.
+
+A placement is the project on one cluster. It is read only, and its ID is
+the cluster's ID. It is the parent of that cluster's agents and provisioning
+tokens, so the rules of one agent at a time and of one ACTIVE or BOUND token
+hold per placement.
+
+| Placement state | Meaning |
+|---|---|
+| `STATE_WAITING_FOR_AGENT` | On an unmanaged cluster, no agent of the placement has connected yet. |
+| `STATE_PENDING_BROKER` | On a managed cluster, the broker has not answered the claim. |
+| `STATE_WAITING_FOR_OWNER` | A broker enrolled after the placement was made; an owner confirms the hand over. |
+| `STATE_READY` | The agent is connected, or the broker made the namespace. |
+| `STATE_REFUSED` | The placement was refused; `reason` says why. |
+| `STATE_RELEASING` | Released from a managed cluster, the broker has not answered. |
+| `STATE_RELEASED` | Released; its agents are cut off. The placement is kept. |
 
 Staff add a person to an organization as a member, by email and role, with
 no invitation; the person signs in the first time with an email code or a
@@ -71,7 +106,9 @@ password. A member is a WorkOS organization membership, and its ID is that
 membership's id in lower case with a hyphen for the underscore.
 Invitations need a WorkOS plan that sends email.
 
-Staff change a member's role, owner or member, with `UpdateMember`. An owner
+Staff change a member's role, owner, member or cluster admin, with
+`UpdateMember`. A cluster admin enrolls brokers on the organization's
+clusters. An owner
 of an organization is an owner of every project in it. A project member is a
 person's grant of a role on a project: direct, made on the project, or
 inherited from the organization. `ListProjectMembers` lists the effective
@@ -186,6 +223,44 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.20.0
+
+A project can be claimed on clusters. This only adds; nothing is removed,
+so `CreateProject`, `Project.mcp_uri` and `Project.active_agent_count` stay
+for the clients that use them. It adds:
+
+- `ClusterService` and the `Cluster` resource, `clusters/{cluster}`, in
+  `cluster.proto`: Get, List, Create and Delete. `parent`, the
+  organization, is required and immutable. `state` is UNMANAGED or MANAGED,
+  and `broker_identity` is empty until a broker enrolls. A cluster ID is
+  unique within its organization.
+- `PlacementService` and the `Placement` resource,
+  `projects/{project}/placements/{placement}`, in `placement.proto`: Get
+  and List. A placement is output only, its ID is the cluster's ID, and it
+  carries `cluster`, a `State`, a `Reason` and its times.
+- `ProjectService.ClaimProject`, `POST /v1/{name=projects/*}:claim`, with
+  `parent`, an optional `billing_account` and `clusters`, and
+  `ProjectService.ReleaseProject`, `POST /v1/{name=projects/*}:release`,
+  with `clusters`. Both return the `Project`.
+- `Project.placements` (12), a `PlacementSummary` of each placement that is
+  not released, and `Project.available_clusters` (13), both output only.
+- A second pattern on `Agent`,
+  `projects/{project}/placements/{placement}/agents/{agent}`, and on
+  `ProvisioningToken`,
+  `projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}`,
+  with an HTTP binding for each method under a placement.
+- `Role.ROLE_CLUSTER_ADMIN` (3).
+- `cluster`, the cluster of the agent's placement, on
+  `MintAgentUserResponse` (6) in `holos.console.provisioning.v1`, on
+  `HubHealth.ProjectConnections` (5) and on `ReportUsageSnapshotRequest`
+  (11). The usage subject of a placement's agent gains the cluster's ID:
+  `machine_room.submit.{organization}.{project}.{cluster}.holos.console.usage`.
+
+A new project ID now matches `^[a-z0-9]+(-[a-z0-9]+)*$` and is 2 to 54
+characters long, so that it can name the project's namespace on a cluster.
+A project made before the rule that does not match it cannot be placed.
+Nothing else changed but comments.
 
 ### v0.19.0
 

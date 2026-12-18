@@ -163,4 +163,7 @@ enum Role {
   ROLE_OWNER = 1;
   // A member reads the organization's projects, agents and usage.
   ROLE_MEMBER = 2;
+  // A cluster admin enrolls brokers on the organization's clusters, which
+  // makes them managed. An owner may do so too.
+  ROLE_CLUSTER_ADMIN = 3;
 }

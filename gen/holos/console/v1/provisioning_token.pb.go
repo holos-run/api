@@ -208,6 +208,11 @@ func (ProvisioningRefusal_Reason) EnumDescriptor() ([]byte, []int) {
 // of all its refusals. It keeps what it needs to check the token. It keeps
 // the token itself only sealed under a key that the install URI alone
 // gives, until the install URI is fetched.
+//
+// A token of a placement is named under it, such as
+// `projects/checkout/placements/dev-east/provisioningTokens/0f8b...`. Its
+// site enrolls as an agent of that placement, and the rule of at most one
+// ACTIVE or BOUND token holds per placement.
 type ProvisioningToken struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the token, such as
@@ -573,8 +578,11 @@ func (x *GetProvisioningTokenRequest) GetName() string {
 // The request of ProvisioningTokenService.ListProvisioningTokens.
 type ListProvisioningTokensRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The project whose provisioning tokens to list, such as
-	// `projects/my-project`.
+	// The project or placement whose provisioning tokens to list, such as
+	// `projects/my-project` or `projects/my-project/placements/dev-east`.
+	// A project's tokens are those named under the project. To list the
+	// tokens of every placement of a project, use `-` for the placement, as
+	// in `projects/my-project/placements/-`.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The most provisioning tokens to return in one page. The server may
 	// return fewer. Unset or 0 means a default of 50; values above 1000 are
@@ -697,8 +705,10 @@ func (x *ListProvisioningTokensResponse) GetNextPageToken() string {
 // The request of ProvisioningTokenService.CreateProvisioningToken.
 type CreateProvisioningTokenRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The project the token lets a site enroll in, such as
-	// `projects/my-project`.
+	// The project or placement the token lets a site enroll in, such as
+	// `projects/my-project` or `projects/my-project/placements/dev-east`. A
+	// project with a placement is refused with INVALID_ARGUMENT: name the
+	// placement.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The provisioning token to create. Every field of it is output only, so
 	// send it empty; the server ignores what is set.
@@ -821,7 +831,8 @@ var File_holos_console_v1_provisioning_token_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\n" +
-	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\t\n" +
+	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\n" +
+	"\n" +
 	"\x11ProvisioningToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12E\n" +
@@ -855,8 +866,8 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\vSTATE_SPENT\x10\x02\x12\x13\n" +
 	"\x0fSTATE_CANCELLED\x10\x03\x12\x11\n" +
 	"\rSTATE_EXPIRED\x10\x04\x12\x0f\n" +
-	"\vSTATE_BOUND\x10\x05:\x8c\x01\xeaA\x88\x01\n" +
-	"#console.holos.run/ProvisioningToken\x12:projects/{project}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xea\x03\n" +
+	"\vSTATE_BOUND\x10\x05:\xdf\x01\xeaA\xdb\x01\n" +
+	"#console.holos.run/ProvisioningToken\x12:projects/{project}/provisioningTokens/{provisioning_token}\x12Qprojects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xea\x03\n" +
 	"\x13ProvisioningRefusal\x12J\n" +
 	"\x06reason\x18\x01 \x01(\x0e2,.holos.console.v1.ProvisioningRefusal.ReasonB\x04\xe2A\x01\x03R\x06reason\x12A\n" +
 	"\vrefuse_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -892,12 +903,12 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x15provisioning_token_id\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x13provisioningTokenId\"b\n" +
 	"\x1eCancelProvisioningTokenRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe2A\x01\x02\xfaA%\n" +
-	"#console.holos.run/ProvisioningTokenR\x04name2\xba\x06\n" +
-	"\x18ProvisioningTokenService\x12\xa5\x01\n" +
-	"\x14GetProvisioningToken\x12-.holos.console.v1.GetProvisioningTokenRequest\x1a#.holos.console.v1.ProvisioningToken\"9\xdaA\x04name\x82\xd3\xe4\x93\x02,\x12*/v1/{name=projects/*/provisioningTokens/*}\x12\xb8\x01\n" +
-	"\x16ListProvisioningTokens\x12/.holos.console.v1.ListProvisioningTokensRequest\x1a0.holos.console.v1.ListProvisioningTokensResponse\";\xdaA\x06parent\x82\xd3\xe4\x93\x02,\x12*/v1/{parent=projects/*}/provisioningTokens\x12\xea\x01\n" +
-	"\x17CreateProvisioningToken\x120.holos.console.v1.CreateProvisioningTokenRequest\x1a#.holos.console.v1.ProvisioningToken\"x\xdaA/parent,provisioning_token,provisioning_token_id\x82\xd3\xe4\x93\x02@:\x12provisioning_token\"*/v1/{parent=projects/*}/provisioningTokens\x12\xb5\x01\n" +
-	"\x17CancelProvisioningToken\x120.holos.console.v1.CancelProvisioningTokenRequest\x1a#.holos.console.v1.ProvisioningToken\"C\xdaA\x04name\x82\xd3\xe4\x93\x026:\x01*\"1/v1/{name=projects/*/provisioningTokens/*}:cancel\x1a\x16\xcaA\x13console.holos.buildBi\n" +
+	"#console.holos.run/ProvisioningTokenR\x04name2\xc7\b\n" +
+	"\x18ProvisioningTokenService\x12\xe0\x01\n" +
+	"\x14GetProvisioningToken\x12-.holos.console.v1.GetProvisioningTokenRequest\x1a#.holos.console.v1.ProvisioningToken\"t\xdaA\x04name\x82\xd3\xe4\x93\x02gZ9\x127/v1/{name=projects/*/placements/*/provisioningTokens/*}\x12*/v1/{name=projects/*/provisioningTokens/*}\x12\xf3\x01\n" +
+	"\x16ListProvisioningTokens\x12/.holos.console.v1.ListProvisioningTokensRequest\x1a0.holos.console.v1.ListProvisioningTokensResponse\"v\xdaA\x06parent\x82\xd3\xe4\x93\x02gZ9\x127/v1/{parent=projects/*/placements/*}/provisioningTokens\x12*/v1/{parent=projects/*}/provisioningTokens\x12\xbb\x02\n" +
+	"\x17CreateProvisioningToken\x120.holos.console.v1.CreateProvisioningTokenRequest\x1a#.holos.console.v1.ProvisioningToken\"\xc8\x01\xdaA/parent,provisioning_token,provisioning_token_id\x82\xd3\xe4\x93\x02\x8f\x01:\x12provisioning_tokenZM:\x12provisioning_token\"7/v1/{parent=projects/*/placements/*}/provisioningTokens\"*/v1/{parent=projects/*}/provisioningTokens\x12\xfb\x01\n" +
+	"\x17CancelProvisioningToken\x120.holos.console.v1.CancelProvisioningTokenRequest\x1a#.holos.console.v1.ProvisioningToken\"\x88\x01\xdaA\x04name\x82\xd3\xe4\x93\x02{:\x01*ZC:\x01*\">/v1/{name=projects/*/placements/*/provisioningTokens/*}:cancel\"1/v1/{name=projects/*/provisioningTokens/*}:cancel\x1a\x16\xcaA\x13console.holos.buildBi\n" +
 	"\x14run.holos.console.v1B\x16ProvisioningTokenProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (

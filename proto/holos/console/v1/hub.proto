@@ -252,7 +252,10 @@ message HubHealth {
     google.protobuf.Timestamp last_ack_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 
-  // ProjectConnections are the connections of one live project's sites.
+  // ProjectConnections are the connections of one live project's sites. A
+  // project's placements each have their own NATS account, so a project
+  // has one for each placement, with cluster set, and one with cluster
+  // empty for its agents that have no placement.
   message ProjectConnections {
     // The project, such as `projects/my-project`.
     string project = 1 [
@@ -273,6 +276,14 @@ message HubHealth {
     // The number of the project's active agents, as the console's
     // database says.
     int32 active_agent_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The cluster of the placement whose account these are, such as
+    // `clusters/dev-east`. Empty for the project's agents that have no
+    // placement.
+    string cluster = 5 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference).type = "console.holos.run/Cluster"
+    ];
   }
 
   // RecentRefusal is one mint the console refused, in any project.

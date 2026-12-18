@@ -39,14 +39,21 @@ service ProvisioningTokenService {
   // Gets a provisioning token. The response never holds the token itself
   // or its install_uri.
   rpc GetProvisioningToken(GetProvisioningTokenRequest) returns (ProvisioningToken) {
-    option (google.api.http) = {get: "/v1/{name=projects/*/provisioningTokens/*}"};
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/provisioningTokens/*}"
+      additional_bindings: {get: "/v1/{name=projects/*/placements/*/provisioningTokens/*}"}
+    };
     option (google.api.method_signature) = "name";
   }
 
-  // Lists the provisioning tokens of a project, newest first, in every
-  // state. The response never holds the token itself or its install_uri.
+  // Lists the provisioning tokens of a project, or of one placement of a
+  // project, newest first, in every state. The response never holds the
+  // token itself or its install_uri.
   rpc ListProvisioningTokens(ListProvisioningTokensRequest) returns (ListProvisioningTokensResponse) {
-    option (google.api.http) = {get: "/v1/{parent=projects/*}/provisioningTokens"};
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*}/provisioningTokens"
+      additional_bindings: {get: "/v1/{parent=projects/*/placements/*}/provisioningTokens"}
+    };
     option (google.api.method_signature) = "parent";
   }
 
@@ -62,6 +69,10 @@ service ProvisioningTokenService {
     option (google.api.http) = {
       post: "/v1/{parent=projects/*}/provisioningTokens"
       body: "provisioning_token"
+      additional_bindings: {
+        post: "/v1/{parent=projects/*/placements/*}/provisioningTokens"
+        body: "provisioning_token"
+      }
     };
     option (google.api.method_signature) = "parent,provisioning_token,provisioning_token_id";
   }
@@ -81,6 +92,10 @@ service ProvisioningTokenService {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/provisioningTokens/*}:cancel"
       body: "*"
+      additional_bindings: {
+        post: "/v1/{name=projects/*/placements/*/provisioningTokens/*}:cancel"
+        body: "*"
+      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -103,10 +118,16 @@ service ProvisioningTokenService {
 // of all its refusals. It keeps what it needs to check the token. It keeps
 // the token itself only sealed under a key that the install URI alone
 // gives, until the install URI is fetched.
+//
+// A token of a placement is named under it, such as
+// `projects/checkout/placements/dev-east/provisioningTokens/0f8b...`. Its
+// site enrolls as an agent of that placement, and the rule of at most one
+// ACTIVE or BOUND token holds per placement.
 message ProvisioningToken {
   option (google.api.resource) = {
     type: "console.holos.run/ProvisioningToken"
     pattern: "projects/{project}/provisioningTokens/{provisioning_token}"
+    pattern: "projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}"
     singular: "provisioningToken"
     plural: "provisioningTokens"
   };
@@ -302,8 +323,11 @@ message GetProvisioningTokenRequest {
 
 // The request of ProvisioningTokenService.ListProvisioningTokens.
 message ListProvisioningTokensRequest {
-  // The project whose provisioning tokens to list, such as
-  // `projects/my-project`.
+  // The project or placement whose provisioning tokens to list, such as
+  // `projects/my-project` or `projects/my-project/placements/dev-east`.
+  // A project's tokens are those named under the project. To list the
+  // tokens of every placement of a project, use `-` for the placement, as
+  // in `projects/my-project/placements/-`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).child_type = "console.holos.run/ProvisioningToken"
@@ -331,8 +355,10 @@ message ListProvisioningTokensResponse {
 
 // The request of ProvisioningTokenService.CreateProvisioningToken.
 message CreateProvisioningTokenRequest {
-  // The project the token lets a site enroll in, such as
-  // `projects/my-project`.
+  // The project or placement the token lets a site enroll in, such as
+  // `projects/my-project` or `projects/my-project/placements/dev-east`. A
+  // project with a placement is refused with INVALID_ARGUMENT: name the
+  // placement.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).child_type = "console.holos.run/ProvisioningToken"

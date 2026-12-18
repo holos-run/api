@@ -77,7 +77,7 @@ type ProvisioningServiceClient interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	//  10. No agent has the site's NATS public key, a revoked one included.
+	// 10. No agent has the site's NATS public key, a revoked one included.
 	//     The console never gives a key to a second agent, so a key it
 	//     revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
@@ -134,10 +134,9 @@ type ProvisioningServiceClient interface {
 	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//
-	//	aip.dev/not-precedent: The service is private and served only over
-	//	Connect on the console's internal listener. It has no HTTP
-	//	bindings, so that no gateway can expose it. --)
+	//     aip.dev/not-precedent: The service is private and served only over
+	//     Connect on the console's internal listener. It has no HTTP
+	//     bindings, so that no gateway can expose it. --)
 	MintAgentUser(context.Context, *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error)
 }
 
@@ -195,7 +194,7 @@ type ProvisioningServiceHandler interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	//  10. No agent has the site's NATS public key, a revoked one included.
+	// 10. No agent has the site's NATS public key, a revoked one included.
 	//     The console never gives a key to a second agent, so a key it
 	//     revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
@@ -252,10 +251,9 @@ type ProvisioningServiceHandler interface {
 	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//
-	//	aip.dev/not-precedent: The service is private and served only over
-	//	Connect on the console's internal listener. It has no HTTP
-	//	bindings, so that no gateway can expose it. --)
+	//     aip.dev/not-precedent: The service is private and served only over
+	//     Connect on the console's internal listener. It has no HTTP
+	//     bindings, so that no gateway can expose it. --)
 	MintAgentUser(context.Context, *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error)
 }
 

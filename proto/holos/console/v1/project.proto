@@ -10,7 +10,9 @@ syntax = "proto3";
 //
 // Organizations, projects and billing accounts are top-level collections, as
 // in Google Cloud. A project names its parent organization and the billing
-// account it is billed to. Agents sit under the project they serve.
+// account it is billed to. Clusters are top-level too, each with its
+// organization in parent. A project is claimed on clusters, and each
+// placement, the project on one cluster, holds that cluster's agents.
 //
 // A project here is a console project, `console.holos.run/Project`. It is
 // not a `holos.api.v1` project, `api.holos.run/Project`, though both packages
@@ -25,6 +27,7 @@ import "google/api/resource.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
+import "holos/console/v1/placement.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
@@ -52,7 +55,8 @@ service ProjectService {
   // Creates a project in an organization, billed to a billing account of
   // that organization. This is how a person claims a project. A member of
   // the organization with the Project Creator role may call it, signed in to
-  // that organization, and so may Holos staff. The role grants the WorkOS
+  // that organization, and so may Holos staff. ClaimProject claims a
+  // project on clusters, and replaces this method. The role grants the WorkOS
   // permission `projects:create`, which every member has by default. A
   // member who creates a project becomes its first owner and stays a member
   // of the organization; a project staff create has no owner. Other callers
@@ -117,6 +121,46 @@ service ProjectService {
     };
   }
 
+  // Claims a project on clusters. It makes the project when it does not
+  // exist, and places it on each cluster it is not placed on yet. It never
+  // removes a cluster: ReleaseProject does. A cluster the project is placed
+  // on already is left as it is, so a repeated claim changes nothing.
+  //
+  // It returns the project at once, with a summary of each placement in
+  // placements. It does not wait for a cluster to be ready, since a cluster
+  // can be offline for days. Read the project or its placements again to
+  // follow them.
+  //
+  // A member of the organization with the Project Creator role may call it,
+  // signed in to that organization, and so may Holos staff. On a project
+  // that exists, its owners may call it, direct or inherited. A member who
+  // makes the project becomes its first owner. Other callers are refused
+  // with PERMISSION_DENIED. A deleted project is refused with
+  // FAILED_PRECONDITION.
+  rpc ClaimProject(ClaimProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*}:claim"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,parent,clusters";
+  }
+
+  // Releases a project from clusters. On an unmanaged cluster the placement
+  // is released at once and its agents are cut off; the console deletes
+  // nothing on the cluster. On a managed cluster the placement is releasing
+  // until the cluster's broker answers. A cluster the project is not placed
+  // on is refused with FAILED_PRECONDITION. The project itself stays.
+  //
+  // The project's owners may call it, direct or inherited, and so may Holos
+  // staff. Other callers are refused with PERMISSION_DENIED.
+  rpc ReleaseProject(ReleaseProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*}:release"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,clusters";
+  }
+
   // Gets the usage of a project over a time range: the preview-hours. The
   // server adds them up from the snapshots of every agent the project has had
   // in the range. Since the console revokes a project's previous agent when
@@ -136,6 +180,9 @@ service ProjectService {
 // connects to the hub, the old agent is revoked. A project belongs to one
 // organization and is billed to one billing account.
 //
+// A project claimed with ClaimProject has a namespace on each cluster it is
+// claimed on, a Placement, and one agent at a time in each.
+//
 // This is a console project. It is not a `holos.api.v1` project.
 //
 // (-- api-linter: core::0164::resource-expire-time-field=disabled
@@ -151,7 +198,9 @@ message Project {
   };
 
   // The resource name of the project, such as `projects/my-project`. The ID
-  // is unique across all organizations.
+  // is unique across all organizations. A new ID matches
+  // `^[a-z0-9]+(-[a-z0-9]+)*$` and is 2 to 54 characters long, so that it
+  // can name the project's namespace on a cluster.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // A UUID the server assigns to the project.
@@ -210,6 +259,42 @@ message Project {
   // revokes each of them and cuts its site off the hub. It is at most 2: the
   // project's agent, and a new one whose site has not connected yet.
   int32 active_agent_count = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A summary of each placement of the project that is not released, in
+  // order of cluster. PlacementService has the whole placements.
+  repeated PlacementSummary placements = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The clusters of the project's organization that the project could be
+  // claimed on and is not, in order of name. A cluster registered after the
+  // project was claimed is listed here until an owner claims the project on
+  // it.
+  repeated string available_clusters = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+}
+
+// PlacementSummary is the state of a project on one cluster.
+message PlacementSummary {
+  // The resource name of the placement, such as
+  // `projects/checkout/placements/dev-east`.
+  string placement = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Placement"
+  ];
+
+  // The resource name of the cluster, such as `clusters/dev-east`.
+  string cluster = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+
+  // The state of the placement.
+  Placement.State state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the placement is in its state. Unset when there is nothing to
+  // explain.
+  Placement.Reason reason = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ProjectOwner is a person who owns a project directly.
@@ -273,9 +358,10 @@ message CreateProjectRequest {
   Project project = 1 [(google.api.field_behavior) = REQUIRED];
 
   // The ID of the project, which becomes the last part of its resource name.
-  // It must be unique across all organizations, and 1 to 63 lower-case
-  // letters, digits or hyphens, start with a letter and end with a letter or
-  // digit.
+  // It must be unique across all organizations, match
+  // `^[a-z0-9]+(-[a-z0-9]+)*$` and be 2 to 54 characters long, so that it
+  // can name the project's namespace on a cluster. Any other is refused
+  // with INVALID_ARGUMENT.
   string project_id = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -309,6 +395,62 @@ message UndeleteProjectRequest {
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "console.holos.run/Project"
+  ];
+}
+
+// The request of ProjectService.ClaimProject.
+message ClaimProjectRequest {
+  // The resource name of the project to claim, such as
+  // `projects/checkout`. Its ID must be unique across all organizations,
+  // match `^[a-z0-9]+(-[a-z0-9]+)*$` and be 2 to 54 characters long. Any
+  // other is refused with INVALID_ARGUMENT.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Project"
+  ];
+
+  // The resource name of the organization the project belongs to, such as
+  // `organizations/my-organization`. On a project that exists, it must be
+  // the project's organization, or the claim is refused with
+  // INVALID_ARGUMENT.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Organization"
+  ];
+
+  // The resource name of the billing account to bill a new project to,
+  // such as `billingAccounts/my-billing-account`. It must belong to the
+  // parent. Unset uses the organization's billing account when it has
+  // exactly one. When it has several, the claim is refused with
+  // INVALID_ARGUMENT, and the error lists them. On a project that exists it
+  // is ignored.
+  string billing_account = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "console.holos.run/BillingAccount"
+  ];
+
+  // The clusters to place the project on, such as `clusters/dev-east`.
+  // Each must be a cluster of the parent. Empty makes the project, when it
+  // does not exist, on no cluster.
+  repeated string clusters = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+}
+
+// The request of ProjectService.ReleaseProject.
+message ReleaseProjectRequest {
+  // The resource name of the project, such as `projects/checkout`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Project"
+  ];
+
+  // The clusters to release the project from, such as
+  // `clusters/dev-east`. It must name at least one.
+  repeated string clusters = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
   ];
 }
 

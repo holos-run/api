@@ -45,9 +45,19 @@ option java_package = "run.holos.console.v1";
 // the payload, and refuses a snapshot whose name is not the active agent of
 // that project. A refused snapshot is dropped and logged, and its directive
 // does not change.
+//
+// Each placement of a project has its own NATS account, and the cluster
+// joins the subject. The import of a placement's account delivers the
+// snapshot as
+// `machine_room.submit.{organization}.{project}.{cluster}.holos.console.usage`,
+// where the fifth token is the ID of the placement's cluster, as in
+// `clusters/{cluster}`. The console takes the cluster from the subject too,
+// and refuses a snapshot whose name is not the active agent of that
+// placement. The directive key below is in the `CONFIG` bucket of the
+// placement's account.
 message ReportUsageSnapshotRequest {
   // The resource name of the agent that counted, such as
-  // `projects/my-project/agents/0f8b...`. The agent reads it from its
+  // `projects/my-project/placements/dev-east/agents/0f8b...`. The agent reads it from its
   // configuration, which the system that enrolls it writes.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -103,6 +113,17 @@ message ReportUsageSnapshotRequest {
   // The number of previews that failed: their Stack is in state Failed. It
   // is part of active_preview_count. Unset means 0.
   int32 failed_preview_count = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // The resource name of the cluster the agent runs on, such as
+  // `clusters/dev-east`, for an agent of a placement. The agent reads it
+  // from its configuration, as it reads name. Empty for an agent of a
+  // project with no placement. The console takes the cluster from the
+  // subject, and refuses a snapshot whose cluster is set and does not
+  // match it.
+  string cluster = 11 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
 }
 
 // ReportUsageSnapshotResponse is the directive an agent receives: the last
