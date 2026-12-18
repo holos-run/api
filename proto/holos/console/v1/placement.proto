@@ -38,16 +38,20 @@ service PlacementService {
 }
 
 // Placement is a project on one cluster: the project's namespace there. Its
-// ID is the ID of the cluster, so `projects/checkout/placements/dev-east`
-// is the project `checkout` on the cluster `clusters/dev-east`.
+// ID is the ID of the cluster in the project's organization, so
+// `projects/checkout/placements/dev-east` is the project `checkout` on the
+// cluster `organizations/my-organization/clusters/dev-east`.
 //
 // A placement is the parent of that cluster's agents and provisioning
 // tokens, so the rules that were per project are per placement: one agent
 // at a time, and at most one token that is ACTIVE or BOUND.
 //
 // A released placement is kept, with release_time set, and its agents are
-// cut off. Claiming the project on the cluster again makes the placement
-// live again.
+// cut off. Claiming the project on the cluster again revives it, and
+// retries a refused one. A claim leaves a placement in any other state as
+// it is. When the cluster is deleted, its released placements stay as
+// history: a cluster registered later with the same ID starts fresh
+// placements, and a claim does not revive the old ones.
 message Placement {
   option (google.api.resource) = {
     type: "console.holos.run/Placement"
@@ -87,26 +91,23 @@ message Placement {
   enum Reason {
     // No reason is given.
     REASON_UNSPECIFIED = 0;
-    // The project's ID does not match the rule a placement needs:
-    // `^[a-z0-9]+(-[a-z0-9]+)*$`, 2 to 54 characters. A project made before
-    // the rule cannot be placed on a cluster.
-    REASON_INVALID_PROJECT_ID = 1;
     // The cluster's broker refused the project's ID, since the cluster's
-    // platform reserves it.
-    REASON_NAME_RESERVED = 2;
+    // platform reserves it on its own, beyond the prefixes every platform
+    // reserves.
+    REASON_NAME_RESERVED = 1;
     // The cluster's broker refused the claim for another reason.
-    REASON_BROKER_REFUSED = 3;
+    REASON_BROKER_REFUSED = 2;
     // A broker enrolled on the cluster after the placement was made, and
     // the project's owners have not confirmed the hand over.
-    REASON_BROKER_ENROLLED = 4;
+    REASON_BROKER_ENROLLED = 3;
     // A person released the project from the cluster with
     // ProjectService.ReleaseProject.
-    REASON_RELEASED_BY_USER = 5;
+    REASON_RELEASED_BY_USER = 4;
   }
 
   // The resource name of the placement, such as
-  // `projects/checkout/placements/dev-east`. The ID is the ID of the
-  // cluster.
+  // `projects/checkout/placements/dev-east`. The ID is the cluster's ID,
+  // the last part of the cluster's name.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // A UUID the server assigns to the placement.
@@ -115,8 +116,8 @@ message Placement {
     (google.api.field_info).format = UUID4
   ];
 
-  // The resource name of the cluster the project is placed on, such as
-  // `clusters/dev-east`.
+  // The full resource name of the cluster the project is placed on, such
+  // as `organizations/my-organization/clusters/dev-east`.
   string cluster = 3 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "console.holos.run/Cluster"

@@ -58,17 +58,22 @@ const (
 //
 // Each placement of a project has its own NATS account, and the cluster
 // joins the subject. The import of a placement's account delivers the
-// snapshot as
-// `machine_room.submit.{organization}.{project}.{cluster}.holos.console.usage`,
-// where the fifth token is the ID of the placement's cluster, as in
-// `clusters/{cluster}`. The console takes the cluster from the subject too,
+// snapshot to the console's backend account as:
+//
+//	machine_room.submit.{organization}.{project}.{cluster}.holos.console.usage
+//
+// The fifth token is the cluster's ID, the last part of
+// `organizations/{organization}/clusters/{cluster}`, not its full name.
+// The console takes the cluster from the subject too,
 // and refuses a snapshot whose name is not the active agent of that
 // placement. The directive key below is in the `CONFIG` bucket of the
 // placement's account.
 type ReportUsageSnapshotRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent that counted, such as
-	// `projects/my-project/placements/dev-east/agents/0f8b...`. The agent reads it from its
+	// `projects/my-project/placements/dev-east/agents/0f8b...`, or
+	// `projects/my-project/agents/0f8b...` for an agent of a project with no
+	// placement. The agent reads it from its
 	// configuration, which the system that enrolls it writes.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the agent picks for the snapshot. A retry of the same snapshot
@@ -107,12 +112,12 @@ type ReportUsageSnapshotRequest struct {
 	// The number of previews that failed: their Stack is in state Failed. It
 	// is part of active_preview_count. Unset means 0.
 	FailedPreviewCount int32 `protobuf:"varint,10,opt,name=failed_preview_count,json=failedPreviewCount,proto3" json:"failed_preview_count,omitempty"`
-	// The resource name of the cluster the agent runs on, such as
-	// `clusters/dev-east`, for an agent of a placement. The agent reads it
-	// from its configuration, as it reads name. Empty for an agent of a
-	// project with no placement. The console takes the cluster from the
-	// subject, and refuses a snapshot whose cluster is set and does not
-	// match it.
+	// The full resource name of the cluster the agent runs on, such as
+	// `organizations/my-organization/clusters/dev-east`, for an agent of a
+	// placement. The agent reads it from its configuration, as it reads
+	// name. Empty for an agent of a project with no placement. The console
+	// takes the cluster's ID from the subject, and refuses a snapshot whose
+	// cluster is set and does not end in that ID.
 	Cluster       string `protobuf:"bytes,11,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

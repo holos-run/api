@@ -92,25 +92,31 @@ func (Cluster_State) EnumDescriptor() ([]byte, []int) {
 // while the cluster was unmanaged is handed to the broker.
 type Cluster struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The resource name of the cluster, such as `clusters/dev-east`. The ID
-	// is unique within the cluster's organization. It matches
-	// `^[a-z0-9]+(-[a-z0-9]+)*$` and is 2 to 54 characters long, the same
-	// rule as a project ID.
+	// The resource name of the cluster, such as
+	// `organizations/my-organization/clusters/dev-east`. The ID is unique
+	// within the organization and follows the rule of a project ID, as
+	// CreateClusterRequest.cluster_id says.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the server assigns to the cluster.
 	Uid string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
-	// The resource name of the organization the cluster belongs to, such as
-	// `organizations/my-organization`.
-	Parent string `protobuf:"bytes,3,opt,name=parent,proto3" json:"parent,omitempty"`
 	// A human-readable name of the cluster, up to 63 characters.
-	DisplayName string `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// Whether a broker manages the cluster.
-	State Cluster_State `protobuf:"varint,5,opt,name=state,proto3,enum=holos.console.v1.Cluster_State" json:"state,omitempty"`
+	State Cluster_State `protobuf:"varint,4,opt,name=state,proto3,enum=holos.console.v1.Cluster_State" json:"state,omitempty"`
 	// The identity of the real cluster, as its broker reported it when it
 	// enrolled. Empty until a broker enrolls.
-	BrokerIdentity string `protobuf:"bytes,6,opt,name=broker_identity,json=brokerIdentity,proto3" json:"broker_identity,omitempty"`
+	BrokerIdentity string `protobuf:"bytes,5,opt,name=broker_identity,json=brokerIdentity,proto3" json:"broker_identity,omitempty"`
 	// When the cluster was registered.
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// When the cluster was last changed.
+	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	// The id of the WorkOS user who registered the cluster, such as
+	// `user_01HXYZ...`. Empty when Holos staff registered it.
+	Creator string `protobuf:"bytes,8,opt,name=creator,proto3" json:"creator,omitempty"`
+	// The registering person's email address when they registered the
+	// cluster, for display. Empty when the sign-in did not name one, and
+	// when Holos staff registered it.
+	CreatorEmail  string `protobuf:"bytes,9,opt,name=creator_email,json=creatorEmail,proto3" json:"creator_email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -159,13 +165,6 @@ func (x *Cluster) GetUid() string {
 	return ""
 }
 
-func (x *Cluster) GetParent() string {
-	if x != nil {
-		return x.Parent
-	}
-	return ""
-}
-
 func (x *Cluster) GetDisplayName() string {
 	if x != nil {
 		return x.DisplayName
@@ -194,10 +193,32 @@ func (x *Cluster) GetCreateTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Cluster) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+func (x *Cluster) GetCreator() string {
+	if x != nil {
+		return x.Creator
+	}
+	return ""
+}
+
+func (x *Cluster) GetCreatorEmail() string {
+	if x != nil {
+		return x.CreatorEmail
+	}
+	return ""
+}
+
 // The request of ClusterService.GetCluster.
 type GetClusterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The resource name of the cluster, such as `clusters/dev-east`.
+	// The resource name of the cluster, such as
+	// `organizations/my-organization/clusters/dev-east`.
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -243,17 +264,20 @@ func (x *GetClusterRequest) GetName() string {
 // The request of ClusterService.ListClusters.
 type ListClustersRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
+	// The organization whose clusters to list, such as
+	// `organizations/my-organization`.
+	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The most clusters to return in one page. The server may return fewer.
 	// Unset or 0 means a default of 50; values above 1000 are read as 1000. A
 	// negative value is refused with INVALID_ARGUMENT.
-	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of a previous response, to get the page after it.
 	// The other fields of the request must match the request that gave the
 	// token.
-	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	// An AIP-160 filter on the clusters. The fields `parent` and `state` can
-	// be filtered on, such as `parent = "organizations/my-organization"`.
-	Filter        string `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// An AIP-160 filter on the clusters. The field `state` can be filtered
+	// on, such as `state = STATE_MANAGED`.
+	Filter        string `protobuf:"bytes,4,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -286,6 +310,13 @@ func (x *ListClustersRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListClustersRequest) Descriptor() ([]byte, []int) {
 	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ListClustersRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
 }
 
 func (x *ListClustersRequest) GetPageSize() int32 {
@@ -367,14 +398,18 @@ func (x *ListClustersResponse) GetNextPageToken() string {
 // The request of ClusterService.CreateCluster.
 type CreateClusterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The cluster to register. Its name is ignored; cluster_id names it. Its
-	// parent must name an organization that exists.
-	Cluster *Cluster `protobuf:"bytes,1,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	// The organization to register the cluster in, such as
+	// `organizations/my-organization`.
+	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
+	// The cluster to register. Its name is ignored; cluster_id names it.
+	Cluster *Cluster `protobuf:"bytes,2,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	// The ID of the cluster, which becomes the last part of its resource
-	// name. It must be unique within the cluster's organization, match
-	// `^[a-z0-9]+(-[a-z0-9]+)*$` and be 2 to 54 characters long. Any other
-	// is refused with INVALID_ARGUMENT.
-	ClusterId     string `protobuf:"bytes,2,opt,name=cluster_id,json=clusterId,proto3" json:"cluster_id,omitempty"`
+	// name. It follows the rule of a project ID: it matches
+	// `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54 characters long, and does
+	// not start with `kube-` or `project-`. Any other is refused with
+	// INVALID_ARGUMENT, naming the part that fails. It must be unique among
+	// the organization's clusters.
+	ClusterId     string `protobuf:"bytes,3,opt,name=cluster_id,json=clusterId,proto3" json:"cluster_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -409,6 +444,13 @@ func (*CreateClusterRequest) Descriptor() ([]byte, []int) {
 	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{4}
 }
 
+func (x *CreateClusterRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
 func (x *CreateClusterRequest) GetCluster() *Cluster {
 	if x != nil {
 		return x.Cluster
@@ -426,7 +468,8 @@ func (x *CreateClusterRequest) GetClusterId() string {
 // The request of ClusterService.DeleteCluster.
 type DeleteClusterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The resource name of the cluster, such as `clusters/dev-east`.
+	// The resource name of the cluster, such as
+	// `organizations/my-organization/clusters/dev-east`.
 	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -473,46 +516,50 @@ var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xec\x03\n" +
+	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd5\x04\n" +
 	"\aCluster\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
-	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12@\n" +
-	"\x06parent\x18\x03 \x01(\tB(\xe2A\x02\x02\x05\xfaA \n" +
-	"\x1econsole.holos.run/OrganizationR\x06parent\x12'\n" +
-	"\fdisplay_name\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12;\n" +
-	"\x05state\x18\x05 \x01(\x0e2\x1f.holos.console.v1.Cluster.StateB\x04\xe2A\x01\x03R\x05state\x12-\n" +
-	"\x0fbroker_identity\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\x0ebrokerIdentity\x12A\n" +
-	"\vcreate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"createTime\"F\n" +
+	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
+	"\fdisplay_name\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12;\n" +
+	"\x05state\x18\x04 \x01(\x0e2\x1f.holos.console.v1.Cluster.StateB\x04\xe2A\x01\x03R\x05state\x12-\n" +
+	"\x0fbroker_identity\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x0ebrokerIdentity\x12A\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"createTime\x12A\n" +
+	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"updateTime\x12\x1e\n" +
+	"\acreator\x18\b \x01(\tB\x04\xe2A\x01\x03R\acreator\x12)\n" +
+	"\rcreator_email\x18\t \x01(\tB\x04\xe2A\x01\x03R\fcreatorEmail\"F\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSTATE_UNMANAGED\x10\x01\x12\x11\n" +
-	"\rSTATE_MANAGED\x10\x02:E\xeaAB\n" +
-	"\x19console.holos.run/Cluster\x12\x12clusters/{cluster}*\bclusters2\acluster\"K\n" +
+	"\rSTATE_MANAGED\x10\x02:b\xeaA_\n" +
+	"\x19console.holos.run/Cluster\x12/organizations/{organization}/clusters/{cluster}*\bclusters2\acluster\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\x04name\"{\n" +
-	"\x13ListClustersRequest\x12!\n" +
-	"\tpage_size\x18\x01 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
+	"\x19console.holos.run/ClusterR\x04name\"\xb7\x01\n" +
+	"\x13ListClustersRequest\x12:\n" +
+	"\x06parent\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\x12\x19console.holos.run/ClusterR\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1c\n" +
-	"\x06filter\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x06filter\"u\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1c\n" +
+	"\x06filter\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x06filter\"u\n" +
 	"\x14ListClustersResponse\x125\n" +
 	"\bclusters\x18\x01 \x03(\v2\x19.holos.console.v1.ClusterR\bclusters\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"v\n" +
-	"\x14CreateClusterRequest\x129\n" +
-	"\acluster\x18\x01 \x01(\v2\x19.holos.console.v1.ClusterB\x04\xe2A\x01\x02R\acluster\x12#\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xb2\x01\n" +
+	"\x14CreateClusterRequest\x12:\n" +
+	"\x06parent\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\x12\x19console.holos.run/ClusterR\x06parent\x129\n" +
+	"\acluster\x18\x02 \x01(\v2\x19.holos.console.v1.ClusterB\x04\xe2A\x01\x02R\acluster\x12#\n" +
 	"\n" +
-	"cluster_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tclusterId\"N\n" +
+	"cluster_id\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\tclusterId\"N\n" +
 	"\x14DeleteClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\x04name2\x94\x04\n" +
-	"\x0eClusterService\x12r\n" +
+	"\x19console.holos.run/ClusterR\x04name2\xf6\x04\n" +
+	"\x0eClusterService\x12\x82\x01\n" +
 	"\n" +
-	"GetCluster\x12#.holos.console.v1.GetClusterRequest\x1a\x19.holos.console.v1.Cluster\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=clusters/*}\x12v\n" +
-	"\fListClusters\x12%.holos.console.v1.ListClustersRequest\x1a&.holos.console.v1.ListClustersResponse\"\x17\xdaA\x00\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/clusters\x12\x86\x01\n" +
-	"\rCreateCluster\x12&.holos.console.v1.CreateClusterRequest\x1a\x19.holos.console.v1.Cluster\"2\xdaA\x12cluster,cluster_id\x82\xd3\xe4\x93\x02\x17:\acluster\"\f/v1/clusters\x12u\n" +
-	"\rDeleteCluster\x12&.holos.console.v1.DeleteClusterRequest\x1a\x16.google.protobuf.Empty\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17*\x15/v1/{name=clusters/*}\x1a\x16\xcaA\x13console.holos.buildB_\n" +
+	"GetCluster\x12#.holos.console.v1.GetClusterRequest\x1a\x19.holos.console.v1.Cluster\"4\xdaA\x04name\x82\xd3\xe4\x93\x02'\x12%/v1/{name=organizations/*/clusters/*}\x12\x95\x01\n" +
+	"\fListClusters\x12%.holos.console.v1.ListClustersRequest\x1a&.holos.console.v1.ListClustersResponse\"6\xdaA\x06parent\x82\xd3\xe4\x93\x02'\x12%/v1/{parent=organizations/*}/clusters\x12\xa6\x01\n" +
+	"\rCreateCluster\x12&.holos.console.v1.CreateClusterRequest\x1a\x19.holos.console.v1.Cluster\"R\xdaA\x19parent,cluster,cluster_id\x82\xd3\xe4\x93\x020:\acluster\"%/v1/{parent=organizations/*}/clusters\x12\x85\x01\n" +
+	"\rDeleteCluster\x12&.holos.console.v1.DeleteClusterRequest\x1a\x16.google.protobuf.Empty\"4\xdaA\x04name\x82\xd3\xe4\x93\x02'*%/v1/{name=organizations/*/clusters/*}\x1a\x16\xcaA\x13console.holos.buildB_\n" +
 	"\x14run.holos.console.v1B\fClusterProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
@@ -543,21 +590,22 @@ var file_holos_console_v1_cluster_proto_goTypes = []any{
 var file_holos_console_v1_cluster_proto_depIdxs = []int32{
 	0, // 0: holos.console.v1.Cluster.state:type_name -> holos.console.v1.Cluster.State
 	7, // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
-	1, // 2: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
-	1, // 3: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
-	2, // 4: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
-	3, // 5: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
-	5, // 6: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
-	6, // 7: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
-	1, // 8: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
-	4, // 9: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
-	1, // 10: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
-	8, // 11: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
-	8, // [8:12] is the sub-list for method output_type
-	4, // [4:8] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	7, // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
+	1, // 3: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
+	1, // 4: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
+	2, // 5: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
+	3, // 6: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
+	5, // 7: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
+	6, // 8: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
+	1, // 9: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
+	4, // 10: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
+	1, // 11: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
+	8, // 12: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
+	9, // [9:13] is the sub-list for method output_type
+	5, // [5:9] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_proto_init() }

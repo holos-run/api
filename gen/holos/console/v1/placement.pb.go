@@ -112,40 +112,35 @@ type Placement_Reason int32
 const (
 	// No reason is given.
 	Placement_REASON_UNSPECIFIED Placement_Reason = 0
-	// The project's ID does not match the rule a placement needs:
-	// `^[a-z0-9]+(-[a-z0-9]+)*$`, 2 to 54 characters. A project made before
-	// the rule cannot be placed on a cluster.
-	Placement_REASON_INVALID_PROJECT_ID Placement_Reason = 1
 	// The cluster's broker refused the project's ID, since the cluster's
-	// platform reserves it.
-	Placement_REASON_NAME_RESERVED Placement_Reason = 2
+	// platform reserves it on its own, beyond the prefixes every platform
+	// reserves.
+	Placement_REASON_NAME_RESERVED Placement_Reason = 1
 	// The cluster's broker refused the claim for another reason.
-	Placement_REASON_BROKER_REFUSED Placement_Reason = 3
+	Placement_REASON_BROKER_REFUSED Placement_Reason = 2
 	// A broker enrolled on the cluster after the placement was made, and
 	// the project's owners have not confirmed the hand over.
-	Placement_REASON_BROKER_ENROLLED Placement_Reason = 4
+	Placement_REASON_BROKER_ENROLLED Placement_Reason = 3
 	// A person released the project from the cluster with
 	// ProjectService.ReleaseProject.
-	Placement_REASON_RELEASED_BY_USER Placement_Reason = 5
+	Placement_REASON_RELEASED_BY_USER Placement_Reason = 4
 )
 
 // Enum value maps for Placement_Reason.
 var (
 	Placement_Reason_name = map[int32]string{
 		0: "REASON_UNSPECIFIED",
-		1: "REASON_INVALID_PROJECT_ID",
-		2: "REASON_NAME_RESERVED",
-		3: "REASON_BROKER_REFUSED",
-		4: "REASON_BROKER_ENROLLED",
-		5: "REASON_RELEASED_BY_USER",
+		1: "REASON_NAME_RESERVED",
+		2: "REASON_BROKER_REFUSED",
+		3: "REASON_BROKER_ENROLLED",
+		4: "REASON_RELEASED_BY_USER",
 	}
 	Placement_Reason_value = map[string]int32{
-		"REASON_UNSPECIFIED":        0,
-		"REASON_INVALID_PROJECT_ID": 1,
-		"REASON_NAME_RESERVED":      2,
-		"REASON_BROKER_REFUSED":     3,
-		"REASON_BROKER_ENROLLED":    4,
-		"REASON_RELEASED_BY_USER":   5,
+		"REASON_UNSPECIFIED":      0,
+		"REASON_NAME_RESERVED":    1,
+		"REASON_BROKER_REFUSED":   2,
+		"REASON_BROKER_ENROLLED":  3,
+		"REASON_RELEASED_BY_USER": 4,
 	}
 )
 
@@ -177,26 +172,30 @@ func (Placement_Reason) EnumDescriptor() ([]byte, []int) {
 }
 
 // Placement is a project on one cluster: the project's namespace there. Its
-// ID is the ID of the cluster, so `projects/checkout/placements/dev-east`
-// is the project `checkout` on the cluster `clusters/dev-east`.
+// ID is the ID of the cluster in the project's organization, so
+// `projects/checkout/placements/dev-east` is the project `checkout` on the
+// cluster `organizations/my-organization/clusters/dev-east`.
 //
 // A placement is the parent of that cluster's agents and provisioning
 // tokens, so the rules that were per project are per placement: one agent
 // at a time, and at most one token that is ACTIVE or BOUND.
 //
 // A released placement is kept, with release_time set, and its agents are
-// cut off. Claiming the project on the cluster again makes the placement
-// live again.
+// cut off. Claiming the project on the cluster again revives it, and
+// retries a refused one. A claim leaves a placement in any other state as
+// it is. When the cluster is deleted, its released placements stay as
+// history: a cluster registered later with the same ID starts fresh
+// placements, and a claim does not revive the old ones.
 type Placement struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the placement, such as
-	// `projects/checkout/placements/dev-east`. The ID is the ID of the
-	// cluster.
+	// `projects/checkout/placements/dev-east`. The ID is the cluster's ID,
+	// the last part of the cluster's name.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the server assigns to the placement.
 	Uid string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
-	// The resource name of the cluster the project is placed on, such as
-	// `clusters/dev-east`.
+	// The full resource name of the cluster the project is placed on, such
+	// as `organizations/my-organization/clusters/dev-east`.
 	Cluster string `protobuf:"bytes,3,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	// The state of the placement.
 	State Placement_State `protobuf:"varint,4,opt,name=state,proto3,enum=holos.console.v1.Placement_State" json:"state,omitempty"`
@@ -483,7 +482,7 @@ var File_holos_console_v1_placement_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"\n" +
-	" holos/console/v1/placement.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe6\a\n" +
+	" holos/console/v1/placement.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc7\a\n" +
 	"\tPlacement\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12<\n" +
@@ -506,14 +505,13 @@ const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"\vSTATE_READY\x10\x04\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x05\x12\x13\n" +
 	"\x0fSTATE_RELEASING\x10\x06\x12\x12\n" +
-	"\x0eSTATE_RELEASED\x10\a\"\xad\x01\n" +
+	"\x0eSTATE_RELEASED\x10\a\"\x8e\x01\n" +
 	"\x06Reason\x12\x16\n" +
-	"\x12REASON_UNSPECIFIED\x10\x00\x12\x1d\n" +
-	"\x19REASON_INVALID_PROJECT_ID\x10\x01\x12\x18\n" +
-	"\x14REASON_NAME_RESERVED\x10\x02\x12\x19\n" +
-	"\x15REASON_BROKER_REFUSED\x10\x03\x12\x1a\n" +
-	"\x16REASON_BROKER_ENROLLED\x10\x04\x12\x1b\n" +
-	"\x17REASON_RELEASED_BY_USER\x10\x05:b\xeaA_\n" +
+	"\x12REASON_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14REASON_NAME_RESERVED\x10\x01\x12\x19\n" +
+	"\x15REASON_BROKER_REFUSED\x10\x02\x12\x1a\n" +
+	"\x16REASON_BROKER_ENROLLED\x10\x03\x12\x1b\n" +
+	"\x17REASON_RELEASED_BY_USER\x10\x04:b\xeaA_\n" +
 	"\x1bconsole.holos.run/Placement\x12)projects/{project}/placements/{placement}*\n" +
 	"placements2\tplacement\"O\n" +
 	"\x13GetPlacementRequest\x128\n" +

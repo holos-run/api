@@ -212,7 +212,9 @@ func (ProvisioningRefusal_Reason) EnumDescriptor() ([]byte, []int) {
 // A token of a placement is named under it, such as
 // `projects/checkout/placements/dev-east/provisioningTokens/0f8b...`. Its
 // site enrolls as an agent of that placement, and the rule of at most one
-// ACTIVE or BOUND token holds per placement.
+// ACTIVE or BOUND token holds per placement. A token has exactly one name:
+// once it belongs to a placement, the placement's name is its only name,
+// and the project-level form does not find it.
 type ProvisioningToken struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the token, such as
@@ -707,8 +709,8 @@ type CreateProvisioningTokenRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The project or placement the token lets a site enroll in, such as
 	// `projects/my-project` or `projects/my-project/placements/dev-east`. A
-	// project with a placement is refused with INVALID_ARGUMENT: name the
-	// placement.
+	// project that has a placement is refused with FAILED_PRECONDITION: name
+	// the placement.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The provisioning token to create. Every field of it is output only, so
 	// send it empty; the server ignores what is set.

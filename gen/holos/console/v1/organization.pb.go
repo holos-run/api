@@ -50,8 +50,12 @@ type Organization struct {
 	// organization. It is read back on every organization. Only Holos staff
 	// may set it.
 	WorkosOrganizationId string `protobuf:"bytes,6,opt,name=workos_organization_id,json=workosOrganizationId,proto3" json:"workos_organization_id,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The URL of the organization's MCP connector, such as
+	// `https://my-organization.holos.build/mcp`. A person adds it to Claude
+	// as a connector, and its tools take the project as an argument.
+	McpUri        string `protobuf:"bytes,7,opt,name=mcp_uri,json=mcpUri,proto3" json:"mcp_uri,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Organization) Reset() {
@@ -122,6 +126,13 @@ func (x *Organization) GetUpdateTime() *timestamppb.Timestamp {
 func (x *Organization) GetWorkosOrganizationId() string {
 	if x != nil {
 		return x.WorkosOrganizationId
+	}
+	return ""
+}
+
+func (x *Organization) GetMcpUri() string {
+	if x != nil {
+		return x.McpUri
 	}
 	return ""
 }
@@ -349,7 +360,7 @@ var File_holos_console_v1_organization_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_organization_proto_rawDesc = "" +
 	"\n" +
-	"#holos/console/v1/organization.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x94\x03\n" +
+	"#holos/console/v1/organization.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\x03\n" +
 	"\fOrganization\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -358,7 +369,8 @@ const file_holos_console_v1_organization_proto_rawDesc = "" +
 	"createTime\x12A\n" +
 	"\vupdate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12;\n" +
-	"\x16workos_organization_id\x18\x06 \x01(\tB\x05\xe2A\x02\x05\x01R\x14workosOrganizationId:^\xeaA[\n" +
+	"\x16workos_organization_id\x18\x06 \x01(\tB\x05\xe2A\x02\x05\x01R\x14workosOrganizationId\x12\x1d\n" +
+	"\amcp_uri\x18\a \x01(\tB\x04\xe2A\x01\x03R\x06mcpUri:^\xeaA[\n" +
 	"\x1econsole.holos.run/Organization\x12\x1corganizations/{organization}*\rorganizations2\forganization\"U\n" +
 	"\x16GetOrganizationRequest\x12;\n" +
 	"\x04name\x18\x01 \x01(\tB'\xe2A\x01\x02\xfaA \n" +

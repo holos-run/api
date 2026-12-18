@@ -53,23 +53,33 @@ const (
 
 // ClusterServiceClient is a client for the holos.console.v1.ClusterService service.
 type ClusterServiceClient interface {
-	// Gets a cluster. Holos staff and the owners and members of the cluster's
+	// Gets a cluster. Holos staff and the active members of the cluster's
 	// organization may call it.
 	GetCluster(context.Context, *connect.Request[v1.GetClusterRequest]) (*connect.Response[v1.Cluster], error)
-	// Lists the clusters the caller can see: the clusters of the caller's
-	// active organization. Holos staff see every cluster.
+	// Lists the clusters of an organization. Holos staff and the active
+	// members of the organization may call it.
 	ListClusters(context.Context, *connect.Request[v1.ListClustersRequest]) (*connect.Response[v1.ListClustersResponse], error)
 	// Registers a cluster in an organization. The cluster starts unmanaged:
 	// it is only a label, and registering it proves nothing about a real
-	// cluster. Anyone who may claim a project in the organization may call
-	// it, and so may Holos staff. Other callers are refused with
-	// PERMISSION_DENIED. An ID the organization already used is refused with
-	// ALREADY_EXISTS.
+	// cluster.
+	//
+	// A member of the organization who may claim projects may call it,
+	// signed in to that organization, and so may Holos staff. For a caller
+	// who is not staff, the parent must be an organization they are a member
+	// of and signed in to. Other callers are refused with PERMISSION_DENIED.
+	//
+	// An ID a cluster of the organization holds is refused with
+	// ALREADY_EXISTS. The ID of a deleted cluster may be registered again.
+	// The new cluster starts with no placements: the released placements of
+	// the deleted one stay as history and are not revived.
 	CreateCluster(context.Context, *connect.Request[v1.CreateClusterRequest]) (*connect.Response[v1.Cluster], error)
 	// Deletes a cluster. A cluster with a placement that is not released is
 	// refused with FAILED_PRECONDITION: release its projects first. The
-	// organization's owners and Cluster Admins may call it, and so may Holos
-	// staff. Other callers are refused with PERMISSION_DENIED.
+	// released placements of the cluster stay as history.
+	//
+	// The person who registered the cluster may call it, and so may the
+	// organization's owners and Holos staff. Other callers, Cluster Admins
+	// included, are refused with PERMISSION_DENIED.
 	DeleteCluster(context.Context, *connect.Request[v1.DeleteClusterRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
@@ -141,23 +151,33 @@ func (c *clusterServiceClient) DeleteCluster(ctx context.Context, req *connect.R
 
 // ClusterServiceHandler is an implementation of the holos.console.v1.ClusterService service.
 type ClusterServiceHandler interface {
-	// Gets a cluster. Holos staff and the owners and members of the cluster's
+	// Gets a cluster. Holos staff and the active members of the cluster's
 	// organization may call it.
 	GetCluster(context.Context, *connect.Request[v1.GetClusterRequest]) (*connect.Response[v1.Cluster], error)
-	// Lists the clusters the caller can see: the clusters of the caller's
-	// active organization. Holos staff see every cluster.
+	// Lists the clusters of an organization. Holos staff and the active
+	// members of the organization may call it.
 	ListClusters(context.Context, *connect.Request[v1.ListClustersRequest]) (*connect.Response[v1.ListClustersResponse], error)
 	// Registers a cluster in an organization. The cluster starts unmanaged:
 	// it is only a label, and registering it proves nothing about a real
-	// cluster. Anyone who may claim a project in the organization may call
-	// it, and so may Holos staff. Other callers are refused with
-	// PERMISSION_DENIED. An ID the organization already used is refused with
-	// ALREADY_EXISTS.
+	// cluster.
+	//
+	// A member of the organization who may claim projects may call it,
+	// signed in to that organization, and so may Holos staff. For a caller
+	// who is not staff, the parent must be an organization they are a member
+	// of and signed in to. Other callers are refused with PERMISSION_DENIED.
+	//
+	// An ID a cluster of the organization holds is refused with
+	// ALREADY_EXISTS. The ID of a deleted cluster may be registered again.
+	// The new cluster starts with no placements: the released placements of
+	// the deleted one stay as history and are not revived.
 	CreateCluster(context.Context, *connect.Request[v1.CreateClusterRequest]) (*connect.Response[v1.Cluster], error)
 	// Deletes a cluster. A cluster with a placement that is not released is
 	// refused with FAILED_PRECONDITION: release its projects first. The
-	// organization's owners and Cluster Admins may call it, and so may Holos
-	// staff. Other callers are refused with PERMISSION_DENIED.
+	// released placements of the cluster stay as history.
+	//
+	// The person who registered the cluster may call it, and so may the
+	// organization's owners and Holos staff. Other callers, Cluster Admins
+	// included, are refused with PERMISSION_DENIED.
 	DeleteCluster(context.Context, *connect.Request[v1.DeleteClusterRequest]) (*connect.Response[emptypb.Empty], error)
 }
 

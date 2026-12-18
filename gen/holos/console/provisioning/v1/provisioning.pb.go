@@ -152,8 +152,9 @@ type MintAgentUserResponse struct {
 	// the Unix epoch, an absolute time and not a duration. The console picks
 	// it, one year after the mint.
 	ServerClaimsExpireTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=server_claims_expire_time,json=serverClaimsExpireTime,proto3" json:"server_claims_expire_time,omitempty"`
-	// The resource name of the cluster the agent's placement is on, such as
-	// `clusters/dev-east`. Its ID is the ID of the placement. Empty for an
+	// The full resource name of the cluster the agent's placement is on, such
+	// as `organizations/acme/clusters/dev-east`. Its ID, the last part, is
+	// the ID of the placement. Empty for an
 	// agent of a project with no placement.
 	Cluster       string `protobuf:"bytes,6,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields

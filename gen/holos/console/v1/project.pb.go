@@ -60,9 +60,9 @@ const (
 type Project struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the project, such as `projects/my-project`. The ID
-	// is unique across all organizations. A new ID matches
-	// `^[a-z0-9]+(-[a-z0-9]+)*$` and is 2 to 54 characters long, so that it
-	// can name the project's namespace on a cluster.
+	// is unique across all organizations. A new ID follows the rule of
+	// CreateProjectRequest.project_id, so that it can name the project's
+	// namespace on a cluster.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the server assigns to the project.
 	Uid string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
@@ -104,10 +104,11 @@ type Project struct {
 	// A summary of each placement of the project that is not released, in
 	// order of cluster. PlacementService has the whole placements.
 	Placements []*PlacementSummary `protobuf:"bytes,12,rep,name=placements,proto3" json:"placements,omitempty"`
-	// The clusters of the project's organization that the project could be
-	// claimed on and is not, in order of name. A cluster registered after the
-	// project was claimed is listed here until an owner claims the project on
-	// it.
+	// The full resource names of the clusters of the project's organization
+	// that the project could be claimed on and is not, such as
+	// `organizations/my-organization/clusters/dev-west`, in order of name.
+	// A cluster registered after the project was claimed is listed here
+	// until an owner claims the project on it.
 	AvailableClusters []string `protobuf:"bytes,13,rep,name=available_clusters,json=availableClusters,proto3" json:"available_clusters,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -240,7 +241,8 @@ type PlacementSummary struct {
 	// The resource name of the placement, such as
 	// `projects/checkout/placements/dev-east`.
 	Placement string `protobuf:"bytes,1,opt,name=placement,proto3" json:"placement,omitempty"`
-	// The resource name of the cluster, such as `clusters/dev-east`.
+	// The full resource name of the cluster, such as
+	// `organizations/my-organization/clusters/dev-east`.
 	Cluster string `protobuf:"bytes,2,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	// The state of the placement.
 	State Placement_State `protobuf:"varint,3,opt,name=state,proto3,enum=holos.console.v1.Placement_State" json:"state,omitempty"`
@@ -563,10 +565,14 @@ type CreateProjectRequest struct {
 	// billing account must belong to the parent.
 	Project *Project `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
 	// The ID of the project, which becomes the last part of its resource name.
-	// It must be unique across all organizations, match
-	// `^[a-z0-9]+(-[a-z0-9]+)*$` and be 2 to 54 characters long, so that it
-	// can name the project's namespace on a cluster. Any other is refused
-	// with INVALID_ARGUMENT.
+	// It must be unique across all organizations. It names the project's
+	// namespace on a cluster, so it must pass the rule of the console and of
+	// every platform: it matches `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54
+	// characters long, and does not start with `kube-` or `project-`, the
+	// prefixes every platform reserves. Any other is refused with
+	// INVALID_ARGUMENT, naming the part that fails. A name a platform
+	// reserves on its own is refused only for that cluster, on its
+	// placement, with REASON_NAME_RESERVED.
 	ProjectId     string `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -779,14 +785,12 @@ func (x *UndeleteProjectRequest) GetName() string {
 type ClaimProjectRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the project to claim, such as
-	// `projects/checkout`. Its ID must be unique across all organizations,
-	// match `^[a-z0-9]+(-[a-z0-9]+)*$` and be 2 to 54 characters long. Any
-	// other is refused with INVALID_ARGUMENT.
+	// `projects/checkout`. Its ID follows the rule of
+	// CreateProjectRequest.project_id.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The resource name of the organization the project belongs to, such as
-	// `organizations/my-organization`. On a project that exists, it must be
-	// the project's organization, or the claim is refused with
-	// INVALID_ARGUMENT.
+	// `organizations/my-organization`. A claim on a project that exists in
+	// another organization is refused with ALREADY_EXISTS.
 	Parent string `protobuf:"bytes,2,opt,name=parent,proto3" json:"parent,omitempty"`
 	// The resource name of the billing account to bill a new project to,
 	// such as `billingAccounts/my-billing-account`. It must belong to the
@@ -795,10 +799,11 @@ type ClaimProjectRequest struct {
 	// INVALID_ARGUMENT, and the error lists them. On a project that exists it
 	// is ignored.
 	BillingAccount string `protobuf:"bytes,3,opt,name=billing_account,json=billingAccount,proto3" json:"billing_account,omitempty"`
-	// The clusters to place the project on, such as `clusters/dev-east`.
-	// Each must be a cluster of the parent. Empty makes the project, when it
-	// does not exist, on no cluster.
-	Clusters      []string `protobuf:"bytes,4,rep,name=clusters,proto3" json:"clusters,omitempty"`
+	// The IDs of the clusters to place the project on, such as `dev-east`,
+	// not their full names. The server reads each in the project's
+	// organization. Empty makes the project, when it does not exist, on no
+	// cluster.
+	ClusterIds    []string `protobuf:"bytes,4,rep,name=cluster_ids,json=clusterIds,proto3" json:"cluster_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -854,9 +859,9 @@ func (x *ClaimProjectRequest) GetBillingAccount() string {
 	return ""
 }
 
-func (x *ClaimProjectRequest) GetClusters() []string {
+func (x *ClaimProjectRequest) GetClusterIds() []string {
 	if x != nil {
-		return x.Clusters
+		return x.ClusterIds
 	}
 	return nil
 }
@@ -866,9 +871,10 @@ type ReleaseProjectRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the project, such as `projects/checkout`.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The clusters to release the project from, such as
-	// `clusters/dev-east`. It must name at least one.
-	Clusters      []string `protobuf:"bytes,2,rep,name=clusters,proto3" json:"clusters,omitempty"`
+	// The IDs of the clusters to release the project from, such as
+	// `dev-east`, not their full names. The server reads each in the
+	// project's organization. It must name at least one.
+	ClusterIds    []string `protobuf:"bytes,2,rep,name=cluster_ids,json=clusterIds,proto3" json:"cluster_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -910,9 +916,9 @@ func (x *ReleaseProjectRequest) GetName() string {
 	return ""
 }
 
-func (x *ReleaseProjectRequest) GetClusters() []string {
+func (x *ReleaseProjectRequest) GetClusterIds() []string {
 	if x != nil {
-		return x.Clusters
+		return x.ClusterIds
 	}
 	return nil
 }
@@ -1116,21 +1122,21 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\x05force\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\x05force\"P\n" +
 	"\x16UndeleteProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ProjectR\x04name\"\xa2\x02\n" +
+	"\x19console.holos.run/ProjectR\x04name\"\x89\x02\n" +
 	"\x13ClaimProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\x04name\x12?\n" +
 	"\x06parent\x18\x02 \x01(\tB'\xe2A\x01\x02\xfaA \n" +
 	"\x1econsole.holos.run/OrganizationR\x06parent\x12R\n" +
 	"\x0fbilling_account\x18\x03 \x01(\tB)\xe2A\x01\x01\xfaA\"\n" +
-	" console.holos.run/BillingAccountR\x0ebillingAccount\x12>\n" +
-	"\bclusters\x18\x04 \x03(\tB\"\xe2A\x01\x01\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\bclusters\"\x8f\x01\n" +
+	" console.holos.run/BillingAccountR\x0ebillingAccount\x12%\n" +
+	"\vcluster_ids\x18\x04 \x03(\tB\x04\xe2A\x01\x01R\n" +
+	"clusterIds\"v\n" +
 	"\x15ReleaseProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ProjectR\x04name\x12>\n" +
-	"\bclusters\x18\x02 \x03(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\bclusters\"\xd0\x01\n" +
+	"\x19console.holos.run/ProjectR\x04name\x12%\n" +
+	"\vcluster_ids\x18\x02 \x03(\tB\x04\xe2A\x01\x02R\n" +
+	"clusterIds\"\xd0\x01\n" +
 	"\x18QueryProjectUsageRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\x04name\x12?\n" +
@@ -1140,18 +1146,18 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\x19QueryProjectUsageResponse\x12#\n" +
 	"\rpreview_hours\x18\x01 \x01(\x01R\fpreviewHours\x12D\n" +
 	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime\x12<\n" +
-	"\fgap_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\vgapDurationJ\x04\b\x02\x10\x032\x8d\n" +
+	"\fgap_duration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\vgapDurationJ\x04\b\x02\x10\x032\x96\n" +
 	"\n" +
 	"\x0eProjectService\x12r\n" +
 	"\n" +
 	"GetProject\x12#.holos.console.v1.GetProjectRequest\x1a\x19.holos.console.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/{name=projects/*}\x12v\n" +
-	"\fListProjects\x12%.holos.console.v1.ListProjectsRequest\x1a&.holos.console.v1.ListProjectsResponse\"\x17\xdaA\x00\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/projects\x12\x86\x01\n" +
-	"\rCreateProject\x12&.holos.console.v1.CreateProjectRequest\x1a\x19.holos.console.v1.Project\"2\xdaA\x12project,project_id\x82\xd3\xe4\x93\x02\x17:\aproject\"\f/v1/projects\x12\x98\x01\n" +
+	"\fListProjects\x12%.holos.console.v1.ListProjectsRequest\x1a&.holos.console.v1.ListProjectsResponse\"\x17\xdaA\x00\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/projects\x12\x89\x01\n" +
+	"\rCreateProject\x12&.holos.console.v1.CreateProjectRequest\x1a\x19.holos.console.v1.Project\"5\xdaA\x12project,project_id\x82\xd3\xe4\x93\x02\x17:\aproject\"\f/v1/projects\x88\x02\x01\x12\x98\x01\n" +
 	"\rUpdateProject\x12&.holos.console.v1.UpdateProjectRequest\x1a\x19.holos.console.v1.Project\"D\xdaA\x13project,update_mask\x82\xd3\xe4\x93\x02(:\aproject2\x1d/v1/{project.name=projects/*}\x12x\n" +
 	"\rDeleteProject\x12&.holos.console.v1.DeleteProjectRequest\x1a\x19.holos.console.v1.Project\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17*\x15/v1/{name=projects/*}\x12\x81\x01\n" +
-	"\x0fUndeleteProject\x12(.holos.console.v1.UndeleteProjectRequest\x1a\x19.holos.console.v1.Project\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=projects/*}:undelete\x12\x8f\x01\n" +
-	"\fClaimProject\x12%.holos.console.v1.ClaimProjectRequest\x1a\x19.holos.console.v1.Project\"=\xdaA\x14name,parent,clusters\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/{name=projects/*}:claim\x12\x8e\x01\n" +
-	"\x0eReleaseProject\x12'.holos.console.v1.ReleaseProjectRequest\x1a\x19.holos.console.v1.Project\"8\xdaA\rname,clusters\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/{name=projects/*}:release\x12\xb1\x01\n" +
+	"\x0fUndeleteProject\x12(.holos.console.v1.UndeleteProjectRequest\x1a\x19.holos.console.v1.Project\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/{name=projects/*}:undelete\x12\x92\x01\n" +
+	"\fClaimProject\x12%.holos.console.v1.ClaimProjectRequest\x1a\x19.holos.console.v1.Project\"@\xdaA\x17name,parent,cluster_ids\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/{name=projects/*}:claim\x12\x91\x01\n" +
+	"\x0eReleaseProject\x12'.holos.console.v1.ReleaseProjectRequest\x1a\x19.holos.console.v1.Project\";\xdaA\x10name,cluster_ids\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/{name=projects/*}:release\x12\xb1\x01\n" +
 	"\x11QueryProjectUsage\x12*.holos.console.v1.QueryProjectUsageRequest\x1a+.holos.console.v1.QueryProjectUsageResponse\"C\xdaA\x18name,start_time,end_time\x82\xd3\xe4\x93\x02\"\x12 /v1/{name=projects/*}:queryUsage\x1a\x16\xcaA\x13console.holos.buildB_\n" +
 	"\x14run.holos.console.v1B\fProjectProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 

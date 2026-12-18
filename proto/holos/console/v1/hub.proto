@@ -277,8 +277,9 @@ message HubHealth {
     // database says.
     int32 active_agent_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-    // The cluster of the placement whose account these are, such as
-    // `clusters/dev-east`. Empty for the project's agents that have no
+    // The full resource name of the cluster of the placement whose account
+    // these are, such as `organizations/my-organization/clusters/dev-east`.
+    // Empty for the project's agents that have no
     // placement.
     string cluster = 5 [
       (google.api.field_behavior) = OUTPUT_ONLY,

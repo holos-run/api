@@ -933,8 +933,9 @@ type HubHealth_ProjectConnections struct {
 	// The number of the project's active agents, as the console's
 	// database says.
 	ActiveAgentCount int32 `protobuf:"varint,4,opt,name=active_agent_count,json=activeAgentCount,proto3" json:"active_agent_count,omitempty"`
-	// The cluster of the placement whose account these are, such as
-	// `clusters/dev-east`. Empty for the project's agents that have no
+	// The full resource name of the cluster of the placement whose account
+	// these are, such as `organizations/my-organization/clusters/dev-east`.
+	// Empty for the project's agents that have no
 	// placement.
 	Cluster       string `protobuf:"bytes,5,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields

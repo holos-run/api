@@ -410,7 +410,9 @@ func (Agent_RevokeReason) EnumDescriptor() ([]byte, []int) {
 // `projects/checkout/placements/dev-east/agents/0f8b...`, and the rule of
 // one agent at a time holds per placement. An agent named
 // `projects/{project}/agents/{agent}` serves a project that has no
-// placement.
+// placement. An agent has exactly one name: once it belongs to a
+// placement, the placement's name is its only name, and the project-level
+// form does not find it.
 type Agent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent, such as

@@ -179,8 +179,9 @@ message MintAgentUserResponse {
   // it, one year after the mint.
   google.protobuf.Timestamp server_claims_expire_time = 5;
 
-  // The resource name of the cluster the agent's placement is on, such as
-  // `clusters/dev-east`. Its ID is the ID of the placement. Empty for an
+  // The full resource name of the cluster the agent's placement is on, such
+  // as `organizations/acme/clusters/dev-east`. Its ID, the last part, is
+  // the ID of the placement. Empty for an
   // agent of a project with no placement.
   string cluster = 6 [(google.api.resource_reference).type = "console.holos.run/Cluster"];
 }

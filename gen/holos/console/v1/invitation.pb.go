@@ -36,8 +36,9 @@ const (
 	Role_ROLE_OWNER Role = 1
 	// A member reads the organization's projects, agents and usage.
 	Role_ROLE_MEMBER Role = 2
-	// A cluster admin enrolls brokers on the organization's clusters, which
-	// makes them managed. An owner may do so too.
+	// A cluster admin has every permission of a member, may claim projects,
+	// and enrolls brokers on the organization's clusters, which makes them
+	// managed. Its WorkOS role slug is `cluster-admin`.
 	Role_ROLE_CLUSTER_ADMIN Role = 3
 )
 
