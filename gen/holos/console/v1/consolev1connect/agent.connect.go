@@ -66,15 +66,21 @@ type AgentServiceClient interface {
 	// The server logs each change, with who made it and when.
 	UpdateAgent(context.Context, *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error)
 	// Revokes an agent. The server refuses every later usage snapshot of the
-	// agent. The agent stays, so its history can still be read. The project's
-	// owners and the owners of its organization may call it, and so may Holos
-	// staff, so that a leaked agent can be stopped when no owner can be
-	// reached.
+	// agent, revokes its NATS user, which cuts its site off the hub at once,
+	// and writes its directive with REPORTING_MODE_STOP. The agent stays,
+	// with revoke_reason REVOKE_REASON_REVOKED_BY_USER and the caller as
+	// revoker, or with staff_revoker set when Holos staff call it as staff,
+	// so its history can still be read. The project's owners and the owners
+	// of its organization may call it, and so may Holos staff, so that a
+	// leaked agent can be stopped when no owner can be reached.
 	//
 	// The agent's NATS user is revoked for good: the console never mints a
 	// user for its NATS public key again. When the agent's provisioning token
 	// is still BOUND, RevokeAgent cancels the token in the same change, so
-	// that no site can mint with it again.
+	// that no site can mint with it again. To enroll the site again, an owner
+	// creates a new provisioning token, and the site deletes its NATS key so
+	// that it makes a new one; the old key is refused with KEY_IN_USE.
+	// Revoking a revoked agent returns it unchanged.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 
@@ -162,15 +168,21 @@ type AgentServiceHandler interface {
 	// The server logs each change, with who made it and when.
 	UpdateAgent(context.Context, *connect.Request[v1.UpdateAgentRequest]) (*connect.Response[v1.Agent], error)
 	// Revokes an agent. The server refuses every later usage snapshot of the
-	// agent. The agent stays, so its history can still be read. The project's
-	// owners and the owners of its organization may call it, and so may Holos
-	// staff, so that a leaked agent can be stopped when no owner can be
-	// reached.
+	// agent, revokes its NATS user, which cuts its site off the hub at once,
+	// and writes its directive with REPORTING_MODE_STOP. The agent stays,
+	// with revoke_reason REVOKE_REASON_REVOKED_BY_USER and the caller as
+	// revoker, or with staff_revoker set when Holos staff call it as staff,
+	// so its history can still be read. The project's owners and the owners
+	// of its organization may call it, and so may Holos staff, so that a
+	// leaked agent can be stopped when no owner can be reached.
 	//
 	// The agent's NATS user is revoked for good: the console never mints a
 	// user for its NATS public key again. When the agent's provisioning token
 	// is still BOUND, RevokeAgent cancels the token in the same change, so
-	// that no site can mint with it again.
+	// that no site can mint with it again. To enroll the site again, an owner
+	// creates a new provisioning token, and the site deletes its NATS key so
+	// that it makes a new one; the old key is refused with KEY_IN_USE.
+	// Revoking a revoked agent returns it unchanged.
 	RevokeAgent(context.Context, *connect.Request[v1.RevokeAgentRequest]) (*connect.Response[v1.Agent], error)
 }
 

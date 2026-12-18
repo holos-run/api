@@ -73,8 +73,9 @@ type ProvisioningTokenServiceClient interface {
 	// FAILED_PRECONDITION. To cut off a site that already connected to the
 	// hub, revoke its agent with AgentService.RevokeAgent.
 	//
-	// Cancelling a BOUND token also revokes the agent the token minted, so
-	// that its NATS user cannot connect. It leaves the project's previous
+	// Cancelling a BOUND token also revokes the agent the token minted, with
+	// revoke_reason REVOKE_REASON_TOKEN_CANCELLED, so that its NATS user
+	// cannot connect. It leaves the project's previous
 	// agent alone. Revoking that agent with AgentService.RevokeAgent cancels
 	// the token too.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
@@ -169,8 +170,9 @@ type ProvisioningTokenServiceHandler interface {
 	// FAILED_PRECONDITION. To cut off a site that already connected to the
 	// hub, revoke its agent with AgentService.RevokeAgent.
 	//
-	// Cancelling a BOUND token also revokes the agent the token minted, so
-	// that its NATS user cannot connect. It leaves the project's previous
+	// Cancelling a BOUND token also revokes the agent the token minted, with
+	// revoke_reason REVOKE_REASON_TOKEN_CANCELLED, so that its NATS user
+	// cannot connect. It leaves the project's previous
 	// agent alone. Revoking that agent with AgentService.RevokeAgent cancels
 	// the token too.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)

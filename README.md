@@ -173,6 +173,37 @@ and fails if `gen/` is not up to date.
 
 ## Changes
 
+### v0.17.0
+
+Each project shows its agents through the whole enrollment, and an owner
+can see why one was cut off. This adds, all output only:
+
+- `Agent.last_seen_time` (19): when the hub last saw the agent's site, the
+  newest of its registrations, its first connect and its usage snapshots.
+- `Agent.ConnectionState` and `Agent.connection_state` (20), computed when
+  the server reads the agent: `NOT_SEEN`, an active agent whose site the
+  hub never saw; `CONNECTED`, seen in the last 15 minutes; `STALE`, seen
+  but not in the last 15 minutes; and `REVOKED`. A Machine Room site
+  registers every 5 minutes, so 15 minutes is 3 missed registrations. A
+  client that waits for a new site polls until `CONNECTED`.
+- `Agent.DeliveryMode` and `Agent.delivery_mode` (21): `OVER_THE_AIR` or
+  `CHANGE_TICKET`, from the fact `machine_room.additional_facts.delivery_mode`
+  of the site's newest registration, `over_the_air` or `change_ticket`.
+  Unset until a site reports it.
+- `Agent.RevokeReason` and `Agent.revoke_reason` (22): `REVOKED_BY_USER`,
+  `REPLACED_BY_NEW_AGENT`, `PROJECT_DELETED` or `TOKEN_CANCELLED`. Unset
+  while the agent is active, or when it was revoked before the console kept
+  why.
+- `Agent.revoker` (23) and `Agent.revoker_email` (24): who revoked the agent
+  with `RevokeAgent`. Empty for any other reason.
+- `Agent.staff_revoker` (25): the revoker was Holos staff, acting as staff.
+  Then `revoker` and `revoker_email` are empty, so that no staff member is
+  named to a customer.
+- `Project.active_agent_count` (11): the number of the project's active
+  agents, which `DeleteProject` with force revokes.
+
+Nothing else changed but comments.
+
 ### v0.16.0
 
 A NATS key is never given to a second agent, and a revoked agent's token
