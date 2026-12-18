@@ -84,8 +84,10 @@ service ProjectService {
   // deleted project is refused with NOT_FOUND.
   //
   // A project with an active agent is refused with FAILED_PRECONDITION
-  // unless force is set. With force, the delete revokes its active agents.
-  // Usage snapshots and revoked agents are kept.
+  // unless force is set. With force, the delete revokes its active agents,
+  // with revoke_reason REVOKE_REASON_PROJECT_DELETED. The project's
+  // active_agent_count says how many that is. Usage snapshots and revoked
+  // agents are kept.
   //
   // In the same change, the delete cancels the project's ACTIVE or BOUND
   // provisioning token, as ProvisioningTokenService.CancelProvisioningToken
@@ -203,6 +205,11 @@ message Project {
   // direct and inherited, with where each comes from; CreateProjectMember
   // and DeleteProjectMember change the direct owners.
   repeated ProjectOwner owners = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of the project's active agents. DeleteProject with force
+  // revokes each of them and cuts its site off the hub. It is at most 2: the
+  // project's agent, and a new one whose site has not connected yet.
+  int32 active_agent_count = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ProjectOwner is a person who owns a project directly.

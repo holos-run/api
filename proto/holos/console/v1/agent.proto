@@ -55,7 +55,10 @@ service AgentService {
   }
 
   // Revokes an agent. The server refuses every later usage snapshot of the
-  // agent. The agent stays, so its history can still be read. The project's
+  // agent, revokes its NATS user, which cuts its site off the hub at once,
+  // and writes its directive with REPORTING_MODE_STOP. The agent stays,
+  // with revoke_reason REVOKE_REASON_REVOKED_BY_USER and the caller as
+  // revoker, so its history can still be read. The project's
   // owners and the owners of its organization may call it, and so may Holos
   // staff, so that a leaked agent can be stopped when no owner can be
   // reached.
@@ -63,7 +66,10 @@ service AgentService {
   // The agent's NATS user is revoked for good: the console never mints a
   // user for its NATS public key again. When the agent's provisioning token
   // is still BOUND, RevokeAgent cancels the token in the same change, so
-  // that no site can mint with it again.
+  // that no site can mint with it again. To enroll the site again, an owner
+  // creates a new provisioning token, and the site deletes its NATS key so
+  // that it makes a new one; the old key is refused with KEY_IN_USE.
+  // Revoking a revoked agent returns it unchanged.
   rpc RevokeAgent(RevokeAgentRequest) returns (Agent) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/agents/*}:revoke"
@@ -209,6 +215,82 @@ message Agent {
   // When the agent's site first connected to the hub. It is the spend_time
   // of the agent's provisioning token. Unset until then.
   google.protobuf.Timestamp first_connect_time = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // ConnectionState says whether the agent's site reaches the hub. The
+  // server computes it when it reads the agent, from last_seen_time and the
+  // time of the read. A Machine Room site registers every 5 minutes, so the
+  // server waits for 3 registrations, 15 minutes, before it calls a site
+  // stale.
+  enum ConnectionState {
+    // The state is not set.
+    CONNECTION_STATE_UNSPECIFIED = 0;
+    // The agent is active, but the hub has never seen its site. The site
+    // has its NATS user and has not connected to `uplink.holos.build`.
+    CONNECTION_STATE_NOT_SEEN = 1;
+    // The agent is active, and the hub saw its site in the last 15
+    // minutes.
+    CONNECTION_STATE_CONNECTED = 2;
+    // The agent is active, and the hub saw its site, but not in the last
+    // 15 minutes. The site may be down or cut off from the hub.
+    CONNECTION_STATE_STALE = 3;
+    // The agent was revoked. Its NATS user cannot connect.
+    CONNECTION_STATE_REVOKED = 4;
+  }
+
+  // DeliveryMode says how the agent's site takes a change of what Holos
+  // delivers to it.
+  enum DeliveryMode {
+    // The site has not reported its mode.
+    DELIVERY_MODE_UNSPECIFIED = 0;
+    // The site takes each change over the air, as Holos sends it.
+    DELIVERY_MODE_OVER_THE_AIR = 1;
+    // The site takes a change only through a change ticket its owner
+    // approves.
+    DELIVERY_MODE_CHANGE_TICKET = 2;
+  }
+
+  // RevokeReason says why an agent was revoked.
+  enum RevokeReason {
+    // The agent is active, or it was revoked before the console kept why.
+    REVOKE_REASON_UNSPECIFIED = 0;
+    // A person revoked it with RevokeAgent. revoker says who.
+    REVOKE_REASON_REVOKED_BY_USER = 1;
+    // A new agent's site first connected to the hub, so the console revoked
+    // the project's previous agent.
+    REVOKE_REASON_REPLACED_BY_NEW_AGENT = 2;
+    // ProjectService.DeleteProject revoked it.
+    REVOKE_REASON_PROJECT_DELETED = 3;
+    // Its provisioning token was cancelled while BOUND, before its site
+    // first connected: by CancelProvisioningToken or by a newer token.
+    REVOKE_REASON_TOKEN_CANCELLED = 4;
+  }
+
+  // When the hub last saw the agent's site: the newest of the site's
+  // registrations the hub stored, its first connect and its usage
+  // snapshots. Unset until the hub sees the site.
+  google.protobuf.Timestamp last_seen_time = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the agent's site reaches the hub, computed when the server
+  // reads the agent. A client that waits for a new site polls GetAgent or
+  // ListAgents until it is CONNECTED.
+  ConnectionState connection_state = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How the agent's site takes changes, as the site reports it in the fact
+  // `machine_room.additional_facts.delivery_mode` of its newest
+  // registration: `over_the_air` or `change_ticket`. Unset until the site
+  // reports one of them.
+  DeliveryMode delivery_mode = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the agent was revoked. Unset while the agent is active.
+  RevokeReason revoke_reason = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The id of the WorkOS user who revoked the agent with RevokeAgent, such
+  // as `user_01HXYZ...`. Empty for any other revoke_reason.
+  string revoker = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The revoker's email address when they revoked the agent, for display.
+  // Empty when the sign-in did not name one.
+  string revoker_email = 24 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // UsageSnapshot is what an agent counted at one moment.

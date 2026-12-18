@@ -100,8 +100,10 @@ type ProjectServiceClient interface {
 	// deleted project is refused with NOT_FOUND.
 	//
 	// A project with an active agent is refused with FAILED_PRECONDITION
-	// unless force is set. With force, the delete revokes its active agents.
-	// Usage snapshots and revoked agents are kept.
+	// unless force is set. With force, the delete revokes its active agents,
+	// with revoke_reason REVOKE_REASON_PROJECT_DELETED. The project's
+	// active_agent_count says how many that is. Usage snapshots and revoked
+	// agents are kept.
 	//
 	// In the same change, the delete cancels the project's ACTIVE or BOUND
 	// provisioning token, as ProvisioningTokenService.CancelProvisioningToken
@@ -263,8 +265,10 @@ type ProjectServiceHandler interface {
 	// deleted project is refused with NOT_FOUND.
 	//
 	// A project with an active agent is refused with FAILED_PRECONDITION
-	// unless force is set. With force, the delete revokes its active agents.
-	// Usage snapshots and revoked agents are kept.
+	// unless force is set. With force, the delete revokes its active agents,
+	// with revoke_reason REVOKE_REASON_PROJECT_DELETED. The project's
+	// active_agent_count says how many that is. Usage snapshots and revoked
+	// agents are kept.
 	//
 	// In the same change, the delete cancels the project's ACTIVE or BOUND
 	// provisioning token, as ProvisioningTokenService.CancelProvisioningToken
