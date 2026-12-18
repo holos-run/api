@@ -59,6 +59,7 @@ Create, Update and Delete of layers, stacks and data services return a
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
 | ProvisioningToken | `projects/{project}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
+| HubHealth | `hubHealth`, a singleton | Get (staff) |
 
 Organizations, projects and billing accounts are top-level, as in Google
 Cloud. A project names its parent organization and the billing account it is
@@ -134,6 +135,14 @@ JSON:
 | `ReportUsageSnapshotRequest` | A Machine Room submission with the subject `holos.console.usage`. The console reads it as `machine_room.submit.{organization}.{project}.holos.console.usage` and takes the organization and project from the subject, never the payload. |
 | `ReportUsageSnapshotResponse` | The key `holos.console.agents.{agent}.directive` of the project account's `CONFIG` bucket, which Machine Room copies down to the agent's site with no `ConfigBucketPrefix`. The console writes it after each snapshot it accepts, whenever the reporting mode changes, and with `REPORTING_MODE_STOP` when the agent is revoked. |
 
+Staff read the health of the Holos hub, `holos-nats`, with
+`HubService.GetHubHealth`. It says whether the hub is HEALTHY, DEGRADED or
+DOWN, with a finding for each check that failed, and shows each server,
+the meta group's leader, each stream and its replicas, the console's
+consumer of each project's stream, the agents connected in each project,
+the newest refusals of mints and two probes of `holos-provision`. The
+server reads it from the hub's system account and keeps it 15 seconds.
+
 ## Layout
 
 - `proto/holos/api/v1/`, `proto/holos/console/v1/` and
@@ -172,6 +181,37 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.18.0
+
+Holos staff can see on one page whether the hub is healthy. This adds
+`HubService` and its one method, `GetHubHealth`, in `hub.proto`, which
+reads the singleton `HubHealth`, `hubHealth`. Only Holos staff may call
+it. Every field is output only:
+
+- `state`, HEALTHY, DEGRADED or DOWN, and `findings`, one for each check
+  that failed. The hub is DOWN when no server answers or the JetStream
+  meta group has no leader. It is DEGRADED when a server does not answer
+  or falls behind, a server's storage is 80% full, a project's stream has
+  no leader or a replica behind, the console's consumer of a project's
+  stream is missing or has a message unacked for more than 5 minutes, a
+  probe of `holos-provision` fails, no site is connected while projects
+  have active agents, or a read fails. `hub.proto` lists the rules.
+- `read_time`, `meta_leader` and `meta_cluster_size`.
+- `servers`: each server's version, JetStream, storage used and reserved
+  against its limit, memory, connections, routes, its place in the meta
+  group, its round trip and its start.
+- `streams`: each stream's leader, replicas, messages and bytes against
+  its `max_bytes`, with the project it is for.
+- `consumers`: the console's consumer of each project's stream, with its
+  pending and unacked counts and the time of its oldest unacked message.
+- `project_connections`: the agents and WebSocket connections of each
+  live project, beside its active agents.
+- `recent_refusals`: the newest 20 refusals of mints, in every project.
+- `enroll_probe` and `provision_health_probe`: the public and the private
+  probe of `holos-provision`.
+
+Nothing else changed.
 
 ### v0.17.0
 
