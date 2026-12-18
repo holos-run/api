@@ -89,9 +89,13 @@ type Project struct {
 	// ProjectMemberService.ListProjectMembers lists the effective grants,
 	// direct and inherited, with where each comes from; CreateProjectMember
 	// and DeleteProjectMember change the direct owners.
-	Owners        []*ProjectOwner `protobuf:"bytes,10,rep,name=owners,proto3" json:"owners,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Owners []*ProjectOwner `protobuf:"bytes,10,rep,name=owners,proto3" json:"owners,omitempty"`
+	// The number of the project's active agents. DeleteProject with force
+	// revokes each of them and cuts its site off the hub. It is at most 2: the
+	// project's agent, and a new one whose site has not connected yet.
+	ActiveAgentCount int32 `protobuf:"varint,11,opt,name=active_agent_count,json=activeAgentCount,proto3" json:"active_agent_count,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -192,6 +196,13 @@ func (x *Project) GetOwners() []*ProjectOwner {
 		return x.Owners
 	}
 	return nil
+}
+
+func (x *Project) GetActiveAgentCount() int32 {
+	if x != nil {
+		return x.ActiveAgentCount
+	}
+	return 0
 }
 
 // ProjectOwner is a person who owns a project directly.
@@ -795,7 +806,7 @@ var File_holos_console_v1_project_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/project.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xef\x04\n" +
+	"\x1eholos/console/v1/project.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa3\x05\n" +
 	"\aProject\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12@\n" +
@@ -812,7 +823,8 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\vdelete_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"deleteTime\x12<\n" +
 	"\x06owners\x18\n" +
-	" \x03(\v2\x1e.holos.console.v1.ProjectOwnerB\x04\xe2A\x01\x03R\x06owners:E\xeaAB\n" +
+	" \x03(\v2\x1e.holos.console.v1.ProjectOwnerB\x04\xe2A\x01\x03R\x06owners\x122\n" +
+	"\x12active_agent_count\x18\v \x01(\x05B\x04\xe2A\x01\x03R\x10activeAgentCount:E\xeaAB\n" +
 	"\x19console.holos.run/Project\x12\x12projects/{project}*\bprojects2\aproject\"\x8c\x01\n" +
 	"\fProjectOwner\x12\x1d\n" +
 	"\auser_id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06userId\x12\x1a\n" +
