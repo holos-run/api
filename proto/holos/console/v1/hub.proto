@@ -1,0 +1,368 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/provisioning_token.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "HubProto";
+option java_package = "run.holos.console.v1";
+
+// HubService reads the health of the Holos hub, the NATS cluster
+// `holos-nats` that every Machine Room site connects to, and of
+// `holos-provision`, where sites enroll. It is for Holos staff to triage
+// the hub. Only Holos staff may call it. Other callers are refused with
+// PERMISSION_DENIED.
+service HubService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets the health of the hub. The server reads it from the hub's system
+  // account and the console's database, and keeps the answer for a short
+  // time, 15 seconds in the console, so that many readers do not load the
+  // hub. read_time says when it was read. A server of the hub that does not
+  // answer leaves its part out, and makes the health DEGRADED or DOWN. The
+  // console refuses the call with FAILED_PRECONDITION when it has no hub.
+  rpc GetHubHealth(GetHubHealthRequest) returns (HubHealth) {
+    option (google.api.http) = {get: "/v1/{name=hubHealth}"};
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// HubHealth is the health of the hub at read_time. It is a singleton: its
+// name is always `hubHealth`.
+//
+// state is the worst severity of findings, or HEALTHY when there are no
+// findings. The hub is DOWN when:
+//
+// - no server of the hub answers the console; or
+// - the JetStream meta group has no leader, so it has lost its quorum and
+//   no stream or consumer can be made or changed.
+//
+// The hub is DEGRADED when:
+//
+// - a server the meta group knows does not answer, or the meta leader
+//   says it is offline or not current;
+// - JetStream is off on a server;
+// - a server's reserved or used storage is 80% or more of its
+//   max_storage_bytes;
+// - a stream the console made for a live project has no leader, or is
+//   missing;
+// - a replica of a stream is offline or not current, or a stream has fewer
+//   replicas than it should;
+// - the console's consumer of a project's stream is missing, or its
+//   oldest unacked message is more than 5 minutes old;
+// - a probe of holos-provision fails;
+// - live projects have active agents, but no site is connected to the hub;
+//   or
+// - a read of the hub or the database fails, so the health is partial.
+message HubHealth {
+  option (google.api.resource) = {
+    type: "console.holos.run/HubHealth"
+    pattern: "hubHealth"
+    singular: "hubHealth"
+    plural: "hubHealths"
+  };
+
+  // State is the health of the hub as a whole.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // Every check passed.
+    STATE_HEALTHY = 1;
+    // The hub serves sites, but a part of it is failing or at risk.
+    STATE_DEGRADED = 2;
+    // The hub does not serve sites.
+    STATE_DOWN = 3;
+  }
+
+  // Finding is one check that did not pass.
+  message Finding {
+    // How bad it is: DEGRADED or DOWN.
+    State severity = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // What failed, in plain words, such as `server 148e... did not answer`.
+    string message = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Server is one nats-server of the hub.
+  message Server {
+    // The server's name. Each server of holos-nats is named for its Fly
+    // machine ID.
+    string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the server answered the console. A server the meta group
+    // knows that did not answer has only its name and the meta fields.
+    bool answered = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The version of nats-server, such as `2.12.15`.
+    string version = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether JetStream is on.
+    bool jetstream_enabled = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The bytes JetStream stores on the server's disk.
+    int64 storage_bytes = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The bytes the server's streams reserve on its disk, by their
+    // `max_bytes`.
+    int64 reserved_storage_bytes = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The most bytes JetStream may store on the server's disk, its
+    // `max_file_store`.
+    int64 max_storage_bytes = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The resident memory of the server's process, in bytes.
+    int64 memory_bytes = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The number of client connections to the server.
+    int32 connection_count = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The number of route connections to the other servers of the cluster.
+    int32 route_count = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the server is caught up in the meta group, as the meta
+    // leader says. The meta leader is always current.
+    bool meta_current = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the meta leader has not heard from the server lately.
+    bool meta_offline = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // How many entries of the meta group's log the server is behind.
+    int64 meta_lag = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When the meta leader last heard from the server. Unset for the
+    // leader itself, and when the meta group has no leader.
+    google.protobuf.Timestamp meta_last_seen_time = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // How long the server took to answer the console's ping.
+    google.protobuf.Duration rtt = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When the server started.
+    google.protobuf.Timestamp start_time = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Replica is one copy of a stream, on one server.
+  message Replica {
+    // The name of the server that holds it.
+    string server = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether it leads the stream.
+    bool leader = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether it is caught up with the leader. The leader is always
+    // current.
+    bool current = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the leader has not heard from it lately.
+    bool offline = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // How many entries of the stream's log it is behind.
+    int64 lag = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When the leader last heard from it. Unset for the leader.
+    google.protobuf.Timestamp last_seen_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Stream is one JetStream stream of the hub.
+  message Stream {
+    // The stream's name, such as `PROJECT_<organization>_<project>` in the
+    // backend account, or `KV_CONFIG` in a project's account.
+    string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The public key of the NATS account that holds the stream.
+    string account = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The project the stream is for, such as `projects/my-project`. Empty
+    // for a stream of no project.
+    string project = 3 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference).type = "console.holos.run/Project"
+    ];
+
+    // The name of the server that leads the stream. Empty when no server
+    // does: the stream takes no writes then, or is missing.
+    string leader = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The stream's replicas, the leader first.
+    repeated Replica replicas = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // How many replicas the stream should have.
+    int32 replica_count = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The number of messages in the stream.
+    int64 message_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The bytes the stream's messages take.
+    int64 size_bytes = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The most bytes the stream keeps, its `max_bytes`. Past it the stream
+    // drops its oldest messages. 0 means no limit.
+    int64 max_bytes = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Consumer is the console's durable consumer `console` of a project's
+  // stream in the backend account, from which the console reads usage
+  // snapshots and registrations.
+  message Consumer {
+    // The name of the stream it reads.
+    string stream = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The project of the stream, such as `projects/my-project`.
+    string project = 2 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference).type = "console.holos.run/Project"
+    ];
+
+    // The name of the server that leads the consumer. Empty when the
+    // consumer is missing.
+    string leader = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The messages no console machine has taken yet: the lag.
+    int64 pending_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The messages a console machine took and has not acked yet.
+    int64 ack_pending_count = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The messages given more than once.
+    int64 redelivered_count = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The pull requests waiting, about one for each console machine that
+    // reads.
+    int32 waiting_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When the oldest message the console has not acked was stored in the
+    // stream. Unset when every message is acked.
+    google.protobuf.Timestamp oldest_unacked_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When the consumer last gave a message to a console machine.
+    google.protobuf.Timestamp last_delivery_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When a console machine last acked a message.
+    google.protobuf.Timestamp last_ack_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // ProjectConnections are the connections of one live project's sites.
+  message ProjectConnections {
+    // The project, such as `projects/my-project`.
+    string project = 1 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference).type = "console.holos.run/Project"
+    ];
+
+    // The number of agents connected: the distinct NATS users of the
+    // project's account connected over the WebSocket, as every site
+    // connects. The console's own users connect over TCP and are not
+    // counted.
+    int32 agent_count = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The number of WebSocket connections of those agents. A Machine Room
+    // site holds five.
+    int32 connection_count = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The number of the project's active agents, as the console's
+    // database says.
+    int32 active_agent_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // RecentRefusal is one mint the console refused, in any project.
+  message RecentRefusal {
+    // The provisioning token the refused mint named, such as
+    // `projects/my-project/provisioningTokens/0f8b...`.
+    string provisioning_token = 1 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference).type = "console.holos.run/ProvisioningToken"
+    ];
+
+    // The refusal.
+    ProvisioningRefusal refusal = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Probe is one HTTP request the console made to check a service.
+  message Probe {
+    // The URL the console asked.
+    string uri = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the answer was the one a healthy service gives.
+    bool ok = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The HTTP status of the answer. 0 when there was no answer.
+    int32 status_code = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Why the request failed, when it did. Empty when it was answered.
+    string error = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // How long the answer took.
+    google.protobuf.Duration latency = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // The resource name, always `hubHealth`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The health of the hub as a whole: the worst severity of findings.
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The checks that did not pass, the worst first. Empty when the hub is
+  // HEALTHY.
+  repeated Finding findings = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the server read the health. It may be up to 15 seconds before the
+  // call.
+  google.protobuf.Timestamp read_time = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The name of the server that leads the JetStream meta group. Empty when
+  // no server does.
+  string meta_leader = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of servers in the JetStream meta group, as its servers say.
+  int32 meta_cluster_size = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The servers of the hub: each that answered, and each the meta group
+  // knows, in order of name.
+  repeated Server servers = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The streams of the hub, in every account, and each stream the console
+  // made for a live project that no server leads, in order of name.
+  repeated Stream streams = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The console's consumer of each live project's stream, in order of
+  // stream.
+  repeated Consumer consumers = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The connections of each live project's sites, in order of project.
+  repeated ProjectConnections project_connections = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The newest refusals of mints in every project, newest first. The
+  // console returns at most 20.
+  repeated RecentRefusal recent_refusals = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The probe of `https://enroll.holos.build/`, the public address where
+  // sites enroll. The broker behind it answers a plain GET with 400. It
+  // checks the whole path a site takes: DNS, Fly's proxy, the certificate,
+  // the hop and the broker. Unset when the console does not probe it.
+  Probe enroll_probe = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The probe of `http://holos-provision.internal:8081/healthz`, on Fly's
+  // private network, which answers 200 when the hop reaches the broker.
+  // With enroll_probe, it tells a fault of the public path from a fault of
+  // the machine. Unset when the console does not probe it.
+  Probe provision_health_probe = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of HubService.GetHubHealth.
+message GetHubHealthRequest {
+  // The resource name of the hub's health, `hubHealth`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/HubHealth"
+  ];
+}
