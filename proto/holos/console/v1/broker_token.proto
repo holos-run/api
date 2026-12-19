@@ -43,8 +43,11 @@ option java_package = "run.holos.console.v1";
 // becomes unmanaged again and its broker_identity is cleared. So a token
 // applied on the wrong cluster, or a leaked one, does not pin the cluster.
 //
-// Enrolling a broker changes no placement of the cluster. The agents of its
-// placements keep working.
+// When a broker enrolls, every placement of the cluster that waits for an
+// agent or is ready becomes WAITING_FOR_OWNER, with reason BROKER_ENROLLED,
+// until one of the project's owners confirms the hand over with
+// PlacementService.ConfirmPlacement. The agents of those placements keep
+// working.
 //
 // A cluster has at most one token that is ACTIVE or BOUND. Creating a token
 // cancels that one.
@@ -100,8 +103,10 @@ service BrokerTokenService {
   // and keeps its broker_identity. When none did and no other token of the
   // cluster is BOUND, the cluster becomes unmanaged again and its
   // broker_identity and broker_enroll_time are cleared, in the same
-  // change. Its placements that waited for the broker wait for an agent
-  // again.
+  // change. Its placements that wait for the broker or for an owner are
+  // ready again, or wait for an agent when they were never ready, its
+  // releasing ones are released, and the requests the console made of the
+  // cluster's broker are cancelled.
   rpc CancelBrokerToken(CancelBrokerTokenRequest) returns (BrokerToken) {
     option (google.api.http) = {
       post: "/v1/{name=organizations/*/clusters/*/brokerTokens/*}:cancel"

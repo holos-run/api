@@ -225,7 +225,11 @@ type PlacementSummary struct {
 	State Placement_State `protobuf:"varint,3,opt,name=state,proto3,enum=holos.console.v1.Placement_State" json:"state,omitempty"`
 	// Why the placement is in its state. Unset when there is nothing to
 	// explain.
-	Reason        Placement_Reason `protobuf:"varint,4,opt,name=reason,proto3,enum=holos.console.v1.Placement_Reason" json:"reason,omitempty"`
+	Reason Placement_Reason `protobuf:"varint,4,opt,name=reason,proto3,enum=holos.console.v1.Placement_Reason" json:"reason,omitempty"`
+	// The broker's own words from its last answer about the placement, or
+	// the console's when it could not hand the placement to the broker, as
+	// in Placement.message. Empty when there is nothing to say.
+	Message       string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -286,6 +290,13 @@ func (x *PlacementSummary) GetReason() Placement_Reason {
 		return x.Reason
 	}
 	return Placement_REASON_UNSPECIFIED
+}
+
+func (x *PlacementSummary) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
 }
 
 // ProjectOwner is a person who owns a project directly.
@@ -1004,14 +1015,15 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"placements\x12Q\n" +
 	"\x12available_clusters\x18\r \x03(\tB\"\xe2A\x01\x03\xfaA\x1b\n" +
 	"\x19console.holos.run/ClusterR\x11availableClusters:E\xeaAB\n" +
-	"\x19console.holos.run/Project\x12\x12projects/{project}*\bprojects2\aprojectJ\x04\b\x06\x10\aJ\x04\b\v\x10\fR\amcp_uriR\x12active_agent_count\"\x95\x02\n" +
+	"\x19console.holos.run/Project\x12\x12projects/{project}*\bprojects2\aprojectJ\x04\b\x06\x10\aJ\x04\b\v\x10\fR\amcp_uriR\x12active_agent_count\"\xb5\x02\n" +
 	"\x10PlacementSummary\x12B\n" +
 	"\tplacement\x18\x01 \x01(\tB$\xe2A\x01\x03\xfaA\x1d\n" +
 	"\x1bconsole.holos.run/PlacementR\tplacement\x12<\n" +
 	"\acluster\x18\x02 \x01(\tB\"\xe2A\x01\x03\xfaA\x1b\n" +
 	"\x19console.holos.run/ClusterR\acluster\x12=\n" +
 	"\x05state\x18\x03 \x01(\x0e2!.holos.console.v1.Placement.StateB\x04\xe2A\x01\x03R\x05state\x12@\n" +
-	"\x06reason\x18\x04 \x01(\x0e2\".holos.console.v1.Placement.ReasonB\x04\xe2A\x01\x03R\x06reason\"\x8c\x01\n" +
+	"\x06reason\x18\x04 \x01(\x0e2\".holos.console.v1.Placement.ReasonB\x04\xe2A\x01\x03R\x06reason\x12\x1e\n" +
+	"\amessage\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\amessage\"\x8c\x01\n" +
 	"\fProjectOwner\x12\x1d\n" +
 	"\auser_id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06userId\x12\x1a\n" +
 	"\x05email\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x05email\x12A\n" +

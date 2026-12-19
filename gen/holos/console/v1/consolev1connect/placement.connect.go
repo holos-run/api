@@ -42,6 +42,9 @@ const (
 	// PlacementServiceListPlacementsProcedure is the fully-qualified name of the PlacementService's
 	// ListPlacements RPC.
 	PlacementServiceListPlacementsProcedure = "/holos.console.v1.PlacementService/ListPlacements"
+	// PlacementServiceConfirmPlacementProcedure is the fully-qualified name of the PlacementService's
+	// ConfirmPlacement RPC.
+	PlacementServiceConfirmPlacementProcedure = "/holos.console.v1.PlacementService/ConfirmPlacement"
 )
 
 // PlacementServiceClient is a client for the holos.console.v1.PlacementService service.
@@ -50,6 +53,29 @@ type PlacementServiceClient interface {
 	GetPlacement(context.Context, *connect.Request[v1.GetPlacementRequest]) (*connect.Response[v1.Placement], error)
 	// Lists the placements of a project, released ones included.
 	ListPlacements(context.Context, *connect.Request[v1.ListPlacementsRequest]) (*connect.Response[v1.ListPlacementsResponse], error)
+	// Confirms that a placement made while its cluster was unmanaged is
+	// handed to the cluster's broker. The console asks the broker to make
+	// the project's ProjectRoot on the cluster, as the caller, and the
+	// placement becomes PENDING_BROKER until the broker answers. Its agent
+	// keeps working until then.
+	//
+	// Only a WAITING_FOR_OWNER placement may be confirmed. Any other is
+	// refused with FAILED_PRECONDITION. cluster_identity must be the
+	// cluster's broker_identity that the caller saw. When the cluster's
+	// identity is another one now, the call is refused with
+	// FAILED_PRECONDITION, so an owner never confirms an identity they did
+	// not see.
+	//
+	// An owner of the project may call it, direct or through the
+	// organization, signed in as themselves with a verified email address,
+	// since the broker acts as that person. Holos staff acting as staff, and
+	// a session that impersonates a person, are refused with
+	// PERMISSION_DENIED, with a reason that says so.
+	//
+	// To decline the hand over, release the project from the cluster with
+	// ProjectService.ReleaseProject. A WAITING_FOR_OWNER placement is
+	// released at once, and nothing is handed to the broker.
+	ConfirmPlacement(context.Context, *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error)
 }
 
 // NewPlacementServiceClient constructs a client for the holos.console.v1.PlacementService service.
@@ -75,13 +101,20 @@ func NewPlacementServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(placementServiceMethods.ByName("ListPlacements")),
 			connect.WithClientOptions(opts...),
 		),
+		confirmPlacement: connect.NewClient[v1.ConfirmPlacementRequest, v1.Placement](
+			httpClient,
+			baseURL+PlacementServiceConfirmPlacementProcedure,
+			connect.WithSchema(placementServiceMethods.ByName("ConfirmPlacement")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // placementServiceClient implements PlacementServiceClient.
 type placementServiceClient struct {
-	getPlacement   *connect.Client[v1.GetPlacementRequest, v1.Placement]
-	listPlacements *connect.Client[v1.ListPlacementsRequest, v1.ListPlacementsResponse]
+	getPlacement     *connect.Client[v1.GetPlacementRequest, v1.Placement]
+	listPlacements   *connect.Client[v1.ListPlacementsRequest, v1.ListPlacementsResponse]
+	confirmPlacement *connect.Client[v1.ConfirmPlacementRequest, v1.Placement]
 }
 
 // GetPlacement calls holos.console.v1.PlacementService.GetPlacement.
@@ -94,12 +127,40 @@ func (c *placementServiceClient) ListPlacements(ctx context.Context, req *connec
 	return c.listPlacements.CallUnary(ctx, req)
 }
 
+// ConfirmPlacement calls holos.console.v1.PlacementService.ConfirmPlacement.
+func (c *placementServiceClient) ConfirmPlacement(ctx context.Context, req *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error) {
+	return c.confirmPlacement.CallUnary(ctx, req)
+}
+
 // PlacementServiceHandler is an implementation of the holos.console.v1.PlacementService service.
 type PlacementServiceHandler interface {
 	// Gets a placement.
 	GetPlacement(context.Context, *connect.Request[v1.GetPlacementRequest]) (*connect.Response[v1.Placement], error)
 	// Lists the placements of a project, released ones included.
 	ListPlacements(context.Context, *connect.Request[v1.ListPlacementsRequest]) (*connect.Response[v1.ListPlacementsResponse], error)
+	// Confirms that a placement made while its cluster was unmanaged is
+	// handed to the cluster's broker. The console asks the broker to make
+	// the project's ProjectRoot on the cluster, as the caller, and the
+	// placement becomes PENDING_BROKER until the broker answers. Its agent
+	// keeps working until then.
+	//
+	// Only a WAITING_FOR_OWNER placement may be confirmed. Any other is
+	// refused with FAILED_PRECONDITION. cluster_identity must be the
+	// cluster's broker_identity that the caller saw. When the cluster's
+	// identity is another one now, the call is refused with
+	// FAILED_PRECONDITION, so an owner never confirms an identity they did
+	// not see.
+	//
+	// An owner of the project may call it, direct or through the
+	// organization, signed in as themselves with a verified email address,
+	// since the broker acts as that person. Holos staff acting as staff, and
+	// a session that impersonates a person, are refused with
+	// PERMISSION_DENIED, with a reason that says so.
+	//
+	// To decline the hand over, release the project from the cluster with
+	// ProjectService.ReleaseProject. A WAITING_FOR_OWNER placement is
+	// released at once, and nothing is handed to the broker.
+	ConfirmPlacement(context.Context, *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error)
 }
 
 // NewPlacementServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -121,12 +182,20 @@ func NewPlacementServiceHandler(svc PlacementServiceHandler, opts ...connect.Han
 		connect.WithSchema(placementServiceMethods.ByName("ListPlacements")),
 		connect.WithHandlerOptions(opts...),
 	)
+	placementServiceConfirmPlacementHandler := connect.NewUnaryHandler(
+		PlacementServiceConfirmPlacementProcedure,
+		svc.ConfirmPlacement,
+		connect.WithSchema(placementServiceMethods.ByName("ConfirmPlacement")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/holos.console.v1.PlacementService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PlacementServiceGetPlacementProcedure:
 			placementServiceGetPlacementHandler.ServeHTTP(w, r)
 		case PlacementServiceListPlacementsProcedure:
 			placementServiceListPlacementsHandler.ServeHTTP(w, r)
+		case PlacementServiceConfirmPlacementProcedure:
+			placementServiceConfirmPlacementHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -142,4 +211,8 @@ func (UnimplementedPlacementServiceHandler) GetPlacement(context.Context, *conne
 
 func (UnimplementedPlacementServiceHandler) ListPlacements(context.Context, *connect.Request[v1.ListPlacementsRequest]) (*connect.Response[v1.ListPlacementsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.PlacementService.ListPlacements is not implemented"))
+}
+
+func (UnimplementedPlacementServiceHandler) ConfirmPlacement(context.Context, *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.PlacementService.ConfirmPlacement is not implemented"))
 }
