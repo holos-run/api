@@ -17,16 +17,16 @@ option java_multiple_files = true;
 option java_outer_classname = "ProvisioningTokenProto";
 option java_package = "run.holos.console.v1";
 
-// ProvisioningTokenService issues the provisioning tokens of a project. A
-// project's owner issues a token, in the web UI or the project's MCP
-// server, and applies its one-time install URL to the site's namespace with
-// `kubectl apply`, which puts the token in a Secret there. The site enrolls
-// with it through Choria Provisioner at `enroll.holos.build`. A helper beside
-// Provisioner asks the console for the site's NATS user with
+// ProvisioningTokenService issues the provisioning tokens of a project's
+// placements. A project's owner issues a token for a placement, in the web
+// UI or the organization's MCP connector, and applies its one-time install
+// URL to the site's namespace with `kubectl apply`, which puts the token in
+// a Secret there. The site enrolls with it through Choria Provisioner at
+// `enroll.holos.build`. A helper beside Provisioner asks the console for the site's NATS user with
 // holos.console.provisioning.v1.ProvisioningService.MintAgentUser.
 //
-// A project has at most one token that is ACTIVE or BOUND. Creating a token
-// cancels that one.
+// A placement has at most one token that is ACTIVE or BOUND. Creating a
+// token cancels that one.
 //
 // Anyone who may read the project's agents may get and list its tokens. Only
 // the project's owners, direct or inherited from its organization, may
@@ -39,21 +39,15 @@ service ProvisioningTokenService {
   // Gets a provisioning token. The response never holds the token itself
   // or its install_uri.
   rpc GetProvisioningToken(GetProvisioningTokenRequest) returns (ProvisioningToken) {
-    option (google.api.http) = {
-      get: "/v1/{name=projects/*/provisioningTokens/*}"
-      additional_bindings: {get: "/v1/{name=projects/*/placements/*/provisioningTokens/*}"}
-    };
+    option (google.api.http) = {get: "/v1/{name=projects/*/placements/*/provisioningTokens/*}"};
     option (google.api.method_signature) = "name";
   }
 
-  // Lists the provisioning tokens of a project, or of one placement of a
-  // project, newest first, in every state. The response never holds the
-  // token itself or its install_uri.
+  // Lists the provisioning tokens of one placement of a project, or of
+  // every placement of a project, newest first, in every state. The
+  // response never holds the token itself or its install_uri.
   rpc ListProvisioningTokens(ListProvisioningTokensRequest) returns (ListProvisioningTokensResponse) {
-    option (google.api.http) = {
-      get: "/v1/{parent=projects/*}/provisioningTokens"
-      additional_bindings: {get: "/v1/{parent=projects/*/placements/*}/provisioningTokens"}
-    };
+    option (google.api.http) = {get: "/v1/{parent=projects/*/placements/*}/provisioningTokens"};
     option (google.api.method_signature) = "parent";
   }
 
@@ -62,17 +56,13 @@ service ProvisioningTokenService {
   // install_uri. It is the only response that does. No response holds the
   // token itself: the install URI serves it, once.
   //
-  // In the same change, it cancels the project's ACTIVE or BOUND token, if
+  // In the same change, it cancels the placement's ACTIVE or BOUND token, if
   // there is one, as CancelProvisioningToken does. A deleted project is
   // refused with FAILED_PRECONDITION.
   rpc CreateProvisioningToken(CreateProvisioningTokenRequest) returns (ProvisioningToken) {
     option (google.api.http) = {
-      post: "/v1/{parent=projects/*}/provisioningTokens"
+      post: "/v1/{parent=projects/*/placements/*}/provisioningTokens"
       body: "provisioning_token"
-      additional_bindings: {
-        post: "/v1/{parent=projects/*/placements/*}/provisioningTokens"
-        body: "provisioning_token"
-      }
     };
     option (google.api.method_signature) = "parent,provisioning_token,provisioning_token_id";
   }
@@ -85,23 +75,20 @@ service ProvisioningTokenService {
   //
   // Cancelling a BOUND token also revokes the agent the token minted, with
   // revoke_reason REVOKE_REASON_TOKEN_CANCELLED, so that its NATS user
-  // cannot connect. It leaves the project's previous
+  // cannot connect. It leaves the placement's previous
   // agent alone. Revoking that agent with AgentService.RevokeAgent cancels
   // the token too.
   rpc CancelProvisioningToken(CancelProvisioningTokenRequest) returns (ProvisioningToken) {
     option (google.api.http) = {
-      post: "/v1/{name=projects/*/provisioningTokens/*}:cancel"
+      post: "/v1/{name=projects/*/placements/*/provisioningTokens/*}:cancel"
       body: "*"
-      additional_bindings: {
-        post: "/v1/{name=projects/*/placements/*/provisioningTokens/*}:cancel"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name";
   }
 }
 
-// ProvisioningToken lets one Machine Room site enroll in a project. The
+// ProvisioningToken lets one Machine Room site enroll in a placement of a
+// project. The
 // token itself is a Choria provisioning JWT, signed by the console's Choria
 // issuer key, that names the project's organization and the project. A site
 // must bind it within 10 minutes.
@@ -112,23 +99,19 @@ service ProvisioningTokenService {
 // so that Provisioner can retry; a mint with another key is refused. The
 // token is spent when its site first connects to the hub at
 // `uplink.holos.build`, and no site can mint with it after that. Then the
-// console revokes the project's previous agent.
+// console revokes the placement's previous agent.
 //
 // The server keeps every token, the 20 newest refusals of each, and a count
 // of all its refusals. It keeps what it needs to check the token. It keeps
 // the token itself only sealed under a key that the install URI alone
 // gives, until the install URI is fetched.
 //
-// A token of a placement is named under it, such as
+// A token belongs to a placement and is named under it, such as
 // `projects/checkout/placements/dev-east/provisioningTokens/0f8b...`. Its
-// site enrolls as an agent of that placement, and the rule of at most one
-// ACTIVE or BOUND token holds per placement. A token has exactly one name:
-// once it belongs to a placement, the placement's name is its only name,
-// and the project-level form does not find it.
+// site enrolls as an agent of that placement.
 message ProvisioningToken {
   option (google.api.resource) = {
     type: "console.holos.run/ProvisioningToken"
-    pattern: "projects/{project}/provisioningTokens/{provisioning_token}"
     pattern: "projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}"
     singular: "provisioningToken"
     plural: "provisioningTokens"
@@ -144,11 +127,11 @@ message ProvisioningToken {
     // bind it.
     STATE_ACTIVE = 1;
     // The token's site first connected to the hub. The console then revoked
-    // the project's previous agent. The token cannot be used again.
+    // the placement's previous agent. The token cannot be used again.
     STATE_SPENT = 2;
     // The token was cancelled while ACTIVE or BOUND, by
     // CancelProvisioningToken, by a newer token, by
-    // ProjectService.DeleteProject, or, when BOUND, by
+    // ProjectService.ReleaseProject, or, when BOUND, by
     // AgentService.RevokeAgent of the agent it is bound to.
     STATE_CANCELLED = 3;
     // The token reached expire_time before any site bound it. Only a token
@@ -163,7 +146,7 @@ message ProvisioningToken {
   }
 
   // The resource name of the token, such as
-  // `projects/my-project/provisioningTokens/0f8b...`.
+  // `projects/my-project/placements/dev-east/provisioningTokens/0f8b...`.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // A UUID the server assigns to the token. It is the ID, `jti`, of the
@@ -205,7 +188,7 @@ message ProvisioningToken {
   google.protobuf.Timestamp bind_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the token's site first connected to the hub, which spent the
-  // token and revoked the project's previous agent. Unset until then.
+  // token and revoked the placement's previous agent. Unset until then.
   google.protobuf.Timestamp spend_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the token was cancelled. Unset unless it was cancelled.
@@ -221,7 +204,8 @@ message ProvisioningToken {
   string public_nkey = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The resource name of the agent the token produced, such as
-  // `projects/my-project/agents/0f8b...`. Empty until the token is bound.
+  // `projects/my-project/placements/dev-east/agents/0f8b...`. Empty until
+  // the token is bound.
   string agent = 14 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "console.holos.run/Agent"
@@ -325,11 +309,10 @@ message GetProvisioningTokenRequest {
 
 // The request of ProvisioningTokenService.ListProvisioningTokens.
 message ListProvisioningTokensRequest {
-  // The project or placement whose provisioning tokens to list, such as
-  // `projects/my-project` or `projects/my-project/placements/dev-east`.
-  // A project's tokens are those named under the project. To list the
-  // tokens of every placement of a project, use `-` for the placement, as
-  // in `projects/my-project/placements/-`.
+  // The placement whose provisioning tokens to list, such as
+  // `projects/my-project/placements/dev-east`. To list the tokens of every
+  // placement of a project, use `-` for the placement, as in
+  // `projects/my-project/placements/-`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).child_type = "console.holos.run/ProvisioningToken"
@@ -357,10 +340,9 @@ message ListProvisioningTokensResponse {
 
 // The request of ProvisioningTokenService.CreateProvisioningToken.
 message CreateProvisioningTokenRequest {
-  // The project or placement the token lets a site enroll in, such as
-  // `projects/my-project` or `projects/my-project/placements/dev-east`. A
-  // project that has a placement is refused with FAILED_PRECONDITION: name
-  // the placement.
+  // The placement the token lets a site enroll in, such as
+  // `projects/my-project/placements/dev-east`. `-` for the placement is
+  // refused with INVALID_ARGUMENT: name one.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).child_type = "console.holos.run/ProvisioningToken"

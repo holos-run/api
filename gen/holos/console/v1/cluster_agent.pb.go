@@ -71,10 +71,9 @@ const (
 type ReportUsageSnapshotRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the agent that counted, such as
-	// `projects/my-project/placements/dev-east/agents/0f8b...`, or
-	// `projects/my-project/agents/0f8b...` for an agent of a project with no
-	// placement. The agent reads it from its
-	// configuration, which the system that enrolls it writes.
+	// `projects/my-project/placements/dev-east/agents/0f8b...`. The agent
+	// reads it from its configuration, which the system that enrolls it
+	// writes.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the agent picks for the snapshot. A retry of the same snapshot
 	// sends the same request_id, and the server counts the snapshot once. The
@@ -113,11 +112,10 @@ type ReportUsageSnapshotRequest struct {
 	// is part of active_preview_count. Unset means 0.
 	FailedPreviewCount int32 `protobuf:"varint,10,opt,name=failed_preview_count,json=failedPreviewCount,proto3" json:"failed_preview_count,omitempty"`
 	// The full resource name of the cluster the agent runs on, such as
-	// `organizations/my-organization/clusters/dev-east`, for an agent of a
-	// placement. The agent reads it from its configuration, as it reads
-	// name. Empty for an agent of a project with no placement. The console
-	// takes the cluster's ID from the subject, and refuses a snapshot whose
-	// cluster is set and does not end in that ID.
+	// `organizations/my-organization/clusters/dev-east`. The agent reads it
+	// from its configuration, as it reads name. The console takes the
+	// cluster's ID from the subject, and refuses a snapshot whose cluster is
+	// set and does not end in that ID.
 	Cluster       string `protobuf:"bytes,11,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

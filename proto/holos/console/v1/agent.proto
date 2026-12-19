@@ -19,26 +19,21 @@ option java_multiple_files = true;
 option java_outer_classname = "AgentProto";
 option java_package = "run.holos.console.v1";
 
-// AgentService reads, updates and revokes the agents of a project. People
-// call it; the agent does not.
+// AgentService reads, updates and revokes the agents of a project's
+// placements. People call it; the agent does not.
 service AgentService {
   option (google.api.default_host) = "console.holos.build";
 
   // Gets an agent.
   rpc GetAgent(GetAgentRequest) returns (Agent) {
-    option (google.api.http) = {
-      get: "/v1/{name=projects/*/agents/*}"
-      additional_bindings: {get: "/v1/{name=projects/*/placements/*/agents/*}"}
-    };
+    option (google.api.http) = {get: "/v1/{name=projects/*/placements/*/agents/*}"};
     option (google.api.method_signature) = "name";
   }
 
-  // Lists the agents of a project, or of one placement of a project.
+  // Lists the agents of one placement of a project, or of every placement
+  // of a project.
   rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse) {
-    option (google.api.http) = {
-      get: "/v1/{parent=projects/*}/agents"
-      additional_bindings: {get: "/v1/{parent=projects/*/placements/*}/agents"}
-    };
+    option (google.api.http) = {get: "/v1/{parent=projects/*/placements/*}/agents"};
     option (google.api.method_signature) = "parent";
   }
 
@@ -54,12 +49,8 @@ service AgentService {
   // The server logs each change, with who made it and when.
   rpc UpdateAgent(UpdateAgentRequest) returns (Agent) {
     option (google.api.http) = {
-      patch: "/v1/{agent.name=projects/*/agents/*}"
+      patch: "/v1/{agent.name=projects/*/placements/*/agents/*}"
       body: "agent"
-      additional_bindings: {
-        patch: "/v1/{agent.name=projects/*/placements/*/agents/*}"
-        body: "agent"
-      }
     };
     option (google.api.method_signature) = "agent,update_mask";
   }
@@ -82,12 +73,8 @@ service AgentService {
   // Revoking a revoked agent returns it unchanged.
   rpc RevokeAgent(RevokeAgentRequest) returns (Agent) {
     option (google.api.http) = {
-      post: "/v1/{name=projects/*/agents/*}:revoke"
+      post: "/v1/{name=projects/*/placements/*/agents/*}:revoke"
       body: "*"
-      additional_bindings: {
-        post: "/v1/{name=projects/*/placements/*/agents/*}:revoke"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -100,24 +87,19 @@ service AgentService {
 // The agent sends ReportUsageSnapshotRequest and receives
 // ReportUsageSnapshotResponse.
 //
-// A project has one agent at a time. The console does not revoke the
-// project's previous agent when it mints a new one. It revokes it when the
-// new agent's site first connects to the hub, which spends the token. Until
-// then both agents are active, but only the previous one can report. If the
-// token is cancelled before that, the new agent is revoked and the previous
-// one stays.
+// An agent belongs to a placement, the project on one cluster, and is
+// named under it, such as
+// `projects/checkout/placements/dev-east/agents/0f8b...`.
 //
-// An agent of a placement is named under it, such as
-// `projects/checkout/placements/dev-east/agents/0f8b...`, and the rule of
-// one agent at a time holds per placement. An agent named
-// `projects/{project}/agents/{agent}` serves a project that has no
-// placement. An agent has exactly one name: once it belongs to a
-// placement, the placement's name is its only name, and the project-level
-// form does not find it.
+// A placement has one agent at a time. The console does not revoke the
+// placement's previous agent when it mints a new one. It revokes it when
+// the new agent's site first connects to the hub, which spends the token.
+// Until then both agents are active, but only the previous one can report.
+// If the token is cancelled before that, the new agent is revoked and the
+// previous one stays.
 message Agent {
   option (google.api.resource) = {
     type: "console.holos.run/Agent"
-    pattern: "projects/{project}/agents/{agent}"
     pattern: "projects/{project}/placements/{placement}/agents/{agent}"
     singular: "agent"
     plural: "agents"
@@ -148,8 +130,8 @@ message Agent {
   }
 
   // The resource name of the agent, such as
-  // `projects/my-project/agents/0f8b...`. The server picks the last part
-  // when the agent enrolls.
+  // `projects/my-project/placements/dev-east/agents/0f8b...`. The server
+  // picks the last part when the agent enrolls.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // A UUID the server assigns to the agent.
@@ -228,8 +210,8 @@ message Agent {
   string public_nkey = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The resource name of the provisioning token the agent enrolled with,
-  // such as `projects/my-project/provisioningTokens/0f8b...`. Empty for an
-  // agent that did not enroll with one.
+  // such as `projects/my-project/placements/dev-east/provisioningTokens/0f8b...`.
+  // Empty for an agent that did not enroll with one.
   string provisioning_token = 17 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "console.holos.run/ProvisioningToken"
@@ -280,9 +262,10 @@ message Agent {
     REVOKE_REASON_REVOKED_BY_USER = 1;
     // A new agent's site first connected to the hub, or a new agent
     // enrolled without a provisioning token, so the console revoked the
-    // project's previous agent.
+    // placement's previous agent.
     REVOKE_REASON_REPLACED_BY_NEW_AGENT = 2;
-    // ProjectService.DeleteProject revoked it.
+    // ProjectService.DeleteProject revoked it, when a project had agents of
+    // its own. A release revokes a placement's agents now, before a delete.
     REVOKE_REASON_PROJECT_DELETED = 3;
     // Its provisioning token was cancelled while BOUND, before its site
     // first connected: by CancelProvisioningToken or by a newer token.
@@ -370,11 +353,10 @@ message GetAgentRequest {
 
 // The request of AgentService.ListAgents.
 message ListAgentsRequest {
-  // The project or placement whose agents to list, such as
-  // `projects/my-project` or `projects/my-project/placements/dev-east`.
-  // A project's agents are those named under the project. To list the
-  // agents of every placement of a project, use `-` for the placement, as
-  // in `projects/my-project/placements/-`.
+  // The placement whose agents to list, such as
+  // `projects/my-project/placements/dev-east`. To list the agents of every
+  // placement of a project, use `-` for the placement, as in
+  // `projects/my-project/placements/-`.
   string parent = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).child_type = "console.holos.run/Agent"

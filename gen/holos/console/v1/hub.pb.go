@@ -916,8 +916,7 @@ func (x *HubHealth_Consumer) GetLastAckTime() *timestamppb.Timestamp {
 
 // ProjectConnections are the connections of one live project's sites. A
 // project's placements each have their own NATS account, so a project
-// has one for each placement, with cluster set, and one with cluster
-// empty for its agents that have no placement.
+// has one for each placement, with cluster set.
 type HubHealth_ProjectConnections struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The project, such as `projects/my-project`.
@@ -935,8 +934,6 @@ type HubHealth_ProjectConnections struct {
 	ActiveAgentCount int32 `protobuf:"varint,4,opt,name=active_agent_count,json=activeAgentCount,proto3" json:"active_agent_count,omitempty"`
 	// The full resource name of the cluster of the placement whose account
 	// these are, such as `organizations/my-organization/clusters/dev-east`.
-	// Empty for the project's agents that have no
-	// placement.
 	Cluster       string `protobuf:"bytes,5,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1011,7 +1008,7 @@ func (x *HubHealth_ProjectConnections) GetCluster() string {
 type HubHealth_RecentRefusal struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The provisioning token the refused mint named, such as
-	// `projects/my-project/provisioningTokens/0f8b...`.
+	// `projects/my-project/placements/dev-east/provisioningTokens/0f8b...`.
 	ProvisioningToken string `protobuf:"bytes,1,opt,name=provisioning_token,json=provisioningToken,proto3" json:"provisioning_token,omitempty"`
 	// The refusal.
 	Refusal       *ProvisioningRefusal `protobuf:"bytes,2,opt,name=refusal,proto3" json:"refusal,omitempty"`
