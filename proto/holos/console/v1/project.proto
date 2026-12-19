@@ -52,26 +52,6 @@ service ProjectService {
     option (google.api.method_signature) = "";
   }
 
-  // Deprecated: use ClaimProject, which makes a project and places it on
-  // clusters. This method stays while the console's web client calls it.
-  //
-  // Creates a project in an organization, billed to a billing account of
-  // that organization, on no cluster. A member of
-  // the organization with the Project Creator role may call it, signed in to
-  // that organization, and so may Holos staff. The role grants the WorkOS
-  // permission `projects:create`, which every member has by default. A
-  // member who creates a project becomes its first owner and stays a member
-  // of the organization; a project staff create has no owner. Other callers
-  // are refused with PERMISSION_DENIED.
-  rpc CreateProject(CreateProjectRequest) returns (Project) {
-    option deprecated = true;
-    option (google.api.http) = {
-      post: "/v1/projects"
-      body: "project"
-    };
-    option (google.api.method_signature) = "project,project_id";
-  }
-
   // Updates a project. Only `display_name` and `billing_account` can be
   // changed. Only Holos staff may call it. Other callers are refused with
   // PERMISSION_DENIED.
@@ -91,20 +71,11 @@ service ProjectService {
   // deleted project is refused with NOT_FOUND.
   //
   // A project with a placement that is not released is refused with
-  // FAILED_PRECONDITION, force or not: release it from its clusters with
-  // ReleaseProject first.
-  //
-  // A project with an active agent is refused with FAILED_PRECONDITION
-  // unless force is set. With force, the delete revokes its active agents,
-  // with revoke_reason REVOKE_REASON_PROJECT_DELETED. The project's
-  // active_agent_count says how many that is. Usage snapshots and revoked
-  // agents are kept.
-  //
-  // In the same change, the delete cancels the project's ACTIVE or BOUND
-  // provisioning token, as ProvisioningTokenService.CancelProvisioningToken
-  // does, and revokes the agent a BOUND token minted. A token's state is
-  // computed when it is read, so an ACTIVE token past its expire_time reads
-  // as EXPIRED and is left as it is.
+  // FAILED_PRECONDITION: release it from its clusters with ReleaseProject
+  // first. A release revokes the placement's agents and cancels its
+  // provisioning tokens, so a project the delete accepts has no active
+  // agent and no ACTIVE or BOUND token. Usage snapshots and revoked agents
+  // are kept.
   //
   // The project's owners may call it, direct or inherited, and so may Holos
   // staff. An owner of the project's organization is an inherited owner of
@@ -114,9 +85,10 @@ service ProjectService {
     option (google.api.method_signature) = "name";
   }
 
-  // Undeletes a deleted project and clears its delete_time. An agent the
-  // delete revoked stays revoked; an owner enrolls a new one. A project that
-  // is not deleted is refused with FAILED_PRECONDITION.
+  // Undeletes a deleted project and clears its delete_time. Its placements
+  // stay released and their agents stay revoked: an owner claims the
+  // project on a cluster again and enrolls a new agent there. A project
+  // that is not deleted is refused with FAILED_PRECONDITION.
   //
   // The project's owners may call it, direct or inherited, and so may Holos
   // staff. An owner of the project's organization is an inherited owner of
@@ -192,25 +164,24 @@ service ProjectService {
 
   // Gets the usage of a project over a time range: the preview-hours. The
   // server adds them up from the snapshots of every agent the project has had
-  // in the range. Since the console revokes a project's previous agent when
-  // the new agent's site first connects to the hub, the agents' reports do
-  // not overlap. The counts of the moment, the total and the ready,
-  // progressing, sleeping and failed previews, are in the
-  // last_usage_snapshot of the project's active agent, from
-  // AgentService.ListAgents.
+  // in the range, in every placement. Since the console revokes a
+  // placement's previous agent when the new agent's site first connects to
+  // the hub, the reports of one placement's agents do not overlap. The
+  // counts of the moment, the total and the ready, progressing, sleeping
+  // and failed previews, are in the last_usage_snapshot of each
+  // placement's active agent, from AgentService.ListAgents.
   rpc QueryProjectUsage(QueryProjectUsageRequest) returns (QueryProjectUsageResponse) {
     option (google.api.http) = {get: "/v1/{name=projects/*}:queryUsage"};
     option (google.api.method_signature) = "name,start_time,end_time";
   }
 }
 
-// Project is one project that a customer claimed on its platform: one
-// namespace, with one agent at a time. When a new agent's site first
-// connects to the hub, the old agent is revoked. A project belongs to one
-// organization and is billed to one billing account.
-//
-// A project claimed with ClaimProject has a namespace on each cluster it is
-// claimed on, a Placement, and one agent at a time in each.
+// Project is one project that a customer claimed on its platform. A
+// project belongs to one organization and is billed to one billing account.
+// ClaimProject makes it and places it on clusters. It has a namespace on
+// each cluster it is claimed on, a Placement, and one agent at a time in
+// each: when a new agent's site first connects to the hub, the
+// placement's old agent is revoked.
 //
 // This is a console project. It is not a `holos.api.v1` project.
 //
@@ -228,8 +199,8 @@ message Project {
 
   // The resource name of the project, such as `projects/my-project`. The ID
   // is unique across all organizations. A new ID follows the rule of
-  // CreateProjectRequest.project_id, so that it can name the project's
-  // namespace on a cluster.
+  // ClaimProjectRequest.name, so that it can name the project's namespace
+  // on a cluster.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
   // A UUID the server assigns to the project.
@@ -256,10 +227,10 @@ message Project {
   // A human-readable name of the project, up to 63 characters.
   string display_name = 5 [(google.api.field_behavior) = OPTIONAL];
 
-  // The URL of the project's MCP connector, such as
-  // `https://console.holos.run/mcp/organizations/my-organization/projects/my-project`.
-  // A person adds it to Claude as a connector.
-  string mcp_uri = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Field 6 was the URL of the project's own MCP connector. A project has
+  // none: its organization's connector, Organization.mcp_uri, serves it.
+  reserved 6;
+  reserved "mcp_uri";
 
   // When the project was created.
   google.protobuf.Timestamp create_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -271,8 +242,8 @@ message Project {
   google.protobuf.Timestamp delete_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The people who own the project directly. A member of the organization
-  // who creates the project becomes its first owner. An owner of a project
-  // manages it: its agent, its owners and its
+  // who claims a new project becomes its first owner. An owner of a
+  // project manages it: its placements, their agents, its owners and its
   // deletion. Owning a project does not change a person's role in the
   // organization.
   //
@@ -284,10 +255,11 @@ message Project {
   // and DeleteProjectMember change the direct owners.
   repeated ProjectOwner owners = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The number of the project's active agents. DeleteProject with force
-  // revokes each of them and cuts its site off the hub. It is at most 2: the
-  // project's agent, and a new one whose site has not connected yet.
-  int32 active_agent_count = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Field 11 was the number of the project's active agents, when a project
+  // had agents of its own. An agent belongs to a placement now, and
+  // AgentService.ListAgents lists them.
+  reserved 11;
+  reserved "active_agent_count";
 
   // A summary of each placement of the project that is not released, in
   // order of cluster. PlacementService has the whole placements.
@@ -381,25 +353,6 @@ message ListProjectsResponse {
   string next_page_token = 2;
 }
 
-// The request of ProjectService.CreateProject.
-message CreateProjectRequest {
-  // The project to create. Its name is ignored; project_id names it. Its
-  // parent and billing_account must name resources that exist, and the
-  // billing account must belong to the parent.
-  Project project = 1 [(google.api.field_behavior) = REQUIRED];
-
-  // The ID of the project, which becomes the last part of its resource name.
-  // It must be unique across all organizations. It names the project's
-  // namespace on a cluster, so it must pass the rule of the console and of
-  // every platform: it matches `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54
-  // characters long, and does not start with `kube-` or `project-`, the
-  // prefixes every platform reserves. Any other is refused with
-  // INVALID_ARGUMENT, naming the part that fails. A name a platform
-  // reserves on its own is refused only for that cluster, on its
-  // placement, with REASON_NAME_RESERVED.
-  string project_id = 2 [(google.api.field_behavior) = REQUIRED];
-}
-
 // The request of ProjectService.UpdateProject.
 message UpdateProjectRequest {
   // The project to update. Its name says which project.
@@ -419,9 +372,14 @@ message DeleteProjectRequest {
     (google.api.resource_reference).type = "console.holos.run/Project"
   ];
 
-  // Whether to revoke the project's active agents. Unset refuses a project
-  // that has one with FAILED_PRECONDITION.
-  bool force = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Deprecated: has no effect. It revoked the project's active agents, when
+  // a project had agents of its own. A project the delete accepts has all
+  // its placements released, and a release revokes their agents, so there
+  // is nothing left to force. The server ignores it.
+  bool force = 2 [
+    deprecated = true,
+    (google.api.field_behavior) = OPTIONAL
+  ];
 }
 
 // The request of ProjectService.UndeleteProject.
@@ -436,8 +394,14 @@ message UndeleteProjectRequest {
 // The request of ProjectService.ClaimProject.
 message ClaimProjectRequest {
   // The resource name of the project to claim, such as
-  // `projects/checkout`. Its ID follows the rule of
-  // CreateProjectRequest.project_id.
+  // `projects/checkout`. The ID, its last part, must be unique across all
+  // organizations. It names the project's namespace on a cluster, so it
+  // must pass the rule of the console and of every platform: it matches
+  // `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54 characters long, and does
+  // not start with `kube-` or `project-`, the prefixes every platform
+  // reserves. Any other is refused with INVALID_ARGUMENT, naming the part
+  // that fails. A name a platform reserves on its own is refused only for
+  // that cluster, on its placement, with REASON_NAME_RESERVED.
   string name = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "console.holos.run/Project"

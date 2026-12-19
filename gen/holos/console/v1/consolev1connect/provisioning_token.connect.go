@@ -56,16 +56,16 @@ type ProvisioningTokenServiceClient interface {
 	// Gets a provisioning token. The response never holds the token itself
 	// or its install_uri.
 	GetProvisioningToken(context.Context, *connect.Request[v1.GetProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
-	// Lists the provisioning tokens of a project, or of one placement of a
-	// project, newest first, in every state. The response never holds the
-	// token itself or its install_uri.
+	// Lists the provisioning tokens of one placement of a project, or of
+	// every placement of a project, newest first, in every state. The
+	// response never holds the token itself or its install_uri.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
 	// Creates a provisioning token. A site must bind it within 10 minutes,
 	// before its expire_time. The response holds the token's one-time
 	// install_uri. It is the only response that does. No response holds the
 	// token itself: the install URI serves it, once.
 	//
-	// In the same change, it cancels the project's ACTIVE or BOUND token, if
+	// In the same change, it cancels the placement's ACTIVE or BOUND token, if
 	// there is one, as CancelProvisioningToken does. A deleted project is
 	// refused with FAILED_PRECONDITION.
 	CreateProvisioningToken(context.Context, *connect.Request[v1.CreateProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
@@ -77,7 +77,7 @@ type ProvisioningTokenServiceClient interface {
 	//
 	// Cancelling a BOUND token also revokes the agent the token minted, with
 	// revoke_reason REVOKE_REASON_TOKEN_CANCELLED, so that its NATS user
-	// cannot connect. It leaves the project's previous
+	// cannot connect. It leaves the placement's previous
 	// agent alone. Revoking that agent with AgentService.RevokeAgent cancels
 	// the token too.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
@@ -155,16 +155,16 @@ type ProvisioningTokenServiceHandler interface {
 	// Gets a provisioning token. The response never holds the token itself
 	// or its install_uri.
 	GetProvisioningToken(context.Context, *connect.Request[v1.GetProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
-	// Lists the provisioning tokens of a project, or of one placement of a
-	// project, newest first, in every state. The response never holds the
-	// token itself or its install_uri.
+	// Lists the provisioning tokens of one placement of a project, or of
+	// every placement of a project, newest first, in every state. The
+	// response never holds the token itself or its install_uri.
 	ListProvisioningTokens(context.Context, *connect.Request[v1.ListProvisioningTokensRequest]) (*connect.Response[v1.ListProvisioningTokensResponse], error)
 	// Creates a provisioning token. A site must bind it within 10 minutes,
 	// before its expire_time. The response holds the token's one-time
 	// install_uri. It is the only response that does. No response holds the
 	// token itself: the install URI serves it, once.
 	//
-	// In the same change, it cancels the project's ACTIVE or BOUND token, if
+	// In the same change, it cancels the placement's ACTIVE or BOUND token, if
 	// there is one, as CancelProvisioningToken does. A deleted project is
 	// refused with FAILED_PRECONDITION.
 	CreateProvisioningToken(context.Context, *connect.Request[v1.CreateProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)
@@ -176,7 +176,7 @@ type ProvisioningTokenServiceHandler interface {
 	//
 	// Cancelling a BOUND token also revokes the agent the token minted, with
 	// revoke_reason REVOKE_REASON_TOKEN_CANCELLED, so that its NATS user
-	// cannot connect. It leaves the project's previous
+	// cannot connect. It leaves the placement's previous
 	// agent alone. Revoking that agent with AgentService.RevokeAgent cancels
 	// the token too.
 	CancelProvisioningToken(context.Context, *connect.Request[v1.CancelProvisioningTokenRequest]) (*connect.Response[v1.ProvisioningToken], error)

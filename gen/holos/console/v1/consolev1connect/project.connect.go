@@ -56,9 +56,6 @@ const (
 	// ProjectServiceListProjectsProcedure is the fully-qualified name of the ProjectService's
 	// ListProjects RPC.
 	ProjectServiceListProjectsProcedure = "/holos.console.v1.ProjectService/ListProjects"
-	// ProjectServiceCreateProjectProcedure is the fully-qualified name of the ProjectService's
-	// CreateProject RPC.
-	ProjectServiceCreateProjectProcedure = "/holos.console.v1.ProjectService/CreateProject"
 	// ProjectServiceUpdateProjectProcedure is the fully-qualified name of the ProjectService's
 	// UpdateProject RPC.
 	ProjectServiceUpdateProjectProcedure = "/holos.console.v1.ProjectService/UpdateProject"
@@ -87,20 +84,6 @@ type ProjectServiceClient interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
-	// Deprecated: use ClaimProject, which makes a project and places it on
-	// clusters. This method stays while the console's web client calls it.
-	//
-	// Creates a project in an organization, billed to a billing account of
-	// that organization, on no cluster. A member of
-	// the organization with the Project Creator role may call it, signed in to
-	// that organization, and so may Holos staff. The role grants the WorkOS
-	// permission `projects:create`, which every member has by default. A
-	// member who creates a project becomes its first owner and stays a member
-	// of the organization; a project staff create has no owner. Other callers
-	// are refused with PERMISSION_DENIED.
-	//
-	// Deprecated: do not use.
-	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
 	// changed. Only Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED.
@@ -113,28 +96,20 @@ type ProjectServiceClient interface {
 	// deleted project is refused with NOT_FOUND.
 	//
 	// A project with a placement that is not released is refused with
-	// FAILED_PRECONDITION, force or not: release it from its clusters with
-	// ReleaseProject first.
-	//
-	// A project with an active agent is refused with FAILED_PRECONDITION
-	// unless force is set. With force, the delete revokes its active agents,
-	// with revoke_reason REVOKE_REASON_PROJECT_DELETED. The project's
-	// active_agent_count says how many that is. Usage snapshots and revoked
-	// agents are kept.
-	//
-	// In the same change, the delete cancels the project's ACTIVE or BOUND
-	// provisioning token, as ProvisioningTokenService.CancelProvisioningToken
-	// does, and revokes the agent a BOUND token minted. A token's state is
-	// computed when it is read, so an ACTIVE token past its expire_time reads
-	// as EXPIRED and is left as it is.
+	// FAILED_PRECONDITION: release it from its clusters with ReleaseProject
+	// first. A release revokes the placement's agents and cancels its
+	// provisioning tokens, so a project the delete accepts has no active
+	// agent and no ACTIVE or BOUND token. Usage snapshots and revoked agents
+	// are kept.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
 	// the project. Other callers are refused with PERMISSION_DENIED.
 	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error)
-	// Undeletes a deleted project and clears its delete_time. An agent the
-	// delete revoked stays revoked; an owner enrolls a new one. A project that
-	// is not deleted is refused with FAILED_PRECONDITION.
+	// Undeletes a deleted project and clears its delete_time. Its placements
+	// stay released and their agents stay revoked: an owner claims the
+	// project on a cluster again and enrolls a new agent there. A project
+	// that is not deleted is refused with FAILED_PRECONDITION.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
@@ -190,12 +165,12 @@ type ProjectServiceClient interface {
 	ReleaseProject(context.Context, *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
-	// in the range. Since the console revokes a project's previous agent when
-	// the new agent's site first connects to the hub, the agents' reports do
-	// not overlap. The counts of the moment, the total and the ready,
-	// progressing, sleeping and failed previews, are in the
-	// last_usage_snapshot of the project's active agent, from
-	// AgentService.ListAgents.
+	// in the range, in every placement. Since the console revokes a
+	// placement's previous agent when the new agent's site first connects to
+	// the hub, the reports of one placement's agents do not overlap. The
+	// counts of the moment, the total and the ready, progressing, sleeping
+	// and failed previews, are in the last_usage_snapshot of each
+	// placement's active agent, from AgentService.ListAgents.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 
@@ -220,12 +195,6 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+ProjectServiceListProjectsProcedure,
 			connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
-			connect.WithClientOptions(opts...),
-		),
-		createProject: connect.NewClient[v1.CreateProjectRequest, v1.Project](
-			httpClient,
-			baseURL+ProjectServiceCreateProjectProcedure,
-			connect.WithSchema(projectServiceMethods.ByName("CreateProject")),
 			connect.WithClientOptions(opts...),
 		),
 		updateProject: connect.NewClient[v1.UpdateProjectRequest, v1.Project](
@@ -271,7 +240,6 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 type projectServiceClient struct {
 	getProject        *connect.Client[v1.GetProjectRequest, v1.Project]
 	listProjects      *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
-	createProject     *connect.Client[v1.CreateProjectRequest, v1.Project]
 	updateProject     *connect.Client[v1.UpdateProjectRequest, v1.Project]
 	deleteProject     *connect.Client[v1.DeleteProjectRequest, v1.Project]
 	undeleteProject   *connect.Client[v1.UndeleteProjectRequest, v1.Project]
@@ -288,13 +256,6 @@ func (c *projectServiceClient) GetProject(ctx context.Context, req *connect.Requ
 // ListProjects calls holos.console.v1.ProjectService.ListProjects.
 func (c *projectServiceClient) ListProjects(ctx context.Context, req *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error) {
 	return c.listProjects.CallUnary(ctx, req)
-}
-
-// CreateProject calls holos.console.v1.ProjectService.CreateProject.
-//
-// Deprecated: do not use.
-func (c *projectServiceClient) CreateProject(ctx context.Context, req *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error) {
-	return c.createProject.CallUnary(ctx, req)
 }
 
 // UpdateProject calls holos.console.v1.ProjectService.UpdateProject.
@@ -335,20 +296,6 @@ type ProjectServiceHandler interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
-	// Deprecated: use ClaimProject, which makes a project and places it on
-	// clusters. This method stays while the console's web client calls it.
-	//
-	// Creates a project in an organization, billed to a billing account of
-	// that organization, on no cluster. A member of
-	// the organization with the Project Creator role may call it, signed in to
-	// that organization, and so may Holos staff. The role grants the WorkOS
-	// permission `projects:create`, which every member has by default. A
-	// member who creates a project becomes its first owner and stays a member
-	// of the organization; a project staff create has no owner. Other callers
-	// are refused with PERMISSION_DENIED.
-	//
-	// Deprecated: do not use.
-	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
 	// changed. Only Holos staff may call it. Other callers are refused with
 	// PERMISSION_DENIED.
@@ -361,28 +308,20 @@ type ProjectServiceHandler interface {
 	// deleted project is refused with NOT_FOUND.
 	//
 	// A project with a placement that is not released is refused with
-	// FAILED_PRECONDITION, force or not: release it from its clusters with
-	// ReleaseProject first.
-	//
-	// A project with an active agent is refused with FAILED_PRECONDITION
-	// unless force is set. With force, the delete revokes its active agents,
-	// with revoke_reason REVOKE_REASON_PROJECT_DELETED. The project's
-	// active_agent_count says how many that is. Usage snapshots and revoked
-	// agents are kept.
-	//
-	// In the same change, the delete cancels the project's ACTIVE or BOUND
-	// provisioning token, as ProvisioningTokenService.CancelProvisioningToken
-	// does, and revokes the agent a BOUND token minted. A token's state is
-	// computed when it is read, so an ACTIVE token past its expire_time reads
-	// as EXPIRED and is left as it is.
+	// FAILED_PRECONDITION: release it from its clusters with ReleaseProject
+	// first. A release revokes the placement's agents and cancels its
+	// provisioning tokens, so a project the delete accepts has no active
+	// agent and no ACTIVE or BOUND token. Usage snapshots and revoked agents
+	// are kept.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
 	// the project. Other callers are refused with PERMISSION_DENIED.
 	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.Project], error)
-	// Undeletes a deleted project and clears its delete_time. An agent the
-	// delete revoked stays revoked; an owner enrolls a new one. A project that
-	// is not deleted is refused with FAILED_PRECONDITION.
+	// Undeletes a deleted project and clears its delete_time. Its placements
+	// stay released and their agents stay revoked: an owner claims the
+	// project on a cluster again and enrolls a new agent there. A project
+	// that is not deleted is refused with FAILED_PRECONDITION.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
 	// staff. An owner of the project's organization is an inherited owner of
@@ -438,12 +377,12 @@ type ProjectServiceHandler interface {
 	ReleaseProject(context.Context, *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
-	// in the range. Since the console revokes a project's previous agent when
-	// the new agent's site first connects to the hub, the agents' reports do
-	// not overlap. The counts of the moment, the total and the ready,
-	// progressing, sleeping and failed previews, are in the
-	// last_usage_snapshot of the project's active agent, from
-	// AgentService.ListAgents.
+	// in the range, in every placement. Since the console revokes a
+	// placement's previous agent when the new agent's site first connects to
+	// the hub, the reports of one placement's agents do not overlap. The
+	// counts of the moment, the total and the ready, progressing, sleeping
+	// and failed previews, are in the last_usage_snapshot of each
+	// placement's active agent, from AgentService.ListAgents.
 	QueryProjectUsage(context.Context, *connect.Request[v1.QueryProjectUsageRequest]) (*connect.Response[v1.QueryProjectUsageResponse], error)
 }
 
@@ -464,12 +403,6 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		ProjectServiceListProjectsProcedure,
 		svc.ListProjects,
 		connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
-		connect.WithHandlerOptions(opts...),
-	)
-	projectServiceCreateProjectHandler := connect.NewUnaryHandler(
-		ProjectServiceCreateProjectProcedure,
-		svc.CreateProject,
-		connect.WithSchema(projectServiceMethods.ByName("CreateProject")),
 		connect.WithHandlerOptions(opts...),
 	)
 	projectServiceUpdateProjectHandler := connect.NewUnaryHandler(
@@ -514,8 +447,6 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 			projectServiceGetProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceListProjectsProcedure:
 			projectServiceListProjectsHandler.ServeHTTP(w, r)
-		case ProjectServiceCreateProjectProcedure:
-			projectServiceCreateProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceUpdateProjectProcedure:
 			projectServiceUpdateProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceDeleteProjectProcedure:
@@ -543,10 +474,6 @@ func (UnimplementedProjectServiceHandler) GetProject(context.Context, *connect.R
 
 func (UnimplementedProjectServiceHandler) ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectService.ListProjects is not implemented"))
-}
-
-func (UnimplementedProjectServiceHandler) CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectService.CreateProject is not implemented"))
 }
 
 func (UnimplementedProjectServiceHandler) UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error) {

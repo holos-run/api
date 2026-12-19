@@ -130,9 +130,7 @@ func (x *MintAgentUserRequest) GetNamespace() string {
 type MintAgentUserResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the site's agent, such as
-	// `projects/my-project/placements/dev-east/agents/0f8b...` for an agent
-	// of a placement, or `projects/my-project/agents/0f8b...` for one of a
-	// project with no placement.
+	// `projects/my-project/placements/dev-east/agents/0f8b...`.
 	Agent string `protobuf:"bytes,1,opt,name=agent,proto3" json:"agent,omitempty"`
 	// The resource name of the organization of the agent's project, such as
 	// `organizations/acme`.
@@ -154,8 +152,7 @@ type MintAgentUserResponse struct {
 	ServerClaimsExpireTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=server_claims_expire_time,json=serverClaimsExpireTime,proto3" json:"server_claims_expire_time,omitempty"`
 	// The full resource name of the cluster the agent's placement is on, such
 	// as `organizations/acme/clusters/dev-east`. Its ID, the last part, is
-	// the ID of the placement. Empty for an
-	// agent of a project with no placement.
+	// the ID of the placement.
 	Cluster       string `protobuf:"bytes,6,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

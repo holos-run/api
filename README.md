@@ -54,13 +54,13 @@ Create, Update and Delete of layers, stacks and data services return a
 | Cluster | `organizations/{organization}/clusters/{cluster}` | Get, List, Create, Delete |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
-| Project | `projects/{project}` | Get, List, Create (staff, deprecated), Update (staff), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
+| Project | `projects/{project}` | Get, List, Update (staff), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
 | ProjectMember | `projects/{project}/members/{member}` | Get, List, Create, Delete |
 | Placement | `projects/{project}/placements/{placement}` | Get, List |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
-| Agent | `projects/{project}/agents/{agent}`, `projects/{project}/placements/{placement}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
-| ProvisioningToken | `projects/{project}/provisioningTokens/{provisioning_token}`, `projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
+| Agent | `projects/{project}/placements/{placement}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
+| ProvisioningToken | `projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
 | HubHealth | `hubHealth`, a singleton | Get (staff) |
 
 Organizations, projects and billing accounts are top-level, as in Google
@@ -90,7 +90,7 @@ be left out when the organization has exactly one.
 
 `ReleaseProject` releases a project from the cluster IDs it names, all or
 nothing. `DeleteProject` is refused while the project has an unreleased
-placement. `CreateProject` is deprecated in favor of `ClaimProject`.
+placement.
 
 A project ID and a cluster ID match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, are 2
 to 54 characters long, and do not start with `kube-` or `project-`, the
@@ -101,8 +101,7 @@ refused only on that cluster's placement, with `REASON_NAME_RESERVED`.
 A placement is the project on one cluster. It is read only, and its ID is
 the cluster's ID. It is the parent of that cluster's agents and provisioning
 tokens, so the rules of one agent at a time and of one ACTIVE or BOUND token
-hold per placement. An agent or a token has exactly one name: the
-placement's, once it belongs to a placement.
+hold per placement.
 
 | Placement state | Meaning |
 |---|---|
@@ -238,6 +237,30 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.21.0
+
+The contract that `ClaimProject` and the organization's MCP connector
+replaced is removed, now that the console no longer calls it. This removes:
+
+- `ProjectService.CreateProject` and `CreateProjectRequest`. Use
+  `ClaimProject`. The project ID rule now lives on
+  `ClaimProjectRequest.name`.
+- `Project.mcp_uri` (6). `Organization.mcp_uri` is the connector of every
+  project of the organization.
+- `Project.active_agent_count` (11). An agent belongs to a placement:
+  `ListAgents` on `projects/{project}/placements/-` lists them.
+- The project-level names of agents and provisioning tokens,
+  `projects/{project}/agents/{agent}` and
+  `projects/{project}/provisioningTokens/{provisioning_token}`, and their
+  HTTP bindings. Only the names under a placement stay. The parent of
+  `ListAgents`, `ListProvisioningTokens` and `CreateProvisioningToken` is
+  a placement, or `-` for every placement in a list.
+
+The numbers and names of the removed fields are reserved.
+`DeleteProjectRequest.force` is deprecated and has no effect: a delete
+needs every placement released, and a release revokes the placement's
+agents. Nothing else changed but comments.
 
 ### v0.20.0
 

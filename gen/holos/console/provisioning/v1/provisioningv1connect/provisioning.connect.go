@@ -96,7 +96,7 @@ type ProvisioningServiceClient interface {
 	//
 	// The token is spent when the console first sees the site's user connect
 	// to the hub, and every mint after that is refused. The console does not
-	// revoke the project's previous agent at mint. It revokes it when the new
+	// revoke the placement's previous agent at mint. It revokes it when the new
 	// site first connects and the token is spent. If the token is cancelled
 	// while BOUND, the console revokes the agent the mint created and leaves
 	// the previous agent alone. If that agent is revoked while the token is
@@ -214,7 +214,7 @@ type ProvisioningServiceHandler interface {
 	//
 	// The token is spent when the console first sees the site's user connect
 	// to the hub, and every mint after that is refused. The console does not
-	// revoke the project's previous agent at mint. It revokes it when the new
+	// revoke the placement's previous agent at mint. It revokes it when the new
 	// site first connects and the token is spent. If the token is cancelled
 	// while BOUND, the console revokes the agent the mint created and leaves
 	// the previous agent alone. If that agent is revoked while the token is

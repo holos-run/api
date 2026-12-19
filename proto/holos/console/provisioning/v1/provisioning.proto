@@ -77,7 +77,7 @@ service ProvisioningService {
   //
   // The token is spent when the console first sees the site's user connect
   // to the hub, and every mint after that is refused. The console does not
-  // revoke the project's previous agent at mint. It revokes it when the new
+  // revoke the placement's previous agent at mint. It revokes it when the new
   // site first connects and the token is spent. If the token is cancelled
   // while BOUND, the console revokes the agent the mint created and leaves
   // the previous agent alone. If that agent is revoked while the token is
@@ -152,9 +152,7 @@ message MintAgentUserRequest {
 // The response of ProvisioningService.MintAgentUser.
 message MintAgentUserResponse {
   // The resource name of the site's agent, such as
-  // `projects/my-project/placements/dev-east/agents/0f8b...` for an agent
-  // of a placement, or `projects/my-project/agents/0f8b...` for one of a
-  // project with no placement.
+  // `projects/my-project/placements/dev-east/agents/0f8b...`.
   string agent = 1 [(google.api.resource_reference).type = "console.holos.run/Agent"];
 
   // The resource name of the organization of the agent's project, such as
@@ -181,7 +179,6 @@ message MintAgentUserResponse {
 
   // The full resource name of the cluster the agent's placement is on, such
   // as `organizations/acme/clusters/dev-east`. Its ID, the last part, is
-  // the ID of the placement. Empty for an
-  // agent of a project with no placement.
+  // the ID of the placement.
   string cluster = 6 [(google.api.resource_reference).type = "console.holos.run/Cluster"];
 }
