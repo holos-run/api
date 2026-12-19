@@ -65,6 +65,7 @@ Create, Update and Delete of layers, stacks and data services return a
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/placements/{placement}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
 | ProvisioningToken | `projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
+| BrokerToken | `organizations/{organization}/clusters/{cluster}/brokerTokens/{broker_token}` | Get, List, Create, CancelBrokerToken |
 | HubHealth | `hubHealth`, a singleton | Get (staff) |
 
 Organizations, projects and billing accounts are top-level, as in Google
@@ -74,7 +75,7 @@ within that organization only. Methods marked staff are for Holos staff
 only.
 
 A cluster is unmanaged, only a label, until a Cluster Admin enrolls a broker
-on it, and managed after; the broker's report of the real cluster's identity
+on it, and managed after; the identity its broker reported for the cluster
 is kept in `broker_identity`. Anyone who may claim a project may register an
 unmanaged cluster in an organization they are signed in to. The person who
 registered a cluster, the organization's owners and staff may delete it,
@@ -176,7 +177,36 @@ newest refusals, with their reasons, in `refusals`, and counts them all in
 
 | Service | Method | Caller |
 |---|---|---|
-| `holos.console.provisioning.v1.ProvisioningService` | MintAgentUser | The provisioning helper, with a service token, over Fly's private network |
+| `holos.console.provisioning.v1.ProvisioningService` | MintAgentUser, MintBrokerUser | The provisioning helper, with a service token, over Fly's private network |
+
+A cluster's broker enrolls with a broker token of the cluster. Only a member
+whose role grants `clusters:enroll`, a Cluster Admin or an owner, creates
+one, in the web pages; no MCP tool does. Those members and Holos staff
+cancel one. A broker must bind a token within 7 days, and creating one
+cancels the cluster's ACTIVE or BOUND token. `CreateBrokerToken` returns
+the token once, in `secret`, as the Kubernetes Secret
+`holos-broker-provisioning`, with the JWT in `token` and the token's ID in
+`token-id`. The platform team keeps it in their secret store and applies it
+to the broker's namespace, such as with GitOps. The console does not keep
+it.
+
+The broker enrolls through Choria Provisioner, as a site does. The helper
+calls `MintBrokerUser`, with the UID of the cluster's `kube-system`
+namespace from the broker's fact `kube_system_uid`. The first broker to
+bind records that UID in `Cluster.broker_identity`, as the broker
+reported it, and the cluster becomes managed. The console cannot check the
+UID. A broker that reports another UID for the cluster is refused with
+`REASON_CLUSTER_IDENTITY_MISMATCH`. A broker with the same UID enrolls with
+a new token, and when it first connects the console revokes the previous
+broker's user. `Cluster.broker_connection_state` says whether the broker
+reaches the hub. Enrolling changes no placement of the cluster. The broker
+token states are those of a provisioning token.
+
+Cancelling a BOUND or SPENT broker token revokes its broker's NATS user,
+which cuts off a connected broker. If no broker ever connected on the
+cluster and no other token is BOUND, the cluster becomes unmanaged again
+and its `broker_identity` is cleared, so a token applied on the wrong
+cluster does not pin it.
 
 The agent in a customer's cluster sends its counts as a
 `ReportUsageSnapshotRequest`, the usage snapshot, and receives a
