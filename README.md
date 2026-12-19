@@ -1,7 +1,7 @@
 # api
 
 The public contracts of Holos: the protobuf definitions, and the Go and
-Connect code generated from them. The repository holds three packages:
+Connect code generated from them. The repository holds four packages:
 
 - `holos.api.v1`, the Holos API, which the platform serves.
 - `holos.console.v1`, the Holos Console, the hosted service at
@@ -11,8 +11,12 @@ Connect code generated from them. The repository holds three packages:
 - `holos.console.provisioning.v1`, the console's private service for the
   provisioning helper in `holos-provision`. The console serves it only over
   Fly's private network, never on a public host.
+- `holos.console.delegation.v1`, the delegation record: the one record that
+  travels from the console to a cluster and says who asked. It is plain
+  messages and no service, beside the Go package `delegation`, which signs
+  and verifies the record.
 
-All three follow the Google [AIPs](https://google.aip.dev), and the first
+All four follow the Google [AIPs](https://google.aip.dev), and the first
 two are resource-oriented. The servers that implement them are
 separate, private programs. This repository holds only the contracts, so the
 public `holos` CLI, the agent and any other client or provider can build
@@ -200,6 +204,88 @@ consumer of each project's stream, the agents connected in each project,
 the newest refusals of mints and two probes of `holos-provision`. The
 server reads it from the hub's system account and keeps it 15 seconds.
 
+## The delegation record
+
+Nothing else that travels from the console to a cluster says who asked. The
+delegation record does: who the person is, which cluster and project, which
+single object the request is for, and for how long it may be believed. It
+is a JWT that the console signs with a key of its own, named by `kid` in the
+header and served by its OIDC discovery. The cluster's holos-authenticator
+and broker verify it. `proto/holos/console/delegation/v1/delegation.proto`
+documents it, and the Go package `github.com/holos-run/api/delegation`,
+which has no Kubernetes dependency, signs it (`Sign`), verifies it
+(`Verify`) and checks its shape (`Claims.Validate`), so the console and the
+cluster side compute the same bytes. Its algorithms are EdDSA, ES256/384/512,
+RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
+
+| Claim | Type | Holds |
+|---|---|---|
+| `iss` | string | The console's issuer URL, matched byte for byte. |
+| `aud` | string | The cluster identifier the console issues and the platform team sets in site values. Not the `kube-system` UID. One string, never a list. |
+| `sub` | string | The person's WorkOS user id. |
+| `email` | string | The person's email address, in lower case. |
+| `email_verified` | boolean | Always true. |
+| `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/claimers` for a first write. None for an owner change. |
+| `holos_purpose` | string | `contract-write`, `first-write`, `owner-change` or `contract-delete`. |
+| `holos_project` | string | The project's ID, the object's namespace. |
+| `holos_placement` | string | The placement's ID, the cluster's ID. |
+| `holos_api_group` | string | The object's API group, without its version. |
+| `holos_kind` | string | The object's kind. |
+| `holos_name` | string | The object's name. |
+| `holos_request_id` | string | A lowercase UUID4 the console picks for the request. |
+| `jti` | string | The request ID again. |
+| `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
+| `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows. |
+
+The object and the purpose are top-level string claims, so the
+authenticator can map each to an `Impersonate-Extra-` header and an
+admission policy can match the namespace, kind and name against them. Each
+purpose has one shape, and `Validate` refuses any other: one group, the
+project's owner group for a contract write or delete and the claimers group
+for a first write, and the whole object; or, for an owner change, no group,
+no object but the project and placement, and the owners list and its
+counter. The record holds no digest of the instance: it is bound to one
+object, not to its content. The console signs a fresh record about every 3
+minutes while a request stands.
+
+`Verify` takes the purposes the verifier accepts at that point, and refuses
+a record of any other with `REASON_PURPOSE_MISMATCH`: the broker accepts
+contract write, first write and contract delete at an object's key, and
+owner change alone at the owners key; the authenticator's backend for
+writes accepts contract write and contract delete, and its first-write
+backend first write alone. It also refuses a payload with a claim it does
+not know, a claim spelled in another case or a claim given twice.
+
+Every record is a bearer token at the authenticator for its whole
+lifetime, whatever its purpose. So the authenticator's backend and the
+cluster's admission must enforce `holos_purpose` against the verb: no
+backend accepts an owner change, a delete is allowed only with contract
+delete, and a create or update only with contract write or first write.
+
+The console writes an `Envelope`, the record with the contract instance as a
+`google.protobuf.Struct`, as protobuf JSON to the broker's `CONFIG` bucket,
+which Machine Room copies down to the site:
+
+| Key | Holds |
+|---|---|
+| `holos.console.delegations.{project}.{api_group}.{kind}.{name}` | The record for one object, with every `.` of the API group and the name written as `_`. A contract delete replaces the write's envelope, so the bucket's replay does not apply the instance again. |
+| `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The broker refuses a counter lower than the one it holds. |
+
+A write, a first write and a delete of an object share its key, so the
+broker tells them apart by the instance: an envelope with one is a write or
+a first write, and one without is a delete. `CheckEnvelope` refuses a
+delete that carries an instance, and a write that carries none, as a
+purpose mismatch, and checks that a write's instance is the record's
+object. The whole bucket, every envelope and directive in it, holds at most
+1 MiB.
+
+The broker sends an `Answer` back as a Machine Room submission with the
+subject `holos.console.delegation.answer`: the request ID, a state,
+APPLIED, REFUSED or FAILED, a `Reason` and a message for the person, so a
+refusal reaches them. The console takes the cluster from the subject, never
+the payload.
+
 ## Layout
 
 - `proto/holos/api/v1/`, `proto/holos/console/v1/` and
@@ -215,6 +301,12 @@ server reads it from the hub's system account and keeps it 15 seconds.
   `holos.console.provisioning.v1`, package `provisioningv1`, and
   `gen/holos/console/provisioning/v1/provisioningv1connect/` its Connect
   client and handler.
+- `proto/holos/console/delegation/v1/` holds the `.proto` file of
+  `holos.console.delegation.v1`, and `gen/holos/console/delegation/v1/`
+  its generated Go messages, package `delegationv1`. It has no service.
+- `delegation/` holds the Go package `github.com/holos-run/api/delegation`,
+  which signs, verifies and checks a delegation record. It depends on
+  `github.com/go-jose/go-jose/v4` and on no Kubernetes package.
 
 The generated code is checked in, so a consumer needs only:
 
@@ -224,7 +316,7 @@ go get github.com/holos-run/api
 
 ## Regenerate
 
-Install the tools once, then generate, lint and build:
+Install the tools once, then generate, lint, build and test:
 
 ```bash
 make tools
@@ -238,6 +330,28 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.22.0
+
+A request from the console to a cluster can say who asked. This adds:
+
+- The package `holos.console.delegation.v1`, in `delegation.proto`, with
+  plain messages and no service: `Claims`, which documents each claim of
+  the delegation record, a JWT; `ObjectRef`, the single object a record is
+  for; `Envelope`, a record with its contract instance in the broker's
+  `CONFIG` bucket; `Answer`, with its `State` and `Reason`, which the
+  broker sends back; and the enums `Purpose`, contract write, first write,
+  owner change and contract delete, and `Role`, owner only.
+- The Go package `github.com/holos-run/api/delegation`: `Sign`, `Verify`,
+  `Claims.Validate`, `CheckEnvelope`, the claim names, `Lifetime` (10 minutes),
+  `ResignPeriod` (3 minutes), `OwnerGroup`, `ClaimersGroup`
+  (`/projects/claimers`), `EnvelopeKey`, `OwnersKey`, `AnswerSubject`
+  (`holos.console.delegation.answer`), `Claims.MatchesInstance` and
+  `Reason`, which maps its errors to an `Answer.Reason`.
+- The module requires `github.com/go-jose/go-jose/v4` v4.1.9, and
+  `make test` runs `go test ./...`.
+
+Nothing existing changed.
 
 ### v0.21.0
 

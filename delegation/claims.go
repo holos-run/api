@@ -1,0 +1,424 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+// Package delegation is the delegation record: the one record that travels
+// from the Holos Console to a cluster and says who asked. It names the
+// person, the cluster and the project, the single object the request is
+// for, and how long it may be believed.
+//
+// The record is a JWT. The console signs it with Sign, and the cluster side,
+// the holos-authenticator's client and the broker, checks it with Verify,
+// so both compute the same bytes. Claims documents each claim, and the
+// proto message holos.console.delegation.v1.Claims documents the same
+// contract. The package has no Kubernetes dependency: an instance is a plain
+// JSON object, as MatchesInstance reads it.
+package delegation
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+)
+
+// The names of the JWT claims of a record. Every claim of the object, and
+// the purpose, is a top-level string claim, so that the holos-authenticator
+// can map each to an Impersonate-Extra header for an admission policy.
+const (
+	ClaimIssuer           = "iss"
+	ClaimAudience         = "aud"
+	ClaimSubject          = "sub"
+	ClaimEmail            = "email"
+	ClaimEmailVerified    = "email_verified"
+	ClaimGroups           = "groups"
+	ClaimPurpose          = "holos_purpose"
+	ClaimProject          = "holos_project"
+	ClaimPlacement        = "holos_placement"
+	ClaimAPIGroup         = "holos_api_group"
+	ClaimKind             = "holos_kind"
+	ClaimName             = "holos_name"
+	ClaimRequestID        = "holos_request_id"
+	ClaimJWTID            = "jti"
+	ClaimIssuedAt         = "iat"
+	ClaimExpiry           = "exp"
+	ClaimOwners           = "holos_owners"
+	ClaimOwnersGeneration = "holos_owners_generation"
+)
+
+const (
+	// Lifetime is how long a record may be believed: exp is exactly iat
+	// plus Lifetime.
+	Lifetime = 10 * time.Minute
+	// ResignPeriod is how often the console signs a fresh record while a
+	// request stands, well inside Lifetime.
+	ResignPeriod = 3 * time.Minute
+	// ClockSkew is how far in the future a record's iat may be, by the
+	// verifier's clock. exp has no leeway.
+	ClockSkew = time.Minute
+)
+
+// Purpose says what a record may be used for. It is the claim
+// holos_purpose.
+type Purpose string
+
+const (
+	// PurposeContractWrite: an owner of the project writes one contract
+	// instance. Its one group is the project's owner group.
+	PurposeContractWrite Purpose = "contract-write"
+	// PurposeFirstWrite: the first write of a project on a cluster. Its one
+	// group is ClaimersGroup.
+	PurposeFirstWrite Purpose = "first-write"
+	// PurposeOwnerChange: the project's full owners list, with a counter
+	// that only grows. It names no object and carries no group.
+	PurposeOwnerChange Purpose = "owner-change"
+	// PurposeContractDelete: an owner of the project deletes one contract
+	// instance. Its one group is the project's owner group.
+	PurposeContractDelete Purpose = "contract-delete"
+)
+
+// Purposes lists every purpose.
+var Purposes = []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeOwnerChange, PurposeContractDelete}
+
+// Valid reports whether p is one of Purposes.
+func (p Purpose) Valid() bool { return slices.Contains(Purposes, p) }
+
+// Role is a person's role on a project, as a group names it.
+type Role string
+
+// RoleOwner is an owner of the project, direct or inherited.
+const RoleOwner Role = "owner"
+
+// Roles lists every role.
+var Roles = []Role{RoleOwner}
+
+// Valid reports whether r is one of Roles.
+func (r Role) Valid() bool { return slices.Contains(Roles, r) }
+
+// Groups.
+const (
+	// ProjectGroupFormat is the format of a project role's group, with the
+	// project and the role.
+	ProjectGroupFormat = "/projects/%s/roles/%s"
+	// ClaimersGroup is the one group of a first write. It has two path
+	// segments where a project role's group has four, so it never parses
+	// as one.
+	ClaimersGroup = "/projects/claimers"
+)
+
+// ProjectGroup returns the group of a role on a project, such as
+// `/projects/checkout/roles/owner`.
+func ProjectGroup(project string, role Role) string {
+	return fmt.Sprintf(ProjectGroupFormat, project, role)
+}
+
+// OwnerGroup returns the owner group of a project,
+// `/projects/{project}/roles/owner`.
+func OwnerGroup(project string) string { return ProjectGroup(project, RoleOwner) }
+
+// ParseProjectGroup parses a project role's group. ok is false for any
+// other string, ClaimersGroup included, and for a project that breaks the
+// ID rule or a role that is not known.
+func ParseProjectGroup(group string) (project string, role Role, ok bool) {
+	parts := strings.Split(group, "/")
+	if len(parts) != 5 || parts[0] != "" || parts[1] != "projects" || parts[3] != "roles" {
+		return "", "", false
+	}
+	if ValidID(parts[2]) != nil || !Role(parts[4]).Valid() {
+		return "", "", false
+	}
+	return parts[2], Role(parts[4]), true
+}
+
+// The errors that Validate, Verify and MatchesInstance wrap. Each maps to an
+// Answer reason with Reason.
+var (
+	ErrInvalidRecord   = errors.New("invalid delegation record")
+	ErrExpired         = errors.New("delegation record expired")
+	ErrBadSignature    = errors.New("delegation record signature does not verify")
+	ErrWrongIssuer     = errors.New("delegation record has the wrong issuer")
+	ErrWrongAudience   = errors.New("delegation record has the wrong audience")
+	ErrPurposeMismatch = errors.New("delegation record has another purpose")
+	ErrObjectMismatch  = errors.New("object does not match the delegation record")
+)
+
+// ObjectRef names the single object a record is for: one Kubernetes object
+// in a project's namespace on one cluster. Its namespace is the project.
+type ObjectRef struct {
+	// Project is the project's ID and the object's namespace. Claim
+	// holos_project.
+	Project string `json:"holos_project"`
+	// Placement is the placement's ID, the cluster's ID. Claim
+	// holos_placement.
+	Placement string `json:"holos_placement"`
+	// APIGroup is the object's API group, without its version. Empty in an
+	// owner change. Claim holos_api_group.
+	APIGroup string `json:"holos_api_group,omitempty"`
+	// Kind is the object's kind. Empty in an owner change. Claim
+	// holos_kind.
+	Kind string `json:"holos_kind,omitempty"`
+	// Name is the object's name. Empty in an owner change. Claim
+	// holos_name.
+	Name string `json:"holos_name,omitempty"`
+}
+
+// Claims are the claims of a record. Its JSON is the JWT's payload, field
+// for field and in this order. The fields of the embedded ObjectRef are
+// top-level claims.
+type Claims struct {
+	// Issuer is the console's issuer URL, matched byte for byte.
+	Issuer string `json:"iss"`
+	// Audience is the cluster identifier the console issues and the
+	// platform team sets in site values. One string, never a list.
+	Audience string `json:"aud"`
+	// Subject is the person's WorkOS user id.
+	Subject string `json:"sub"`
+	// Email is the person's email address, in lower case.
+	Email string `json:"email"`
+	// EmailVerified is always true.
+	EmailVerified bool `json:"email_verified"`
+	// Groups holds exactly one group, except in an owner change, which
+	// holds none.
+	Groups []string `json:"groups,omitempty"`
+	// Purpose is what the record may be used for.
+	Purpose Purpose `json:"holos_purpose"`
+	ObjectRef
+	// RequestID is a UUID the console picks for the request. It equals ID.
+	RequestID string `json:"holos_request_id"`
+	// ID is the JWT's ID, the request ID.
+	ID string `json:"jti"`
+	// IssuedAt is when the console signed the record, in seconds since the
+	// epoch.
+	IssuedAt int64 `json:"iat"`
+	// Expiry is IssuedAt plus Lifetime, in seconds since the epoch.
+	Expiry int64 `json:"exp"`
+	// Owners is, in an owner change only, every owner's email address,
+	// lower case, sorted and without repeats.
+	Owners []string `json:"holos_owners,omitempty"`
+	// OwnersGeneration is, in an owner change only, a counter of 1 or more
+	// that only grows.
+	OwnersGeneration int64 `json:"holos_owners_generation,omitempty"`
+}
+
+// SetIssueTime sets IssuedAt to t, in whole seconds, and Expiry to
+// Lifetime later.
+func (c *Claims) SetIssueTime(t time.Time) {
+	c.IssuedAt = t.Unix()
+	c.Expiry = t.Add(Lifetime).Unix()
+}
+
+// SetRequestID sets both RequestID and ID, the JWT's ID.
+func (c *Claims) SetRequestID(id string) {
+	c.RequestID = id
+	c.ID = id
+}
+
+// IssueTime returns IssuedAt as a time.
+func (c Claims) IssueTime() time.Time { return time.Unix(c.IssuedAt, 0) }
+
+// ExpireTime returns Expiry as a time.
+func (c Claims) ExpireTime() time.Time { return time.Unix(c.Expiry, 0) }
+
+var (
+	idPattern       = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
+	subjectPattern  = regexp.MustCompile(`^user_[0-9A-Za-z]+$`)
+	uuid4Pattern    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+	kindPattern     = regexp.MustCompile(`^[A-Z][A-Za-z0-9]{0,62}$`)
+	dnsLabel        = `[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?`
+	apiGroupPattern = regexp.MustCompile(`^` + dnsLabel + `(\.` + dnsLabel + `)+$`)
+	namePattern     = regexp.MustCompile(`^` + dnsLabel + `(\.` + dnsLabel + `)*$`)
+)
+
+// ValidID reports whether id follows the rule of a project ID and a
+// cluster ID: it matches `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54
+// characters long and does not start with `kube-` or `project-`.
+func ValidID(id string) error {
+	switch {
+	case len(id) < 2 || len(id) > 54:
+		return fmt.Errorf("%q is not 2 to 54 characters long", id)
+	case !idPattern.MatchString(id):
+		return fmt.Errorf("%q does not match %s", id, idPattern)
+	case strings.HasPrefix(id, "kube-"), strings.HasPrefix(id, "project-"):
+		return fmt.Errorf("%q starts with a reserved prefix", id)
+	}
+	return nil
+}
+
+// ValidRequestID reports whether id is a UUID version 4 in lower case.
+func ValidRequestID(id string) error {
+	if !uuid4Pattern.MatchString(id) {
+		return fmt.Errorf("%q is not a lowercase UUID version 4", id)
+	}
+	return nil
+}
+
+func validEmail(email string) error {
+	if email == "" {
+		return errors.New("email is empty")
+	}
+	if email != strings.ToLower(email) {
+		return fmt.Errorf("email %q is not lower case", email)
+	}
+	local, domain, ok := strings.Cut(email, "@")
+	if !ok || local == "" || domain == "" || strings.Contains(domain, "@") || len(email) > 254 {
+		return fmt.Errorf("email %q is not an email address", email)
+	}
+	if strings.IndexFunc(email, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0 {
+		return fmt.Errorf("email %q holds a space or control character", email)
+	}
+	return nil
+}
+
+func validToken(field, v string) error {
+	if v == "" {
+		return fmt.Errorf("%s is empty", field)
+	}
+	if strings.IndexFunc(v, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0 {
+		return fmt.Errorf("%s %q holds a space or control character", field, v)
+	}
+	return nil
+}
+
+// Validate checks that the object names one object: the project and
+// placement follow the ID rule, the API group is a DNS subdomain with a
+// dot, the kind is a Kubernetes kind and the name a DNS subdomain.
+func (o ObjectRef) Validate() error {
+	if err := ValidID(o.Project); err != nil {
+		return fmt.Errorf("project: %w", err)
+	}
+	if err := ValidID(o.Placement); err != nil {
+		return fmt.Errorf("placement: %w", err)
+	}
+	if len(o.APIGroup) > 253 || !apiGroupPattern.MatchString(o.APIGroup) {
+		return fmt.Errorf("api group %q is not a DNS subdomain with a dot", o.APIGroup)
+	}
+	if !kindPattern.MatchString(o.Kind) {
+		return fmt.Errorf("kind %q is not a Kubernetes kind", o.Kind)
+	}
+	if len(o.Name) > 253 || !namePattern.MatchString(o.Name) {
+		return fmt.Errorf("name %q is not a DNS subdomain", o.Name)
+	}
+	return nil
+}
+
+// ValidateShape checks that the claims have the one shape of their
+// purpose, without looking at the clock. Sign refuses claims that fail it.
+// The error wraps ErrInvalidRecord.
+func (c Claims) ValidateShape() error {
+	if err := c.validateShape(); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidRecord, err)
+	}
+	return nil
+}
+
+func (c Claims) validateShape() error {
+	if err := validToken("issuer", c.Issuer); err != nil {
+		return err
+	}
+	if err := validToken("audience", c.Audience); err != nil {
+		return err
+	}
+	if !subjectPattern.MatchString(c.Subject) {
+		return fmt.Errorf("subject %q is not a WorkOS user id", c.Subject)
+	}
+	if err := validEmail(c.Email); err != nil {
+		return err
+	}
+	if !c.EmailVerified {
+		return errors.New("email is not verified")
+	}
+	if !c.Purpose.Valid() {
+		return fmt.Errorf("purpose %q is not known", c.Purpose)
+	}
+	if err := ValidRequestID(c.RequestID); err != nil {
+		return fmt.Errorf("request id: %w", err)
+	}
+	if c.ID != c.RequestID {
+		return fmt.Errorf("jti %q is not the request id %q", c.ID, c.RequestID)
+	}
+	if c.IssuedAt <= 0 {
+		return errors.New("iat is not set")
+	}
+	if c.Expiry-c.IssuedAt != int64(Lifetime/time.Second) {
+		return fmt.Errorf("exp is %ds after iat, not %ds", c.Expiry-c.IssuedAt, int64(Lifetime/time.Second))
+	}
+
+	if c.Purpose == PurposeOwnerChange {
+		return c.validateOwnerChange()
+	}
+
+	if err := c.ObjectRef.Validate(); err != nil {
+		return err
+	}
+	want := OwnerGroup(c.Project)
+	if c.Purpose == PurposeFirstWrite {
+		want = ClaimersGroup
+	}
+	if len(c.Groups) != 1 || c.Groups[0] != want {
+		return fmt.Errorf("groups %q: a %s record holds exactly %q", c.Groups, c.Purpose, want)
+	}
+	if len(c.Owners) != 0 || c.OwnersGeneration != 0 {
+		return fmt.Errorf("a %s record carries no owners", c.Purpose)
+	}
+	return nil
+}
+
+func (c Claims) validateOwnerChange() error {
+	if err := ValidID(c.Project); err != nil {
+		return fmt.Errorf("project: %w", err)
+	}
+	if err := ValidID(c.Placement); err != nil {
+		return fmt.Errorf("placement: %w", err)
+	}
+	if c.APIGroup != "" || c.Kind != "" || c.Name != "" {
+		return errors.New("an owner-change record names no object")
+	}
+	if len(c.Groups) != 0 {
+		return fmt.Errorf("groups %q: an owner-change record holds none", c.Groups)
+	}
+	if len(c.Owners) == 0 {
+		return errors.New("an owner-change record lists at least one owner")
+	}
+	if c.OwnersGeneration < 1 {
+		return fmt.Errorf("owners generation %d is not 1 or more", c.OwnersGeneration)
+	}
+	for i, o := range c.Owners {
+		if err := validEmail(o); err != nil {
+			return fmt.Errorf("owners: %w", err)
+		}
+		if i > 0 && c.Owners[i-1] >= o {
+			return errors.New("owners are not sorted without repeats")
+		}
+	}
+	return nil
+}
+
+// Validate checks that the claims have the one shape of their purpose, as
+// ValidateShape does, and that they may be believed at now: now is before
+// exp, and iat is no more than ClockSkew after now. An expired record wraps
+// ErrExpired, any other failure ErrInvalidRecord.
+func (c Claims) Validate(now time.Time) error {
+	if err := c.ValidateShape(); err != nil {
+		return err
+	}
+	if now.Unix() >= c.Expiry {
+		return fmt.Errorf("%w at %s", ErrExpired, c.ExpireTime().UTC().Format(time.RFC3339))
+	}
+	if c.IssueTime().After(now.Add(ClockSkew)) {
+		return fmt.Errorf("%w: iat %s is in the future", ErrInvalidRecord, c.IssueTime().UTC().Format(time.RFC3339))
+	}
+	return nil
+}
+
+// SortOwners returns owners in lower case, sorted and without repeats, as
+// an owner change carries them.
+func SortOwners(owners []string) []string {
+	out := make([]string, 0, len(owners))
+	for _, o := range owners {
+		out = append(out, strings.ToLower(o))
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
