@@ -19,10 +19,10 @@ option java_package = "run.holos.console.v1";
 
 // ProvisioningTokenService issues the provisioning tokens of a project's
 // placements. A project's owner issues a token for a placement, in the web
-// UI or the organization's MCP connector, and applies its one-time install URL to the site's namespace with
-// `kubectl apply`, which puts the token in a Secret there. The site enrolls
-// with it through Choria Provisioner at `enroll.holos.build`. A helper beside
-// Provisioner asks the console for the site's NATS user with
+// UI or the organization's MCP connector, and applies its one-time install
+// URL to the site's namespace with `kubectl apply`, which puts the token in
+// a Secret there. The site enrolls with it through Choria Provisioner at
+// `enroll.holos.build`. A helper beside Provisioner asks the console for the site's NATS user with
 // holos.console.provisioning.v1.ProvisioningService.MintAgentUser.
 //
 // A placement has at most one token that is ACTIVE or BOUND. Creating a

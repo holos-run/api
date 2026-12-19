@@ -138,10 +138,11 @@ A project here is a console project, `console.holos.run/Project`. It is
 not a `holos.api.v1` project, `api.holos.run/Project`, though both are named
 `projects/{project}`.
 
-A Machine Room site enrolls as a project's agent with a provisioning token.
-Only the project's owners create tokens; owners and Holos staff cancel them.
-A site must bind a token within 10 minutes, and creating one cancels the
-project's ACTIVE or BOUND token. The token is a Choria provisioning JWT,
+A Machine Room site enrolls as the agent of a placement, the project on one
+cluster, with a provisioning token of that placement. Only the project's
+owners create tokens; owners and Holos staff cancel them. A site must bind a
+token within 10 minutes, and creating one cancels the placement's ACTIVE or
+BOUND token. The token is a Choria provisioning JWT,
 which no response holds. `CreateProvisioningToken` returns its one-time
 `install_uri` instead, on the host of the project's organization. Its first
 GET, within the token's 10 minutes, serves the Secret
@@ -156,7 +157,7 @@ The first site key binds the token, and the token becomes BOUND. A bound
 token does not expire. The same key gets the same agent back, with a new
 user JWT for the same key. The token is spent when the site first connects
 to `uplink.holos.build`, and only then does the console revoke the
-project's previous agent. Cancelling a BOUND token revokes the agent it
+placement's previous agent. Cancelling a BOUND token revokes the agent it
 minted and leaves the previous agent alone. The console keeps a token's 20
 newest refusals, with their reasons, in `refusals`, and counts them all in
 `refusal_count`.
