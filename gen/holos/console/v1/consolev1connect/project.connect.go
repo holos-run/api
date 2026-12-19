@@ -135,6 +135,18 @@ type ProjectServiceClient interface {
 	// that exists, its owners may call it, direct or inherited, and so may
 	// Holos staff.
 	//
+	// On a managed cluster the console asks the cluster's broker to make the
+	// project's ProjectRoot, as the caller, and the placement is
+	// PENDING_BROKER until the broker answers. So a claim that names a
+	// managed cluster needs a caller the broker can act for: a person signed
+	// in as themselves, with a verified email address, who owns the project
+	// or makes it. Holos staff acting as staff, and a session that
+	// impersonates a person, are refused with PERMISSION_DENIED, with a
+	// reason that says so. When the console could not ask the broker, the
+	// claim still succeeds, and the placement's message says why. Claiming
+	// again asks again, and so does a claim of a PENDING_BROKER placement
+	// whose request the console no longer holds open.
+	//
 	// The server checks, in this order:
 	//
 	//  1. The request is well formed. A project ID or cluster ID that breaks
@@ -153,15 +165,28 @@ type ProjectServiceClient interface {
 	ClaimProject(context.Context, *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error)
 	// Releases a project from clusters. On an unmanaged cluster the placement
 	// is released at once and its agents are cut off; the console deletes
-	// nothing on the cluster. On a managed cluster the placement is releasing
-	// until the cluster's broker answers. The project itself stays.
+	// nothing on the cluster. On a managed cluster a PENDING_BROKER or READY
+	// placement is RELEASING: its agents are cut off, and the console asks
+	// the cluster's broker to delete the project's ProjectRoot, as the
+	// caller, and waits for it to answer. A placement in any other state on a
+	// managed cluster, such as WAITING_FOR_OWNER or REFUSED, is released at
+	// once, and nothing is asked of the broker. Releasing a WAITING_FOR_OWNER
+	// placement is how an owner declines its hand over to the broker. The
+	// project itself stays.
 	//
 	// It is all or nothing: when any named cluster is refused, no placement
 	// changes. A cluster the project is not placed on is refused with
 	// FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+	// Releasing a RELEASING placement whose request the console no longer
+	// holds open asks the broker again.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
-	// staff. Other callers are refused with PERMISSION_DENIED.
+	// staff. Other callers are refused with PERMISSION_DENIED. When a
+	// placement would become RELEASING, the caller must be a person the
+	// broker can act for: signed in as themselves, with a verified email
+	// address. Holos staff acting as staff, and a session that impersonates a
+	// person, are refused then with PERMISSION_DENIED, with a reason that
+	// says so.
 	ReleaseProject(context.Context, *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had
@@ -347,6 +372,18 @@ type ProjectServiceHandler interface {
 	// that exists, its owners may call it, direct or inherited, and so may
 	// Holos staff.
 	//
+	// On a managed cluster the console asks the cluster's broker to make the
+	// project's ProjectRoot, as the caller, and the placement is
+	// PENDING_BROKER until the broker answers. So a claim that names a
+	// managed cluster needs a caller the broker can act for: a person signed
+	// in as themselves, with a verified email address, who owns the project
+	// or makes it. Holos staff acting as staff, and a session that
+	// impersonates a person, are refused with PERMISSION_DENIED, with a
+	// reason that says so. When the console could not ask the broker, the
+	// claim still succeeds, and the placement's message says why. Claiming
+	// again asks again, and so does a claim of a PENDING_BROKER placement
+	// whose request the console no longer holds open.
+	//
 	// The server checks, in this order:
 	//
 	//  1. The request is well formed. A project ID or cluster ID that breaks
@@ -365,15 +402,28 @@ type ProjectServiceHandler interface {
 	ClaimProject(context.Context, *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error)
 	// Releases a project from clusters. On an unmanaged cluster the placement
 	// is released at once and its agents are cut off; the console deletes
-	// nothing on the cluster. On a managed cluster the placement is releasing
-	// until the cluster's broker answers. The project itself stays.
+	// nothing on the cluster. On a managed cluster a PENDING_BROKER or READY
+	// placement is RELEASING: its agents are cut off, and the console asks
+	// the cluster's broker to delete the project's ProjectRoot, as the
+	// caller, and waits for it to answer. A placement in any other state on a
+	// managed cluster, such as WAITING_FOR_OWNER or REFUSED, is released at
+	// once, and nothing is asked of the broker. Releasing a WAITING_FOR_OWNER
+	// placement is how an owner declines its hand over to the broker. The
+	// project itself stays.
 	//
 	// It is all or nothing: when any named cluster is refused, no placement
 	// changes. A cluster the project is not placed on is refused with
 	// FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+	// Releasing a RELEASING placement whose request the console no longer
+	// holds open asks the broker again.
 	//
 	// The project's owners may call it, direct or inherited, and so may Holos
-	// staff. Other callers are refused with PERMISSION_DENIED.
+	// staff. Other callers are refused with PERMISSION_DENIED. When a
+	// placement would become RELEASING, the caller must be a person the
+	// broker can act for: signed in as themselves, with a verified email
+	// address. Holos staff acting as staff, and a session that impersonates a
+	// person, are refused then with PERMISSION_DENIED, with a reason that
+	// says so.
 	ReleaseProject(context.Context, *connect.Request[v1.ReleaseProjectRequest]) (*connect.Response[v1.Project], error)
 	// Gets the usage of a project over a time range: the preview-hours. The
 	// server adds them up from the snapshots of every agent the project has had

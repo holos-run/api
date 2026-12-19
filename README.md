@@ -60,7 +60,7 @@ Create, Update and Delete of layers, stacks and data services return a
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Update (staff), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
 | ProjectMember | `projects/{project}/members/{member}` | Get, List, Create, Delete |
-| Placement | `projects/{project}/placements/{placement}` | Get, List |
+| Placement | `projects/{project}/placements/{placement}` | Get, List, ConfirmPlacement |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/placements/{placement}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
@@ -97,14 +97,29 @@ be left out when the organization has exactly one.
 nothing. `DeleteProject` is refused while the project has an unreleased
 placement.
 
+On a managed cluster the console hands each claim to the cluster's broker,
+as the person who claims. It asks the broker to make the project's
+`ProjectRoot`, and the placement is PENDING_BROKER until the broker
+answers. A release asks the broker to delete the root, and the placement is
+RELEASING until then. So a claim or release that asks the broker something
+needs a person the broker can act for: signed in as themselves, with a
+verified email. Staff acting as staff, and impersonated sessions, are
+refused. When the console could not ask, the placement's `message` says
+why, and the same claim or release asks again.
+
+When a broker enrolls on a cluster, its waiting and ready placements become
+WAITING_FOR_OWNER. Their agents keep working. An owner sees the cluster's
+`broker_identity` and confirms the hand over with `ConfirmPlacement`, naming
+that identity, or declines it by releasing the project from the cluster.
+
 A project ID and a cluster ID match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, are 2
 to 54 characters long, and do not start with `kube-` or `project-`, the
 prefixes every platform reserves, so that a project ID can name its
 namespace on any cluster. A name one platform reserves on its own is
 refused only on that cluster's placement, with `REASON_NAME_RESERVED`.
 
-A placement is the project on one cluster. It is read only, and its ID is
-the cluster's ID. It is the parent of that cluster's agents and provisioning
+A placement is the project on one cluster. Its ID is the cluster's ID, and
+its `message` holds the broker's last words about it. It is the parent of that cluster's agents and provisioning
 tokens, so the rules of one agent at a time and of one ACTIVE or BOUND token
 hold per placement.
 
@@ -114,7 +129,7 @@ hold per placement.
 | `STATE_PENDING_BROKER` | On a managed cluster, the broker has not answered the claim. |
 | `STATE_WAITING_FOR_OWNER` | A broker enrolled after the placement was made; an owner confirms the hand over. |
 | `STATE_READY` | The agent is connected, or the broker made the namespace. |
-| `STATE_REFUSED` | The placement was refused; `reason` says why. |
+| `STATE_REFUSED` | The broker refused the placement; `reason` and `message` say why. |
 | `STATE_RELEASING` | Released from a managed cluster, the broker has not answered. |
 | `STATE_RELEASED` | Released; its agents are cut off. The placement is kept. |
 

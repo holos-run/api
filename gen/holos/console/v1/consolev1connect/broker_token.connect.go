@@ -79,8 +79,10 @@ type BrokerTokenServiceClient interface {
 	// and keeps its broker_identity. When none did and no other token of the
 	// cluster is BOUND, the cluster becomes unmanaged again and its
 	// broker_identity and broker_enroll_time are cleared, in the same
-	// change. Its placements that waited for the broker wait for an agent
-	// again.
+	// change. Its placements that wait for the broker or for an owner are
+	// ready again, or wait for an agent when they were never ready, its
+	// releasing ones are released, and the requests the console made of the
+	// cluster's broker are cancelled.
 	CancelBrokerToken(context.Context, *connect.Request[v1.CancelBrokerTokenRequest]) (*connect.Response[v1.BrokerToken], error)
 }
 
@@ -180,8 +182,10 @@ type BrokerTokenServiceHandler interface {
 	// and keeps its broker_identity. When none did and no other token of the
 	// cluster is BOUND, the cluster becomes unmanaged again and its
 	// broker_identity and broker_enroll_time are cleared, in the same
-	// change. Its placements that waited for the broker wait for an agent
-	// again.
+	// change. Its placements that wait for the broker or for an owner are
+	// ready again, or wait for an agent when they were never ready, its
+	// releasing ones are released, and the requests the console made of the
+	// cluster's broker are cancelled.
 	CancelBrokerToken(context.Context, *connect.Request[v1.CancelBrokerTokenRequest]) (*connect.Response[v1.BrokerToken], error)
 }
 

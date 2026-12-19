@@ -120,6 +120,18 @@ service ProjectService {
   // that exists, its owners may call it, direct or inherited, and so may
   // Holos staff.
   //
+  // On a managed cluster the console asks the cluster's broker to make the
+  // project's ProjectRoot, as the caller, and the placement is
+  // PENDING_BROKER until the broker answers. So a claim that names a
+  // managed cluster needs a caller the broker can act for: a person signed
+  // in as themselves, with a verified email address, who owns the project
+  // or makes it. Holos staff acting as staff, and a session that
+  // impersonates a person, are refused with PERMISSION_DENIED, with a
+  // reason that says so. When the console could not ask the broker, the
+  // claim still succeeds, and the placement's message says why. Claiming
+  // again asks again, and so does a claim of a PENDING_BROKER placement
+  // whose request the console no longer holds open.
+  //
   // The server checks, in this order:
   //
   //  1. The request is well formed. A project ID or cluster ID that breaks
@@ -145,15 +157,28 @@ service ProjectService {
 
   // Releases a project from clusters. On an unmanaged cluster the placement
   // is released at once and its agents are cut off; the console deletes
-  // nothing on the cluster. On a managed cluster the placement is releasing
-  // until the cluster's broker answers. The project itself stays.
+  // nothing on the cluster. On a managed cluster a PENDING_BROKER or READY
+  // placement is RELEASING: its agents are cut off, and the console asks
+  // the cluster's broker to delete the project's ProjectRoot, as the
+  // caller, and waits for it to answer. A placement in any other state on a
+  // managed cluster, such as WAITING_FOR_OWNER or REFUSED, is released at
+  // once, and nothing is asked of the broker. Releasing a WAITING_FOR_OWNER
+  // placement is how an owner declines its hand over to the broker. The
+  // project itself stays.
   //
   // It is all or nothing: when any named cluster is refused, no placement
   // changes. A cluster the project is not placed on is refused with
   // FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+  // Releasing a RELEASING placement whose request the console no longer
+  // holds open asks the broker again.
   //
   // The project's owners may call it, direct or inherited, and so may Holos
-  // staff. Other callers are refused with PERMISSION_DENIED.
+  // staff. Other callers are refused with PERMISSION_DENIED. When a
+  // placement would become RELEASING, the caller must be a person the
+  // broker can act for: signed in as themselves, with a verified email
+  // address. Holos staff acting as staff, and a session that impersonates a
+  // person, are refused then with PERMISSION_DENIED, with a reason that
+  // says so.
   rpc ReleaseProject(ReleaseProjectRequest) returns (Project) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*}:release"
@@ -298,6 +323,10 @@ message PlacementSummary {
   // Why the placement is in its state. Unset when there is nothing to
   // explain.
   Placement.Reason reason = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // The broker's own words from its last answer about the placement, or
+  // the console's when it could not hand the placement to the broker, as
+  // in Placement.message. Empty when there is nothing to say.
+  string message = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ProjectOwner is a person who owns a project directly.

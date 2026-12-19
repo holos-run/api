@@ -17,10 +17,11 @@ option java_multiple_files = true;
 option java_outer_classname = "PlacementProto";
 option java_package = "run.holos.console.v1";
 
-// PlacementService reads the placements of a project. A placement is read
-// only: ProjectService.ClaimProject makes it and
-// ProjectService.ReleaseProject ends it. Anyone who may read the project
-// may call it.
+// PlacementService reads the placements of a project, and confirms the hand
+// over of a placement to a cluster's broker. ProjectService.ClaimProject
+// makes a placement and ProjectService.ReleaseProject ends it. Anyone who
+// may read the project may get and list its placements. ConfirmPlacement
+// says who may confirm.
 service PlacementService {
   option (google.api.default_host) = "console.holos.build";
 
@@ -34,6 +35,36 @@ service PlacementService {
   rpc ListPlacements(ListPlacementsRequest) returns (ListPlacementsResponse) {
     option (google.api.http) = {get: "/v1/{parent=projects/*}/placements"};
     option (google.api.method_signature) = "parent";
+  }
+
+  // Confirms that a placement made while its cluster was unmanaged is
+  // handed to the cluster's broker. The console asks the broker to make
+  // the project's ProjectRoot on the cluster, as the caller, and the
+  // placement becomes PENDING_BROKER until the broker answers. Its agent
+  // keeps working until then.
+  //
+  // Only a WAITING_FOR_OWNER placement may be confirmed. Any other is
+  // refused with FAILED_PRECONDITION. cluster_identity must be the
+  // cluster's broker_identity that the caller saw. When the cluster's
+  // identity is another one now, the call is refused with
+  // FAILED_PRECONDITION, so an owner never confirms an identity they did
+  // not see.
+  //
+  // An owner of the project may call it, direct or through the
+  // organization, signed in as themselves with a verified email address,
+  // since the broker acts as that person. Holos staff acting as staff, and
+  // a session that impersonates a person, are refused with
+  // PERMISSION_DENIED, with a reason that says so.
+  //
+  // To decline the hand over, release the project from the cluster with
+  // ProjectService.ReleaseProject. A WAITING_FOR_OWNER placement is
+  // released at once, and nothing is handed to the broker.
+  rpc ConfirmPlacement(ConfirmPlacementRequest) returns (Placement) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*}:confirm"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,cluster_identity";
   }
 }
 
@@ -68,20 +99,34 @@ message Placement {
     // connected to the hub yet. An owner issues a provisioning token for
     // it and applies the install URI to the namespace.
     STATE_WAITING_FOR_AGENT = 1;
-    // The placement is on a managed cluster, and the console waits for the
-    // cluster's broker to answer the claim.
+    // The placement is on a managed cluster. The console asked the
+    // cluster's broker to make the project's ProjectRoot, and waits for it
+    // to answer. When the console could not ask, message says why, and
+    // claiming the project on the cluster again asks again.
     STATE_PENDING_BROKER = 2;
     // A broker enrolled on the cluster after the placement was made. The
     // placement carries on with its own agent until one of the project's
-    // owners confirms that it is handed to the broker.
+    // owners confirms that it is handed to the broker, with
+    // PlacementService.ConfirmPlacement. Releasing the project from the
+    // cluster declines: the placement is released at once and nothing is
+    // handed to the broker. When the cluster becomes unmanaged again, the
+    // placement goes back to READY, or to WAITING_FOR_AGENT when it was
+    // never ready.
     STATE_WAITING_FOR_OWNER = 3;
     // The placement is ready: its agent is connected, or the cluster's
     // broker made its namespace.
     STATE_READY = 4;
-    // The placement was refused. reason says why.
+    // The cluster's broker refused to make the project's ProjectRoot.
+    // reason says why, and message has the broker's words. Claiming the
+    // project on the cluster again retries.
     STATE_REFUSED = 5;
-    // The project was released from a managed cluster, and the console
-    // waits for the cluster's broker to answer.
+    // The project was released from a managed cluster. The console asked
+    // the cluster's broker to delete the project's ProjectRoot, and waits
+    // for it to answer. The placement's agents are cut off already. When
+    // the broker deletes it, the placement is released. When the broker
+    // refuses, the placement is ready again, with reason BROKER_REFUSED.
+    // When the console could not ask, message says why, and releasing the
+    // project from the cluster again asks again.
     STATE_RELEASING = 6;
     // The project was released from the cluster. Its agents are cut off.
     STATE_RELEASED = 7;
@@ -142,6 +187,11 @@ message Placement {
   // When the project was released from the cluster. Unset unless the
   // placement is released.
   google.protobuf.Timestamp release_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The broker's own words from its last answer about the placement, or
+  // the console's when it could not hand the placement to the broker.
+  // Empty when there is nothing to say.
+  string message = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of PlacementService.GetPlacement.
@@ -171,6 +221,20 @@ message ListPlacementsRequest {
   // The other fields of the request must match the request that gave the
   // token.
   string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of PlacementService.ConfirmPlacement.
+message ConfirmPlacementRequest {
+  // The resource name of the placement, such as
+  // `projects/checkout/placements/dev-east`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Placement"
+  ];
+
+  // The cluster's broker_identity as the caller saw it, the UID of the
+  // cluster's `kube-system` namespace that its broker reported.
+  string cluster_identity = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 // The response of PlacementService.ListPlacements.
