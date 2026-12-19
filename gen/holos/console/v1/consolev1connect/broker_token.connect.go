@@ -65,14 +65,22 @@ type BrokerTokenServiceClient interface {
 	// In the same change, it cancels the cluster's ACTIVE or BOUND token, if
 	// there is one, as CancelBrokerToken does.
 	CreateBrokerToken(context.Context, *connect.Request[v1.CreateBrokerTokenRequest]) (*connect.Response[v1.BrokerToken], error)
-	// Cancels a broker token, so that no broker can enroll with it. An ACTIVE
-	// or BOUND token becomes CANCELLED. Cancelling a CANCELLED token returns
-	// it unchanged. A SPENT or EXPIRED token is refused with
+	// Cancels a broker token, so that no broker can enroll with it. An
+	// ACTIVE, BOUND or SPENT token becomes CANCELLED. Cancelling a CANCELLED
+	// token returns it unchanged. An EXPIRED token is refused with
 	// FAILED_PRECONDITION.
 	//
-	// Cancelling a BOUND token also revokes the NATS user the token minted,
-	// so that its broker cannot connect. The cluster stays managed, and keeps
-	// its broker_identity.
+	// Cancelling a BOUND or SPENT token also revokes the NATS user the token
+	// minted. The hub closes its connection, and its broker cannot connect
+	// again. This is how a connected broker is cut off. A cancelled SPENT
+	// token keeps its spend_time.
+	//
+	// When a broker ever connected on the cluster, the cluster stays managed
+	// and keeps its broker_identity. When none did and no other token of the
+	// cluster is BOUND, the cluster becomes unmanaged again and its
+	// broker_identity and broker_enroll_time are cleared, in the same
+	// change. Its placements that waited for the broker wait for an agent
+	// again.
 	CancelBrokerToken(context.Context, *connect.Request[v1.CancelBrokerTokenRequest]) (*connect.Response[v1.BrokerToken], error)
 }
 
@@ -158,14 +166,22 @@ type BrokerTokenServiceHandler interface {
 	// In the same change, it cancels the cluster's ACTIVE or BOUND token, if
 	// there is one, as CancelBrokerToken does.
 	CreateBrokerToken(context.Context, *connect.Request[v1.CreateBrokerTokenRequest]) (*connect.Response[v1.BrokerToken], error)
-	// Cancels a broker token, so that no broker can enroll with it. An ACTIVE
-	// or BOUND token becomes CANCELLED. Cancelling a CANCELLED token returns
-	// it unchanged. A SPENT or EXPIRED token is refused with
+	// Cancels a broker token, so that no broker can enroll with it. An
+	// ACTIVE, BOUND or SPENT token becomes CANCELLED. Cancelling a CANCELLED
+	// token returns it unchanged. An EXPIRED token is refused with
 	// FAILED_PRECONDITION.
 	//
-	// Cancelling a BOUND token also revokes the NATS user the token minted,
-	// so that its broker cannot connect. The cluster stays managed, and keeps
-	// its broker_identity.
+	// Cancelling a BOUND or SPENT token also revokes the NATS user the token
+	// minted. The hub closes its connection, and its broker cannot connect
+	// again. This is how a connected broker is cut off. A cancelled SPENT
+	// token keeps its spend_time.
+	//
+	// When a broker ever connected on the cluster, the cluster stays managed
+	// and keeps its broker_identity. When none did and no other token of the
+	// cluster is BOUND, the cluster becomes unmanaged again and its
+	// broker_identity and broker_enroll_time are cleared, in the same
+	// change. Its placements that waited for the broker wait for an agent
+	// again.
 	CancelBrokerToken(context.Context, *connect.Request[v1.CancelBrokerTokenRequest]) (*connect.Response[v1.BrokerToken], error)
 }
 

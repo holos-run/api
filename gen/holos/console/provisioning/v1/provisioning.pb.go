@@ -244,10 +244,10 @@ type MintBrokerUserRequest struct {
 	// `machine_room.server.public_nkey`. It must be a NATS user public key, or
 	// the mint is refused with INVALID_ARGUMENT.
 	PublicNkey string `protobuf:"bytes,3,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
-	// The identity of the real cluster, from the broker's fact
+	// The cluster's identity, as the broker reports it in its fact
 	// `machine_room.additional_facts.kube_system_uid`: the UID of its
 	// `kube-system` namespace, a UUID in lower case. Any other is refused with
-	// INVALID_ARGUMENT.
+	// INVALID_ARGUMENT. The console cannot check that it is the cluster's.
 	ClusterIdentity string `protobuf:"bytes,4,opt,name=cluster_identity,json=clusterIdentity,proto3" json:"cluster_identity,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

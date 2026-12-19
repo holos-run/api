@@ -42,8 +42,9 @@ const (
 	// The token's broker first connected to the hub. The token cannot be
 	// used again.
 	BrokerToken_STATE_SPENT BrokerToken_State = 3
-	// The token was cancelled while ACTIVE or BOUND, by CancelBrokerToken
-	// or by a newer token.
+	// The token was cancelled, by CancelBrokerToken while ACTIVE, BOUND or
+	// SPENT, or by a newer token while ACTIVE or BOUND. The NATS user of a
+	// token cancelled while BOUND or SPENT is revoked.
 	BrokerToken_STATE_CANCELLED BrokerToken_State = 4
 	// The token reached expire_time before any broker bound it. Only a
 	// token that was never bound expires.
@@ -153,9 +154,9 @@ type BrokerToken struct {
 	// The NATS public key of the broker the token is bound to, such as
 	// `UD2K...`. Empty until the token is bound.
 	PublicNkey string `protobuf:"bytes,12,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
-	// The identity of the real cluster that the broker reported when it bound
-	// the token: the UID of its `kube-system` namespace. Empty until the token
-	// is bound.
+	// The cluster identity the broker reported when it bound the token: the
+	// UID of its `kube-system` namespace, as the broker reported it. Empty
+	// until the token is bound.
 	ClusterIdentity string `protobuf:"bytes,13,opt,name=cluster_identity,json=clusterIdentity,proto3" json:"cluster_identity,omitempty"`
 	// The latest refusals of mints with the token, newest first. The server
 	// keeps at most 20.

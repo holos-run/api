@@ -150,10 +150,10 @@ func (Cluster_BrokerConnectionState) EnumDescriptor() ([]byte, []int) {
 // A cluster is unmanaged until a broker enrolls on it, and managed after.
 // An unmanaged cluster is only a label: the console reaches nothing on it
 // but the agents of its placements. A Cluster Admin enrolls a broker with a
-// BrokerToken. When the broker enrolls, it reports the real cluster's
-// identity, the UID of its `kube-system` namespace, and the console records
-// it in broker_identity. A broker that reports another identity for the
-// cluster is refused. A project's owners confirm before a placement made
+// BrokerToken. When the broker enrolls, it reports an identity for the
+// cluster, the UID of its `kube-system` namespace, and the console records
+// it in broker_identity as the broker reported it. A broker that reports
+// another identity for the cluster is refused. A project's owners confirm before a placement made
 // while the cluster was unmanaged is handed to the broker.
 type Cluster struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -168,9 +168,11 @@ type Cluster struct {
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// Whether a broker manages the cluster.
 	State Cluster_State `protobuf:"varint,4,opt,name=state,proto3,enum=holos.console.v1.Cluster_State" json:"state,omitempty"`
-	// The identity of the real cluster, as its broker reported it when it
-	// enrolled: the UID of the cluster's `kube-system` namespace. Empty until a
-	// broker enrolls. It never changes after.
+	// The UID of the cluster's `kube-system` namespace, as its first broker
+	// reported it when it enrolled. The console cannot check it. Empty until a
+	// broker enrolls. Once a broker has connected it never changes. Until
+	// then, cancelling the cluster's last BOUND broker token clears it, and
+	// the cluster becomes unmanaged again.
 	BrokerIdentity string `protobuf:"bytes,5,opt,name=broker_identity,json=brokerIdentity,proto3" json:"broker_identity,omitempty"`
 	// When the cluster was registered.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -186,7 +188,7 @@ type Cluster struct {
 	// Whether the cluster's broker reaches the hub.
 	BrokerConnectionState Cluster_BrokerConnectionState `protobuf:"varint,10,opt,name=broker_connection_state,json=brokerConnectionState,proto3,enum=holos.console.v1.Cluster_BrokerConnectionState" json:"broker_connection_state,omitempty"`
 	// When the first broker enrolled on the cluster and the console recorded
-	// broker_identity. Unset until then.
+	// broker_identity. Unset until then, and cleared with broker_identity.
 	BrokerEnrollTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=broker_enroll_time,json=brokerEnrollTime,proto3" json:"broker_enroll_time,omitempty"`
 	// When the hub last saw the cluster's current broker connected. Unset
 	// until it first connects. The console checks about once a minute.

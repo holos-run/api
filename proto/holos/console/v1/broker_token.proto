@@ -28,12 +28,20 @@ option java_package = "run.holos.console.v1";
 // console for the broker's NATS user with
 // holos.console.provisioning.v1.ProvisioningService.MintBrokerUser.
 //
-// When the broker enrolls, it reports the real cluster's identity: the UID
-// of its `kube-system` namespace. The first broker that enrolls on a
-// cluster records it in Cluster.broker_identity, and the cluster becomes
-// managed. A broker that reports another identity for the same cluster is
-// refused with REASON_CLUSTER_IDENTITY_MISMATCH. A broker that reports the
-// same identity, such as one installed again, enrolls with a new token.
+// When the broker enrolls, it reports an identity for the cluster: the UID
+// of its `kube-system` namespace. The console cannot check it: whoever
+// holds the token reports it. The first broker that enrolls on a cluster
+// records it in Cluster.broker_identity, as the broker reported it, and the
+// cluster becomes managed. A broker that reports another identity for the
+// same cluster is refused with REASON_CLUSTER_IDENTITY_MISMATCH. A broker
+// that reports the same identity, such as one installed again, enrolls
+// with a new token.
+//
+// Until a broker first connects, the identity is not settled. When the
+// cluster's last BOUND token is cancelled, by CancelBrokerToken or by a
+// newer token, and no broker ever connected on the cluster, the cluster
+// becomes unmanaged again and its broker_identity is cleared. So a token
+// applied on the wrong cluster, or a leaked one, does not pin the cluster.
 //
 // Enrolling a broker changes no placement of the cluster. The agents of its
 // placements keep working.
@@ -78,14 +86,22 @@ service BrokerTokenService {
     option (google.api.method_signature) = "parent,broker_token,broker_token_id";
   }
 
-  // Cancels a broker token, so that no broker can enroll with it. An ACTIVE
-  // or BOUND token becomes CANCELLED. Cancelling a CANCELLED token returns
-  // it unchanged. A SPENT or EXPIRED token is refused with
+  // Cancels a broker token, so that no broker can enroll with it. An
+  // ACTIVE, BOUND or SPENT token becomes CANCELLED. Cancelling a CANCELLED
+  // token returns it unchanged. An EXPIRED token is refused with
   // FAILED_PRECONDITION.
   //
-  // Cancelling a BOUND token also revokes the NATS user the token minted,
-  // so that its broker cannot connect. The cluster stays managed, and keeps
-  // its broker_identity.
+  // Cancelling a BOUND or SPENT token also revokes the NATS user the token
+  // minted. The hub closes its connection, and its broker cannot connect
+  // again. This is how a connected broker is cut off. A cancelled SPENT
+  // token keeps its spend_time.
+  //
+  // When a broker ever connected on the cluster, the cluster stays managed
+  // and keeps its broker_identity. When none did and no other token of the
+  // cluster is BOUND, the cluster becomes unmanaged again and its
+  // broker_identity and broker_enroll_time are cleared, in the same
+  // change. Its placements that waited for the broker wait for an agent
+  // again.
   rpc CancelBrokerToken(CancelBrokerTokenRequest) returns (BrokerToken) {
     option (google.api.http) = {
       post: "/v1/{name=organizations/*/clusters/*/brokerTokens/*}:cancel"
@@ -137,8 +153,9 @@ message BrokerToken {
     // The token's broker first connected to the hub. The token cannot be
     // used again.
     STATE_SPENT = 3;
-    // The token was cancelled while ACTIVE or BOUND, by CancelBrokerToken
-    // or by a newer token.
+    // The token was cancelled, by CancelBrokerToken while ACTIVE, BOUND or
+    // SPENT, or by a newer token while ACTIVE or BOUND. The NATS user of a
+    // token cancelled while BOUND or SPENT is revoked.
     STATE_CANCELLED = 4;
     // The token reached expire_time before any broker bound it. Only a
     // token that was never bound expires.
@@ -194,9 +211,9 @@ message BrokerToken {
   // `UD2K...`. Empty until the token is bound.
   string public_nkey = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The identity of the real cluster that the broker reported when it bound
-  // the token: the UID of its `kube-system` namespace. Empty until the token
-  // is bound.
+  // The cluster identity the broker reported when it bound the token: the
+  // UID of its `kube-system` namespace, as the broker reported it. Empty
+  // until the token is bound.
   string cluster_identity = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The latest refusals of mints with the token, newest first. The server

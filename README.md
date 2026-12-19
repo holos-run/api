@@ -71,7 +71,7 @@ within that organization only. Methods marked staff are for Holos staff
 only.
 
 A cluster is unmanaged, only a label, until a Cluster Admin enrolls a broker
-on it, and managed after; the broker's report of the real cluster's identity
+on it, and managed after; the identity its broker reported for the cluster
 is kept in `broker_identity`. Anyone who may claim a project may register an
 unmanaged cluster in an organization they are signed in to. The person who
 registered a cluster, the organization's owners and staff may delete it,
@@ -189,13 +189,20 @@ it.
 The broker enrolls through Choria Provisioner, as a site does. The helper
 calls `MintBrokerUser`, with the UID of the cluster's `kube-system`
 namespace from the broker's fact `kube_system_uid`. The first broker to
-bind records that UID in `Cluster.broker_identity`, and the cluster becomes
-managed. A broker that reports another UID for the cluster is refused with
+bind records that UID in `Cluster.broker_identity`, as the broker
+reported it, and the cluster becomes managed. The console cannot check the
+UID. A broker that reports another UID for the cluster is refused with
 `REASON_CLUSTER_IDENTITY_MISMATCH`. A broker with the same UID enrolls with
 a new token, and when it first connects the console revokes the previous
 broker's user. `Cluster.broker_connection_state` says whether the broker
 reaches the hub. Enrolling changes no placement of the cluster. The broker
 token states are those of a provisioning token.
+
+Cancelling a BOUND or SPENT broker token revokes its broker's NATS user,
+which cuts off a connected broker. If no broker ever connected on the
+cluster and no other token is BOUND, the cluster becomes unmanaged again
+and its `broker_identity` is cleared, so a token applied on the wrong
+cluster does not pin it.
 
 The agent in a customer's cluster sends its counts as a
 `ReportUsageSnapshotRequest`, the usage snapshot, and receives a

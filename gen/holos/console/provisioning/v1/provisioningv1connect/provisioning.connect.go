@@ -80,9 +80,9 @@ type ProvisioningServiceClient interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	// 10. No agent has the site's NATS public key, a revoked one included.
-	//     The console never gives a key to a second agent, so a key it
-	//     revoked stays revoked. Only the first bind checks this; a mint with
+	// 10. No agent and no broker has the site's NATS public key, a revoked
+	//     one included. The console never gives a key to a second agent or
+	//     to a broker, so a key it revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
 	//
 	// The first mint that passes binds the token to the site's public key and
@@ -164,7 +164,9 @@ type ProvisioningServiceClient interface {
 	// 10. The cluster identity is the one the token is bound to, and the
 	//     cluster's broker_identity when it has one.
 	// 11. No agent and no other broker has the broker's NATS public key, a
-	//     revoked one included. Only the first bind checks this.
+	//     revoked one included. Only the first bind checks this. Of an
+	//     agent's mint and a broker's bind with one key at once, the second
+	//     is refused, and MintAgentUser refuses a key a broker has.
 	//
 	// The first mint that passes binds the token to the broker's public key,
 	// identity and cluster identity. When the cluster has no broker_identity
@@ -279,9 +281,9 @@ type ProvisioningServiceHandler interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	// 10. No agent has the site's NATS public key, a revoked one included.
-	//     The console never gives a key to a second agent, so a key it
-	//     revoked stays revoked. Only the first bind checks this; a mint with
+	// 10. No agent and no broker has the site's NATS public key, a revoked
+	//     one included. The console never gives a key to a second agent or
+	//     to a broker, so a key it revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
 	//
 	// The first mint that passes binds the token to the site's public key and
@@ -363,7 +365,9 @@ type ProvisioningServiceHandler interface {
 	// 10. The cluster identity is the one the token is bound to, and the
 	//     cluster's broker_identity when it has one.
 	// 11. No agent and no other broker has the broker's NATS public key, a
-	//     revoked one included. Only the first bind checks this.
+	//     revoked one included. Only the first bind checks this. Of an
+	//     agent's mint and a broker's bind with one key at once, the second
+	//     is refused, and MintAgentUser refuses a key a broker has.
 	//
 	// The first mint that passes binds the token to the broker's public key,
 	// identity and cluster identity. When the cluster has no broker_identity
