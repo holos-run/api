@@ -119,6 +119,77 @@ service ProvisioningService {
   //     Connect on the console's internal listener. It has no HTTP
   //     bindings, so that no gateway can expose it. --)
   rpc MintAgentUser(MintAgentUserRequest) returns (MintAgentUserResponse);
+
+  // Mints the NATS user of a cluster's broker that enrolls with a broker
+  // token, holos.console.v1.BrokerToken. The helper calls it in place of
+  // MintAgentUser when the provisioning JWT carries the extension
+  // `broker` set to `true`.
+  //
+  // The console checks the raw provisioning JWT itself, as MintAgentUser
+  // does. It checks, in this order:
+  //
+  //  1. The request is well formed, as each field of MintBrokerUserRequest
+  //     says. If not, INVALID_ARGUMENT.
+  //  2. The JWT is signed by the console's Choria issuer key.
+  //  3. The JWT's ID names a broker token the console issued, and the JWT
+  //     names that token's organization and cluster.
+  //  4. The token's cluster is not deleted.
+  //  5. The token is not cancelled.
+  //  6. The token is not spent.
+  //  7. The token has not expired, by the console's clock. Only a token
+  //     that was never bound expires.
+  //  8. The token is not bound to another NATS public key.
+  //  9. The token is not bound to another identity.
+  // 10. The cluster identity is the one the token is bound to, and the
+  //     cluster's broker_identity when it has one.
+  // 11. No agent and no other broker has the broker's NATS public key, a
+  //     revoked one included. Only the first bind checks this.
+  //
+  // The first mint that passes binds the token to the broker's public key,
+  // identity and cluster identity. When the cluster has no broker_identity
+  // yet, the same change records the cluster identity there, and the
+  // cluster becomes managed, which makes the broker's NATS account live.
+  // The token becomes BOUND. A later mint with the same key and identities
+  // gets a new user JWT for the same key, so that Provisioner can retry a
+  // broker from the start, even after the token's expire_time.
+  //
+  // Binding is atomic. Of concurrent mints with one token, exactly one binds
+  // it, and of concurrent first binds on one cluster, exactly one records
+  // its broker_identity.
+  //
+  // The token is spent when the console first sees the broker's user
+  // connect to the hub. Then the console revokes the user of the cluster's
+  // previous broker. Every mint with a spent token is refused.
+  //
+  // Enrolling changes no placement of the cluster.
+  //
+  // Mints are rate-limited per token and per caller, as MintAgentUser's
+  // are. A mint over a limit is refused with RESOURCE_EXHAUSTED.
+  //
+  // Each refusal from step 2 on carries a google.rpc.ErrorInfo with the
+  // domain `console.holos.run`, the reason below, and, when the JWT names a
+  // broker token the console issued, the metadata `broker_token` with its
+  // resource name:
+  //
+  //   - `BAD_SIGNATURE`, PERMISSION_DENIED: step 2 failed.
+  //   - `WRONG_CLUSTER`, PERMISSION_DENIED: step 3 failed.
+  //   - `CLUSTER_DELETED`, FAILED_PRECONDITION: step 4 failed.
+  //   - `CANCELLED`, FAILED_PRECONDITION: step 5 failed.
+  //   - `SPENT`, FAILED_PRECONDITION: step 6 failed.
+  //   - `EXPIRED`, FAILED_PRECONDITION: step 7 failed.
+  //   - `KEY_MISMATCH`, PERMISSION_DENIED: step 8 failed.
+  //   - `IDENTITY_MISMATCH`, PERMISSION_DENIED: step 9 failed.
+  //   - `CLUSTER_IDENTITY_MISMATCH`, PERMISSION_DENIED: step 10 failed.
+  //   - `KEY_IN_USE`, PERMISSION_DENIED: step 11 failed.
+  //
+  // The console records each refusal on the broker token the JWT names, in
+  // holos.console.v1.BrokerToken.refusals, as MintAgentUser does.
+  //
+  // (-- api-linter: core::0127::http-annotation=disabled
+  //     aip.dev/not-precedent: The service is private and served only over
+  //     Connect on the console's internal listener. It has no HTTP
+  //     bindings, so that no gateway can expose it. --)
+  rpc MintBrokerUser(MintBrokerUserRequest) returns (MintBrokerUserResponse);
 }
 
 // The request of ProvisioningService.MintAgentUser. Every field comes from
@@ -181,4 +252,56 @@ message MintAgentUserResponse {
   // as `organizations/acme/clusters/dev-east`. Its ID, the last part, is
   // the ID of the placement.
   string cluster = 6 [(google.api.resource_reference).type = "console.holos.run/Cluster"];
+}
+
+// The request of ProvisioningService.MintBrokerUser. Every field comes from
+// what Provisioner passes the helper about the broker.
+message MintBrokerUserRequest {
+  // The raw provisioning JWT the broker enrolls with, from its fact
+  // `machine_room.provisioning.token`.
+  string provisioning_jwt = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The broker's Choria identity. It follows the rule of
+  // MintAgentUserRequest.identity.
+  string identity = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The broker's NATS public key, from its fact
+  // `machine_room.server.public_nkey`. It must be a NATS user public key, or
+  // the mint is refused with INVALID_ARGUMENT.
+  string public_nkey = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The identity of the real cluster, from the broker's fact
+  // `machine_room.additional_facts.kube_system_uid`: the UID of its
+  // `kube-system` namespace, a UUID in lower case. Any other is refused with
+  // INVALID_ARGUMENT.
+  string cluster_identity = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ProvisioningService.MintBrokerUser.
+message MintBrokerUserResponse {
+  // The resource name of the broker token the broker enrolled with, such as
+  // `organizations/acme/clusters/dev-east/brokerTokens/0f8b...`.
+  string broker_token = 1 [(google.api.resource_reference).type = "console.holos.run/BrokerToken"];
+
+  // The resource name of the cluster's organization, such as
+  // `organizations/acme`.
+  string organization = 2 [(google.api.resource_reference).type = "console.holos.run/Organization"];
+
+  // The resource name of the cluster, such as
+  // `organizations/acme/clusters/dev-east`.
+  string cluster = 3 [(google.api.resource_reference).type = "console.holos.run/Cluster"];
+
+  // The broker's NATS user JWT. Its subject is public_nkey, and it is
+  // signed by a signing key of the broker's account,
+  // `BROKER_{organization}_{cluster}`. It allows the subjects a Machine Room
+  // site needs, only over WebSocket. Its CONFIG bucket is the broker
+  // account's own, which no other account reads.
+  //
+  // It carries no expiry. Cancelling its token while BOUND, or the spend of
+  // a later broker's token, revokes it.
+  string user_jwt = 4;
+
+  // The time the helper sends as Choria's `server_claims.exp`, as
+  // MintAgentUserResponse.server_claims_expire_time says.
+  google.protobuf.Timestamp server_claims_expire_time = 5;
 }

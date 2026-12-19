@@ -248,7 +248,8 @@ message ProvisioningToken {
 }
 
 // ProvisioningRefusal is one mint that the console refused. The console
-// records it on the token the provisioning JWT names. A refusal whose JWT
+// records it on the token the provisioning JWT names, a ProvisioningToken
+// or a BrokerToken. A refusal whose JWT
 // does not verify, or names no token the console issued, names nothing the
 // console can trust, so it is recorded on no token; the console logs it for
 // Holos staff.
@@ -282,6 +283,18 @@ message ProvisioningRefusal {
     // The token is bound to the site's NATS public key, but to another
     // Choria identity.
     REASON_IDENTITY_MISMATCH = 9;
+    // A broker's JWT names another organization or cluster than the
+    // BrokerToken with the JWT's ID, or no broker token has that ID.
+    // Recorded only when a broker token has it.
+    REASON_WRONG_CLUSTER = 10;
+    // The broker token's cluster is deleted.
+    REASON_CLUSTER_DELETED = 11;
+    // The broker reported another cluster identity, the UID of its
+    // `kube-system` namespace, than the cluster's broker_identity, or than
+    // the identity its BOUND token is bound to. It is a broker of another
+    // cluster. Install it on the cluster the token names, or register its
+    // cluster as a cluster of its own.
+    REASON_CLUSTER_IDENTITY_MISMATCH = 12;
   }
 
   // Why the console refused the mint.
@@ -296,6 +309,10 @@ message ProvisioningRefusal {
   // The NATS public key the site gave, from its fact
   // `machine_room.server.public_nkey`.
   string public_nkey = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The cluster identity a broker gave, the UID of its `kube-system`
+  // namespace. Empty for a refusal of a placement's site.
+  string cluster_identity = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ProvisioningTokenService.GetProvisioningToken.

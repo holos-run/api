@@ -1,0 +1,297 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/provisioning_token.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "BrokerTokenProto";
+option java_package = "run.holos.console.v1";
+
+// BrokerTokenService issues the tokens with which a cluster's broker
+// enrolls. A Cluster Admin issues a token for a cluster in the web pages.
+// No MCP tool issues one. The response holds the token once, as a
+// Kubernetes Secret, so the platform team can keep it in their secret store
+// and install the broker from it with GitOps. The broker enrolls with it
+// through Choria Provisioner at `enroll.holos.build`, as a placement's site
+// does with a ProvisioningToken. A helper beside Provisioner asks the
+// console for the broker's NATS user with
+// holos.console.provisioning.v1.ProvisioningService.MintBrokerUser.
+//
+// When the broker enrolls, it reports the real cluster's identity: the UID
+// of its `kube-system` namespace. The first broker that enrolls on a
+// cluster records it in Cluster.broker_identity, and the cluster becomes
+// managed. A broker that reports another identity for the same cluster is
+// refused with REASON_CLUSTER_IDENTITY_MISMATCH. A broker that reports the
+// same identity, such as one installed again, enrolls with a new token.
+//
+// Enrolling a broker changes no placement of the cluster. The agents of its
+// placements keep working.
+//
+// A cluster has at most one token that is ACTIVE or BOUND. Creating a token
+// cancels that one.
+//
+// The active members of the cluster's organization and Holos staff may get
+// and list its tokens. Only a member signed in to the organization whose
+// role grants the permission `clusters:enroll` may create one: a Cluster
+// Admin, or an owner, who holds it by default. Being Holos staff is not
+// enough. Those members and Holos staff may cancel one, so staff can cut off
+// a leaked token. Other callers are refused with PERMISSION_DENIED.
+service BrokerTokenService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a broker token. The response never holds the token itself or its
+  // secret.
+  rpc GetBrokerToken(GetBrokerTokenRequest) returns (BrokerToken) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*/clusters/*/brokerTokens/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the broker tokens of a cluster, newest first, in every state. The
+  // response never holds the token itself or its secret.
+  rpc ListBrokerTokens(ListBrokerTokensRequest) returns (ListBrokerTokensResponse) {
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/clusters/*}/brokerTokens"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates a broker token. A broker must bind it within 7 days, before its
+  // expire_time. The response holds the token in secret. It is the only
+  // response that does: the console does not keep the token.
+  //
+  // In the same change, it cancels the cluster's ACTIVE or BOUND token, if
+  // there is one, as CancelBrokerToken does.
+  rpc CreateBrokerToken(CreateBrokerTokenRequest) returns (BrokerToken) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*/clusters/*}/brokerTokens"
+      body: "broker_token"
+    };
+    option (google.api.method_signature) = "parent,broker_token,broker_token_id";
+  }
+
+  // Cancels a broker token, so that no broker can enroll with it. An ACTIVE
+  // or BOUND token becomes CANCELLED. Cancelling a CANCELLED token returns
+  // it unchanged. A SPENT or EXPIRED token is refused with
+  // FAILED_PRECONDITION.
+  //
+  // Cancelling a BOUND token also revokes the NATS user the token minted,
+  // so that its broker cannot connect. The cluster stays managed, and keeps
+  // its broker_identity.
+  rpc CancelBrokerToken(CancelBrokerTokenRequest) returns (BrokerToken) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/clusters/*/brokerTokens/*}:cancel"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// BrokerToken lets one broker enroll on a cluster. The token itself is a
+// Choria provisioning JWT, signed by the console's Choria issuer key, that
+// names the cluster's organization and the cluster, and marks itself a
+// broker's. A broker must bind it within 7 days.
+//
+// The first broker that mints a NATS user with the token binds it to the
+// broker's NATS public key and to the cluster identity it reports, and the
+// token becomes BOUND. The cluster becomes managed then. A later mint with
+// the same key and identities gets a new user JWT for the same key, so that
+// Provisioner can retry; a mint with another key is refused. The token is
+// spent when its broker first connects to the hub at `uplink.holos.build`,
+// and no broker can mint with it after that. Then the console revokes the
+// user of the cluster's previous broker, if it had one.
+//
+// The server keeps every token, the 20 newest refusals of each, and a count
+// of all its refusals. It keeps what it needs to check the token, never the
+// token itself.
+//
+// A token belongs to a cluster and is named under it, such as
+// `organizations/acme/clusters/dev-east/brokerTokens/0f8b...`.
+message BrokerToken {
+  option (google.api.resource) = {
+    type: "console.holos.run/BrokerToken"
+    pattern: "organizations/{organization}/clusters/{cluster}/brokerTokens/{broker_token}"
+    singular: "brokerToken"
+    plural: "brokerTokens"
+  };
+
+  // State is the state of a broker token. The server computes it when it
+  // reads the token, so an ACTIVE token past expire_time reads as EXPIRED.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // No broker has bound the token yet, and it has not expired. A broker
+    // can bind it.
+    STATE_ACTIVE = 1;
+    // A broker minted its NATS user with the token and bound it, but has
+    // not connected to the hub yet. A BOUND token does not expire.
+    STATE_BOUND = 2;
+    // The token's broker first connected to the hub. The token cannot be
+    // used again.
+    STATE_SPENT = 3;
+    // The token was cancelled while ACTIVE or BOUND, by CancelBrokerToken
+    // or by a newer token.
+    STATE_CANCELLED = 4;
+    // The token reached expire_time before any broker bound it. Only a
+    // token that was never bound expires.
+    STATE_EXPIRED = 5;
+  }
+
+  // The resource name of the token, such as
+  // `organizations/acme/clusters/dev-east/brokerTokens/0f8b...`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // A UUID the server assigns to the token. It is the ID, `jti`, of the
+  // provisioning JWT.
+  string uid = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The state of the token.
+  State state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The id of the WorkOS user who created the token, such as
+  // `user_01HXYZ...`.
+  string creator = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The creator's email address when they created the token, for display.
+  // Empty when the sign-in did not name one.
+  string creator_email = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token was created.
+  google.protobuf.Timestamp create_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token expires, 7 days after create_time. It is also the
+  // expiry, `exp`, of the provisioning JWT. It limits only the first bind:
+  // a BOUND token does not expire.
+  google.protobuf.Timestamp expire_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When a broker first minted a NATS user with the token and bound it.
+  // Unset until then.
+  google.protobuf.Timestamp bind_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token's broker first connected to the hub, which spent the
+  // token. Unset until then.
+  google.protobuf.Timestamp spend_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the token was cancelled. Unset unless it was cancelled.
+  google.protobuf.Timestamp cancel_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The Choria identity of the broker the token is bound to, such as
+  // `broker.dev-east.example.net`. Empty until the token is bound.
+  string identity = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The NATS public key of the broker the token is bound to, such as
+  // `UD2K...`. Empty until the token is bound.
+  string public_nkey = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The identity of the real cluster that the broker reported when it bound
+  // the token: the UID of its `kube-system` namespace. Empty until the token
+  // is bound.
+  string cluster_identity = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The latest refusals of mints with the token, newest first. The server
+  // keeps at most 20.
+  repeated ProvisioningRefusal refusals = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of refusals of mints with the token, all of them. It can be
+  // more than refusals holds.
+  int32 refusal_count = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The token, as a Kubernetes `v1` Secret in YAML, named
+  // `holos-broker-provisioning`, with no namespace, of type `Opaque`, whose
+  // `stringData` holds:
+  //
+  // - `token`: the Choria provisioning JWT the broker enrolls with;
+  // - `token-id`: the token's ID, the last part of its name;
+  // - `cluster`: the cluster's ID, so a person can see where it belongs.
+  //
+  // It is set only in the response of CreateBrokerToken. GetBrokerToken and
+  // ListBrokerTokens never return it, and the console does not keep it. It
+  // is a secret: keep it in a secret store, and apply it to the broker's
+  // namespace before the broker starts.
+  string secret = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of BrokerTokenService.GetBrokerToken.
+message GetBrokerTokenRequest {
+  // The resource name of the broker token.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/BrokerToken"
+  ];
+}
+
+// The request of BrokerTokenService.ListBrokerTokens.
+message ListBrokerTokensRequest {
+  // The cluster whose broker tokens to list, such as
+  // `organizations/acme/clusters/dev-east`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/BrokerToken"
+  ];
+
+  // The most broker tokens to return in one page. The server may return
+  // fewer. Unset or 0 means a default of 50; values above 1000 are read as
+  // 1000. A negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of BrokerTokenService.ListBrokerTokens.
+message ListBrokerTokensResponse {
+  // The broker tokens of this page.
+  repeated BrokerToken broker_tokens = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// The request of BrokerTokenService.CreateBrokerToken.
+message CreateBrokerTokenRequest {
+  // The cluster the token lets a broker enroll on, such as
+  // `organizations/acme/clusters/dev-east`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/BrokerToken"
+  ];
+
+  // The broker token to create. Every field of it is output only, so send
+  // it empty; the server ignores what is set.
+  BrokerToken broker_token = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the broker token, which becomes the last part of its resource
+  // name. Empty means the server picks a UUID, which is the usual case. The
+  // ID is not a secret.
+  //
+  // An ID the caller sets must follow AIP-122: 1 to 63 lowercase letters,
+  // digits and hyphens, starting with a letter. Any other is refused with
+  // INVALID_ARGUMENT.
+  //
+  // An ID the cluster already used is refused with ALREADY_EXISTS. The
+  // caller should then create a new token, since only the response of the
+  // first Create held its secret.
+  string broker_token_id = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of BrokerTokenService.CancelBrokerToken.
+message CancelBrokerTokenRequest {
+  // The resource name of the broker token.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/BrokerToken"
+  ];
+}

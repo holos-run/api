@@ -80,15 +80,80 @@ func (Cluster_State) EnumDescriptor() ([]byte, []int) {
 	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{0, 0}
 }
 
+// BrokerConnectionState says whether a cluster's broker reaches the hub.
+// The server computes it when it reads the cluster, from
+// broker_last_seen_time.
+type Cluster_BrokerConnectionState int32
+
+const (
+	// The state is not set.
+	Cluster_BROKER_CONNECTION_STATE_UNSPECIFIED Cluster_BrokerConnectionState = 0
+	// No broker is enrolled on the cluster.
+	Cluster_BROKER_CONNECTION_STATE_NO_BROKER Cluster_BrokerConnectionState = 1
+	// A broker enrolled, but the hub has not seen it yet.
+	Cluster_BROKER_CONNECTION_STATE_NOT_SEEN Cluster_BrokerConnectionState = 2
+	// The hub saw the broker connected within the last 15 minutes.
+	Cluster_BROKER_CONNECTION_STATE_CONNECTED Cluster_BrokerConnectionState = 3
+	// The hub last saw the broker connected more than 15 minutes ago.
+	Cluster_BROKER_CONNECTION_STATE_STALE Cluster_BrokerConnectionState = 4
+)
+
+// Enum value maps for Cluster_BrokerConnectionState.
+var (
+	Cluster_BrokerConnectionState_name = map[int32]string{
+		0: "BROKER_CONNECTION_STATE_UNSPECIFIED",
+		1: "BROKER_CONNECTION_STATE_NO_BROKER",
+		2: "BROKER_CONNECTION_STATE_NOT_SEEN",
+		3: "BROKER_CONNECTION_STATE_CONNECTED",
+		4: "BROKER_CONNECTION_STATE_STALE",
+	}
+	Cluster_BrokerConnectionState_value = map[string]int32{
+		"BROKER_CONNECTION_STATE_UNSPECIFIED": 0,
+		"BROKER_CONNECTION_STATE_NO_BROKER":   1,
+		"BROKER_CONNECTION_STATE_NOT_SEEN":    2,
+		"BROKER_CONNECTION_STATE_CONNECTED":   3,
+		"BROKER_CONNECTION_STATE_STALE":       4,
+	}
+)
+
+func (x Cluster_BrokerConnectionState) Enum() *Cluster_BrokerConnectionState {
+	p := new(Cluster_BrokerConnectionState)
+	*p = x
+	return p
+}
+
+func (x Cluster_BrokerConnectionState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Cluster_BrokerConnectionState) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_cluster_proto_enumTypes[1].Descriptor()
+}
+
+func (Cluster_BrokerConnectionState) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_cluster_proto_enumTypes[1]
+}
+
+func (x Cluster_BrokerConnectionState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Cluster_BrokerConnectionState.Descriptor instead.
+func (Cluster_BrokerConnectionState) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{0, 1}
+}
+
 // Cluster is a Kubernetes cluster of an organization where its projects
 // are claimed. Claiming a project on a cluster makes a Placement, the
 // project on that cluster.
 //
 // A cluster is unmanaged until a broker enrolls on it, and managed after.
 // An unmanaged cluster is only a label: the console reaches nothing on it
-// but the agents of its placements. When a Cluster Admin enrolls a broker,
-// the broker reports the real cluster's identity and the console records it
-// in broker_identity. A project's owners confirm before a placement made
+// but the agents of its placements. A Cluster Admin enrolls a broker with a
+// BrokerToken. When the broker enrolls, it reports the real cluster's
+// identity, the UID of its `kube-system` namespace, and the console records
+// it in broker_identity. A broker that reports another identity for the
+// cluster is refused. A project's owners confirm before a placement made
 // while the cluster was unmanaged is handed to the broker.
 type Cluster struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -104,7 +169,8 @@ type Cluster struct {
 	// Whether a broker manages the cluster.
 	State Cluster_State `protobuf:"varint,4,opt,name=state,proto3,enum=holos.console.v1.Cluster_State" json:"state,omitempty"`
 	// The identity of the real cluster, as its broker reported it when it
-	// enrolled. Empty until a broker enrolls.
+	// enrolled: the UID of the cluster's `kube-system` namespace. Empty until a
+	// broker enrolls. It never changes after.
 	BrokerIdentity string `protobuf:"bytes,5,opt,name=broker_identity,json=brokerIdentity,proto3" json:"broker_identity,omitempty"`
 	// When the cluster was registered.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -116,9 +182,17 @@ type Cluster struct {
 	// The registering person's email address when they registered the
 	// cluster, for display. Empty when the sign-in did not name one, and
 	// when Holos staff registered it.
-	CreatorEmail  string `protobuf:"bytes,9,opt,name=creator_email,json=creatorEmail,proto3" json:"creator_email,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CreatorEmail string `protobuf:"bytes,9,opt,name=creator_email,json=creatorEmail,proto3" json:"creator_email,omitempty"`
+	// Whether the cluster's broker reaches the hub.
+	BrokerConnectionState Cluster_BrokerConnectionState `protobuf:"varint,10,opt,name=broker_connection_state,json=brokerConnectionState,proto3,enum=holos.console.v1.Cluster_BrokerConnectionState" json:"broker_connection_state,omitempty"`
+	// When the first broker enrolled on the cluster and the console recorded
+	// broker_identity. Unset until then.
+	BrokerEnrollTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=broker_enroll_time,json=brokerEnrollTime,proto3" json:"broker_enroll_time,omitempty"`
+	// When the hub last saw the cluster's current broker connected. Unset
+	// until it first connects. The console checks about once a minute.
+	BrokerLastSeenTime *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=broker_last_seen_time,json=brokerLastSeenTime,proto3" json:"broker_last_seen_time,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Cluster) Reset() {
@@ -212,6 +286,27 @@ func (x *Cluster) GetCreatorEmail() string {
 		return x.CreatorEmail
 	}
 	return ""
+}
+
+func (x *Cluster) GetBrokerConnectionState() Cluster_BrokerConnectionState {
+	if x != nil {
+		return x.BrokerConnectionState
+	}
+	return Cluster_BROKER_CONNECTION_STATE_UNSPECIFIED
+}
+
+func (x *Cluster) GetBrokerEnrollTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BrokerEnrollTime
+	}
+	return nil
+}
+
+func (x *Cluster) GetBrokerLastSeenTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BrokerLastSeenTime
+	}
+	return nil
 }
 
 // The request of ClusterService.GetCluster.
@@ -516,7 +611,7 @@ var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd5\x04\n" +
+	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc3\b\n" +
 	"\aCluster\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -528,11 +623,21 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12\x1e\n" +
 	"\acreator\x18\b \x01(\tB\x04\xe2A\x01\x03R\acreator\x12)\n" +
-	"\rcreator_email\x18\t \x01(\tB\x04\xe2A\x01\x03R\fcreatorEmail\"F\n" +
+	"\rcreator_email\x18\t \x01(\tB\x04\xe2A\x01\x03R\fcreatorEmail\x12m\n" +
+	"\x17broker_connection_state\x18\n" +
+	" \x01(\x0e2/.holos.console.v1.Cluster.BrokerConnectionStateB\x04\xe2A\x01\x03R\x15brokerConnectionState\x12N\n" +
+	"\x12broker_enroll_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10brokerEnrollTime\x12S\n" +
+	"\x15broker_last_seen_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x12brokerLastSeenTime\"F\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSTATE_UNMANAGED\x10\x01\x12\x11\n" +
-	"\rSTATE_MANAGED\x10\x02:b\xeaA_\n" +
+	"\rSTATE_MANAGED\x10\x02\"\xd7\x01\n" +
+	"\x15BrokerConnectionState\x12'\n" +
+	"#BROKER_CONNECTION_STATE_UNSPECIFIED\x10\x00\x12%\n" +
+	"!BROKER_CONNECTION_STATE_NO_BROKER\x10\x01\x12$\n" +
+	" BROKER_CONNECTION_STATE_NOT_SEEN\x10\x02\x12%\n" +
+	"!BROKER_CONNECTION_STATE_CONNECTED\x10\x03\x12!\n" +
+	"\x1dBROKER_CONNECTION_STATE_STALE\x10\x04:b\xeaA_\n" +
 	"\x19console.holos.run/Cluster\x12/organizations/{organization}/clusters/{cluster}*\bclusters2\acluster\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
@@ -574,38 +679,42 @@ func file_holos_console_v1_cluster_proto_rawDescGZIP() []byte {
 	return file_holos_console_v1_cluster_proto_rawDescData
 }
 
-var file_holos_console_v1_cluster_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_holos_console_v1_cluster_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_holos_console_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_holos_console_v1_cluster_proto_goTypes = []any{
-	(Cluster_State)(0),            // 0: holos.console.v1.Cluster.State
-	(*Cluster)(nil),               // 1: holos.console.v1.Cluster
-	(*GetClusterRequest)(nil),     // 2: holos.console.v1.GetClusterRequest
-	(*ListClustersRequest)(nil),   // 3: holos.console.v1.ListClustersRequest
-	(*ListClustersResponse)(nil),  // 4: holos.console.v1.ListClustersResponse
-	(*CreateClusterRequest)(nil),  // 5: holos.console.v1.CreateClusterRequest
-	(*DeleteClusterRequest)(nil),  // 6: holos.console.v1.DeleteClusterRequest
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),         // 8: google.protobuf.Empty
+	(Cluster_State)(0),                 // 0: holos.console.v1.Cluster.State
+	(Cluster_BrokerConnectionState)(0), // 1: holos.console.v1.Cluster.BrokerConnectionState
+	(*Cluster)(nil),                    // 2: holos.console.v1.Cluster
+	(*GetClusterRequest)(nil),          // 3: holos.console.v1.GetClusterRequest
+	(*ListClustersRequest)(nil),        // 4: holos.console.v1.ListClustersRequest
+	(*ListClustersResponse)(nil),       // 5: holos.console.v1.ListClustersResponse
+	(*CreateClusterRequest)(nil),       // 6: holos.console.v1.CreateClusterRequest
+	(*DeleteClusterRequest)(nil),       // 7: holos.console.v1.DeleteClusterRequest
+	(*timestamppb.Timestamp)(nil),      // 8: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),              // 9: google.protobuf.Empty
 }
 var file_holos_console_v1_cluster_proto_depIdxs = []int32{
-	0, // 0: holos.console.v1.Cluster.state:type_name -> holos.console.v1.Cluster.State
-	7, // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
-	7, // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
-	1, // 3: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
-	1, // 4: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
-	2, // 5: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
-	3, // 6: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
-	5, // 7: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
-	6, // 8: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
-	1, // 9: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
-	4, // 10: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
-	1, // 11: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
-	8, // 12: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
-	9, // [9:13] is the sub-list for method output_type
-	5, // [5:9] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	0,  // 0: holos.console.v1.Cluster.state:type_name -> holos.console.v1.Cluster.State
+	8,  // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
+	8,  // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
+	1,  // 3: holos.console.v1.Cluster.broker_connection_state:type_name -> holos.console.v1.Cluster.BrokerConnectionState
+	8,  // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
+	8,  // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
+	2,  // 6: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
+	2,  // 7: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
+	3,  // 8: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
+	4,  // 9: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
+	6,  // 10: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
+	7,  // 11: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
+	2,  // 12: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
+	5,  // 13: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
+	2,  // 14: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
+	9,  // 15: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
+	12, // [12:16] is the sub-list for method output_type
+	8,  // [8:12] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_proto_init() }
@@ -618,7 +727,7 @@ func file_holos_console_v1_cluster_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_cluster_proto_rawDesc), len(file_holos_console_v1_cluster_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,

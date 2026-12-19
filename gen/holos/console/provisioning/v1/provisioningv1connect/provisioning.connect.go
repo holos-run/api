@@ -52,6 +52,9 @@ const (
 	// ProvisioningServiceMintAgentUserProcedure is the fully-qualified name of the
 	// ProvisioningService's MintAgentUser RPC.
 	ProvisioningServiceMintAgentUserProcedure = "/holos.console.provisioning.v1.ProvisioningService/MintAgentUser"
+	// ProvisioningServiceMintBrokerUserProcedure is the fully-qualified name of the
+	// ProvisioningService's MintBrokerUser RPC.
+	ProvisioningServiceMintBrokerUserProcedure = "/holos.console.provisioning.v1.ProvisioningService/MintBrokerUser"
 )
 
 // ProvisioningServiceClient is a client for the holos.console.provisioning.v1.ProvisioningService
@@ -77,7 +80,7 @@ type ProvisioningServiceClient interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	//  10. No agent has the site's NATS public key, a revoked one included.
+	// 10. No agent has the site's NATS public key, a revoked one included.
 	//     The console never gives a key to a second agent, so a key it
 	//     revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
@@ -134,11 +137,80 @@ type ProvisioningServiceClient interface {
 	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//
-	//	aip.dev/not-precedent: The service is private and served only over
-	//	Connect on the console's internal listener. It has no HTTP
-	//	bindings, so that no gateway can expose it. --)
+	//     aip.dev/not-precedent: The service is private and served only over
+	//     Connect on the console's internal listener. It has no HTTP
+	//     bindings, so that no gateway can expose it. --)
 	MintAgentUser(context.Context, *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error)
+	// Mints the NATS user of a cluster's broker that enrolls with a broker
+	// token, holos.console.v1.BrokerToken. The helper calls it in place of
+	// MintAgentUser when the provisioning JWT carries the extension
+	// `broker` set to `true`.
+	//
+	// The console checks the raw provisioning JWT itself, as MintAgentUser
+	// does. It checks, in this order:
+	//
+	//  1. The request is well formed, as each field of MintBrokerUserRequest
+	//     says. If not, INVALID_ARGUMENT.
+	//  2. The JWT is signed by the console's Choria issuer key.
+	//  3. The JWT's ID names a broker token the console issued, and the JWT
+	//     names that token's organization and cluster.
+	//  4. The token's cluster is not deleted.
+	//  5. The token is not cancelled.
+	//  6. The token is not spent.
+	//  7. The token has not expired, by the console's clock. Only a token
+	//     that was never bound expires.
+	//  8. The token is not bound to another NATS public key.
+	//  9. The token is not bound to another identity.
+	// 10. The cluster identity is the one the token is bound to, and the
+	//     cluster's broker_identity when it has one.
+	// 11. No agent and no other broker has the broker's NATS public key, a
+	//     revoked one included. Only the first bind checks this.
+	//
+	// The first mint that passes binds the token to the broker's public key,
+	// identity and cluster identity. When the cluster has no broker_identity
+	// yet, the same change records the cluster identity there, and the
+	// cluster becomes managed, which makes the broker's NATS account live.
+	// The token becomes BOUND. A later mint with the same key and identities
+	// gets a new user JWT for the same key, so that Provisioner can retry a
+	// broker from the start, even after the token's expire_time.
+	//
+	// Binding is atomic. Of concurrent mints with one token, exactly one binds
+	// it, and of concurrent first binds on one cluster, exactly one records
+	// its broker_identity.
+	//
+	// The token is spent when the console first sees the broker's user
+	// connect to the hub. Then the console revokes the user of the cluster's
+	// previous broker. Every mint with a spent token is refused.
+	//
+	// Enrolling changes no placement of the cluster.
+	//
+	// Mints are rate-limited per token and per caller, as MintAgentUser's
+	// are. A mint over a limit is refused with RESOURCE_EXHAUSTED.
+	//
+	// Each refusal from step 2 on carries a google.rpc.ErrorInfo with the
+	// domain `console.holos.run`, the reason below, and, when the JWT names a
+	// broker token the console issued, the metadata `broker_token` with its
+	// resource name:
+	//
+	//   - `BAD_SIGNATURE`, PERMISSION_DENIED: step 2 failed.
+	//   - `WRONG_CLUSTER`, PERMISSION_DENIED: step 3 failed.
+	//   - `CLUSTER_DELETED`, FAILED_PRECONDITION: step 4 failed.
+	//   - `CANCELLED`, FAILED_PRECONDITION: step 5 failed.
+	//   - `SPENT`, FAILED_PRECONDITION: step 6 failed.
+	//   - `EXPIRED`, FAILED_PRECONDITION: step 7 failed.
+	//   - `KEY_MISMATCH`, PERMISSION_DENIED: step 8 failed.
+	//   - `IDENTITY_MISMATCH`, PERMISSION_DENIED: step 9 failed.
+	//   - `CLUSTER_IDENTITY_MISMATCH`, PERMISSION_DENIED: step 10 failed.
+	//   - `KEY_IN_USE`, PERMISSION_DENIED: step 11 failed.
+	//
+	// The console records each refusal on the broker token the JWT names, in
+	// holos.console.v1.BrokerToken.refusals, as MintAgentUser does.
+	//
+	// (-- api-linter: core::0127::http-annotation=disabled
+	//     aip.dev/not-precedent: The service is private and served only over
+	//     Connect on the console's internal listener. It has no HTTP
+	//     bindings, so that no gateway can expose it. --)
+	MintBrokerUser(context.Context, *connect.Request[v1.MintBrokerUserRequest]) (*connect.Response[v1.MintBrokerUserResponse], error)
 }
 
 // NewProvisioningServiceClient constructs a client for the
@@ -159,17 +231,29 @@ func NewProvisioningServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(provisioningServiceMethods.ByName("MintAgentUser")),
 			connect.WithClientOptions(opts...),
 		),
+		mintBrokerUser: connect.NewClient[v1.MintBrokerUserRequest, v1.MintBrokerUserResponse](
+			httpClient,
+			baseURL+ProvisioningServiceMintBrokerUserProcedure,
+			connect.WithSchema(provisioningServiceMethods.ByName("MintBrokerUser")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // provisioningServiceClient implements ProvisioningServiceClient.
 type provisioningServiceClient struct {
-	mintAgentUser *connect.Client[v1.MintAgentUserRequest, v1.MintAgentUserResponse]
+	mintAgentUser  *connect.Client[v1.MintAgentUserRequest, v1.MintAgentUserResponse]
+	mintBrokerUser *connect.Client[v1.MintBrokerUserRequest, v1.MintBrokerUserResponse]
 }
 
 // MintAgentUser calls holos.console.provisioning.v1.ProvisioningService.MintAgentUser.
 func (c *provisioningServiceClient) MintAgentUser(ctx context.Context, req *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error) {
 	return c.mintAgentUser.CallUnary(ctx, req)
+}
+
+// MintBrokerUser calls holos.console.provisioning.v1.ProvisioningService.MintBrokerUser.
+func (c *provisioningServiceClient) MintBrokerUser(ctx context.Context, req *connect.Request[v1.MintBrokerUserRequest]) (*connect.Response[v1.MintBrokerUserResponse], error) {
+	return c.mintBrokerUser.CallUnary(ctx, req)
 }
 
 // ProvisioningServiceHandler is an implementation of the
@@ -195,7 +279,7 @@ type ProvisioningServiceHandler interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	//  10. No agent has the site's NATS public key, a revoked one included.
+	// 10. No agent has the site's NATS public key, a revoked one included.
 	//     The console never gives a key to a second agent, so a key it
 	//     revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
@@ -252,11 +336,80 @@ type ProvisioningServiceHandler interface {
 	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//
-	//	aip.dev/not-precedent: The service is private and served only over
-	//	Connect on the console's internal listener. It has no HTTP
-	//	bindings, so that no gateway can expose it. --)
+	//     aip.dev/not-precedent: The service is private and served only over
+	//     Connect on the console's internal listener. It has no HTTP
+	//     bindings, so that no gateway can expose it. --)
 	MintAgentUser(context.Context, *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error)
+	// Mints the NATS user of a cluster's broker that enrolls with a broker
+	// token, holos.console.v1.BrokerToken. The helper calls it in place of
+	// MintAgentUser when the provisioning JWT carries the extension
+	// `broker` set to `true`.
+	//
+	// The console checks the raw provisioning JWT itself, as MintAgentUser
+	// does. It checks, in this order:
+	//
+	//  1. The request is well formed, as each field of MintBrokerUserRequest
+	//     says. If not, INVALID_ARGUMENT.
+	//  2. The JWT is signed by the console's Choria issuer key.
+	//  3. The JWT's ID names a broker token the console issued, and the JWT
+	//     names that token's organization and cluster.
+	//  4. The token's cluster is not deleted.
+	//  5. The token is not cancelled.
+	//  6. The token is not spent.
+	//  7. The token has not expired, by the console's clock. Only a token
+	//     that was never bound expires.
+	//  8. The token is not bound to another NATS public key.
+	//  9. The token is not bound to another identity.
+	// 10. The cluster identity is the one the token is bound to, and the
+	//     cluster's broker_identity when it has one.
+	// 11. No agent and no other broker has the broker's NATS public key, a
+	//     revoked one included. Only the first bind checks this.
+	//
+	// The first mint that passes binds the token to the broker's public key,
+	// identity and cluster identity. When the cluster has no broker_identity
+	// yet, the same change records the cluster identity there, and the
+	// cluster becomes managed, which makes the broker's NATS account live.
+	// The token becomes BOUND. A later mint with the same key and identities
+	// gets a new user JWT for the same key, so that Provisioner can retry a
+	// broker from the start, even after the token's expire_time.
+	//
+	// Binding is atomic. Of concurrent mints with one token, exactly one binds
+	// it, and of concurrent first binds on one cluster, exactly one records
+	// its broker_identity.
+	//
+	// The token is spent when the console first sees the broker's user
+	// connect to the hub. Then the console revokes the user of the cluster's
+	// previous broker. Every mint with a spent token is refused.
+	//
+	// Enrolling changes no placement of the cluster.
+	//
+	// Mints are rate-limited per token and per caller, as MintAgentUser's
+	// are. A mint over a limit is refused with RESOURCE_EXHAUSTED.
+	//
+	// Each refusal from step 2 on carries a google.rpc.ErrorInfo with the
+	// domain `console.holos.run`, the reason below, and, when the JWT names a
+	// broker token the console issued, the metadata `broker_token` with its
+	// resource name:
+	//
+	//   - `BAD_SIGNATURE`, PERMISSION_DENIED: step 2 failed.
+	//   - `WRONG_CLUSTER`, PERMISSION_DENIED: step 3 failed.
+	//   - `CLUSTER_DELETED`, FAILED_PRECONDITION: step 4 failed.
+	//   - `CANCELLED`, FAILED_PRECONDITION: step 5 failed.
+	//   - `SPENT`, FAILED_PRECONDITION: step 6 failed.
+	//   - `EXPIRED`, FAILED_PRECONDITION: step 7 failed.
+	//   - `KEY_MISMATCH`, PERMISSION_DENIED: step 8 failed.
+	//   - `IDENTITY_MISMATCH`, PERMISSION_DENIED: step 9 failed.
+	//   - `CLUSTER_IDENTITY_MISMATCH`, PERMISSION_DENIED: step 10 failed.
+	//   - `KEY_IN_USE`, PERMISSION_DENIED: step 11 failed.
+	//
+	// The console records each refusal on the broker token the JWT names, in
+	// holos.console.v1.BrokerToken.refusals, as MintAgentUser does.
+	//
+	// (-- api-linter: core::0127::http-annotation=disabled
+	//     aip.dev/not-precedent: The service is private and served only over
+	//     Connect on the console's internal listener. It has no HTTP
+	//     bindings, so that no gateway can expose it. --)
+	MintBrokerUser(context.Context, *connect.Request[v1.MintBrokerUserRequest]) (*connect.Response[v1.MintBrokerUserResponse], error)
 }
 
 // NewProvisioningServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -272,10 +425,18 @@ func NewProvisioningServiceHandler(svc ProvisioningServiceHandler, opts ...conne
 		connect.WithSchema(provisioningServiceMethods.ByName("MintAgentUser")),
 		connect.WithHandlerOptions(opts...),
 	)
+	provisioningServiceMintBrokerUserHandler := connect.NewUnaryHandler(
+		ProvisioningServiceMintBrokerUserProcedure,
+		svc.MintBrokerUser,
+		connect.WithSchema(provisioningServiceMethods.ByName("MintBrokerUser")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/holos.console.provisioning.v1.ProvisioningService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ProvisioningServiceMintAgentUserProcedure:
 			provisioningServiceMintAgentUserHandler.ServeHTTP(w, r)
+		case ProvisioningServiceMintBrokerUserProcedure:
+			provisioningServiceMintBrokerUserHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -287,4 +448,8 @@ type UnimplementedProvisioningServiceHandler struct{}
 
 func (UnimplementedProvisioningServiceHandler) MintAgentUser(context.Context, *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.provisioning.v1.ProvisioningService.MintAgentUser is not implemented"))
+}
+
+func (UnimplementedProvisioningServiceHandler) MintBrokerUser(context.Context, *connect.Request[v1.MintBrokerUserRequest]) (*connect.Response[v1.MintBrokerUserResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.provisioning.v1.ProvisioningService.MintBrokerUser is not implemented"))
 }

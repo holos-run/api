@@ -230,6 +230,180 @@ func (x *MintAgentUserResponse) GetCluster() string {
 	return ""
 }
 
+// The request of ProvisioningService.MintBrokerUser. Every field comes from
+// what Provisioner passes the helper about the broker.
+type MintBrokerUserRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The raw provisioning JWT the broker enrolls with, from its fact
+	// `machine_room.provisioning.token`.
+	ProvisioningJwt string `protobuf:"bytes,1,opt,name=provisioning_jwt,json=provisioningJwt,proto3" json:"provisioning_jwt,omitempty"`
+	// The broker's Choria identity. It follows the rule of
+	// MintAgentUserRequest.identity.
+	Identity string `protobuf:"bytes,2,opt,name=identity,proto3" json:"identity,omitempty"`
+	// The broker's NATS public key, from its fact
+	// `machine_room.server.public_nkey`. It must be a NATS user public key, or
+	// the mint is refused with INVALID_ARGUMENT.
+	PublicNkey string `protobuf:"bytes,3,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
+	// The identity of the real cluster, from the broker's fact
+	// `machine_room.additional_facts.kube_system_uid`: the UID of its
+	// `kube-system` namespace, a UUID in lower case. Any other is refused with
+	// INVALID_ARGUMENT.
+	ClusterIdentity string `protobuf:"bytes,4,opt,name=cluster_identity,json=clusterIdentity,proto3" json:"cluster_identity,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *MintBrokerUserRequest) Reset() {
+	*x = MintBrokerUserRequest{}
+	mi := &file_holos_console_provisioning_v1_provisioning_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MintBrokerUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MintBrokerUserRequest) ProtoMessage() {}
+
+func (x *MintBrokerUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_provisioning_v1_provisioning_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MintBrokerUserRequest.ProtoReflect.Descriptor instead.
+func (*MintBrokerUserRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_provisioning_v1_provisioning_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *MintBrokerUserRequest) GetProvisioningJwt() string {
+	if x != nil {
+		return x.ProvisioningJwt
+	}
+	return ""
+}
+
+func (x *MintBrokerUserRequest) GetIdentity() string {
+	if x != nil {
+		return x.Identity
+	}
+	return ""
+}
+
+func (x *MintBrokerUserRequest) GetPublicNkey() string {
+	if x != nil {
+		return x.PublicNkey
+	}
+	return ""
+}
+
+func (x *MintBrokerUserRequest) GetClusterIdentity() string {
+	if x != nil {
+		return x.ClusterIdentity
+	}
+	return ""
+}
+
+// The response of ProvisioningService.MintBrokerUser.
+type MintBrokerUserResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the broker token the broker enrolled with, such as
+	// `organizations/acme/clusters/dev-east/brokerTokens/0f8b...`.
+	BrokerToken string `protobuf:"bytes,1,opt,name=broker_token,json=brokerToken,proto3" json:"broker_token,omitempty"`
+	// The resource name of the cluster's organization, such as
+	// `organizations/acme`.
+	Organization string `protobuf:"bytes,2,opt,name=organization,proto3" json:"organization,omitempty"`
+	// The resource name of the cluster, such as
+	// `organizations/acme/clusters/dev-east`.
+	Cluster string `protobuf:"bytes,3,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	// The broker's NATS user JWT. Its subject is public_nkey, and it is
+	// signed by a signing key of the broker's account,
+	// `BROKER_{organization}_{cluster}`. It allows the subjects a Machine Room
+	// site needs, only over WebSocket. Its CONFIG bucket is the broker
+	// account's own, which no other account reads.
+	//
+	// It carries no expiry. Cancelling its token while BOUND, or the spend of
+	// a later broker's token, revokes it.
+	UserJwt string `protobuf:"bytes,4,opt,name=user_jwt,json=userJwt,proto3" json:"user_jwt,omitempty"`
+	// The time the helper sends as Choria's `server_claims.exp`, as
+	// MintAgentUserResponse.server_claims_expire_time says.
+	ServerClaimsExpireTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=server_claims_expire_time,json=serverClaimsExpireTime,proto3" json:"server_claims_expire_time,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *MintBrokerUserResponse) Reset() {
+	*x = MintBrokerUserResponse{}
+	mi := &file_holos_console_provisioning_v1_provisioning_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MintBrokerUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MintBrokerUserResponse) ProtoMessage() {}
+
+func (x *MintBrokerUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_provisioning_v1_provisioning_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MintBrokerUserResponse.ProtoReflect.Descriptor instead.
+func (*MintBrokerUserResponse) Descriptor() ([]byte, []int) {
+	return file_holos_console_provisioning_v1_provisioning_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *MintBrokerUserResponse) GetBrokerToken() string {
+	if x != nil {
+		return x.BrokerToken
+	}
+	return ""
+}
+
+func (x *MintBrokerUserResponse) GetOrganization() string {
+	if x != nil {
+		return x.Organization
+	}
+	return ""
+}
+
+func (x *MintBrokerUserResponse) GetCluster() string {
+	if x != nil {
+		return x.Cluster
+	}
+	return ""
+}
+
+func (x *MintBrokerUserResponse) GetUserJwt() string {
+	if x != nil {
+		return x.UserJwt
+	}
+	return ""
+}
+
+func (x *MintBrokerUserResponse) GetServerClaimsExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ServerClaimsExpireTime
+	}
+	return nil
+}
+
 var File_holos_console_provisioning_v1_provisioning_proto protoreflect.FileDescriptor
 
 const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
@@ -251,9 +425,25 @@ const file_holos_console_provisioning_v1_provisioning_proto_rawDesc = "" +
 	"\buser_jwt\x18\x04 \x01(\tR\auserJwt\x12U\n" +
 	"\x19server_claims_expire_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x16serverClaimsExpireTime\x128\n" +
 	"\acluster\x18\x06 \x01(\tB\x1e\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\acluster2\xac\x01\n" +
+	"\x19console.holos.run/ClusterR\acluster\"\xc2\x01\n" +
+	"\x15MintBrokerUserRequest\x12/\n" +
+	"\x10provisioning_jwt\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x0fprovisioningJwt\x12 \n" +
+	"\bidentity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\bidentity\x12%\n" +
+	"\vpublic_nkey\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\n" +
+	"publicNkey\x12/\n" +
+	"\x10cluster_identity\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x0fclusterIdentity\"\xd4\x02\n" +
+	"\x16MintBrokerUserResponse\x12E\n" +
+	"\fbroker_token\x18\x01 \x01(\tB\"\xfaA\x1f\n" +
+	"\x1dconsole.holos.run/BrokerTokenR\vbrokerToken\x12G\n" +
+	"\forganization\x18\x02 \x01(\tB#\xfaA \n" +
+	"\x1econsole.holos.run/OrganizationR\forganization\x128\n" +
+	"\acluster\x18\x03 \x01(\tB\x1e\xfaA\x1b\n" +
+	"\x19console.holos.run/ClusterR\acluster\x12\x19\n" +
+	"\buser_jwt\x18\x04 \x01(\tR\auserJwt\x12U\n" +
+	"\x19server_claims_expire_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x16serverClaimsExpireTime2\xab\x02\n" +
 	"\x13ProvisioningService\x12z\n" +
-	"\rMintAgentUser\x123.holos.console.provisioning.v1.MintAgentUserRequest\x1a4.holos.console.provisioning.v1.MintAgentUserResponse\x1a\x19\xcaA\x16holos-console.internalB\x83\x01\n" +
+	"\rMintAgentUser\x123.holos.console.provisioning.v1.MintAgentUserRequest\x1a4.holos.console.provisioning.v1.MintAgentUserResponse\x12}\n" +
+	"\x0eMintBrokerUser\x124.holos.console.provisioning.v1.MintBrokerUserRequest\x1a5.holos.console.provisioning.v1.MintBrokerUserResponse\x1a\x19\xcaA\x16holos-console.internalB\x83\x01\n" +
 	"!run.holos.console.provisioning.v1B\x11ProvisioningProtoP\x01ZIgithub.com/holos-run/api/gen/holos/console/provisioning/v1;provisioningv1b\x06proto3"
 
 var (
@@ -268,21 +458,26 @@ func file_holos_console_provisioning_v1_provisioning_proto_rawDescGZIP() []byte 
 	return file_holos_console_provisioning_v1_provisioning_proto_rawDescData
 }
 
-var file_holos_console_provisioning_v1_provisioning_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_holos_console_provisioning_v1_provisioning_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_holos_console_provisioning_v1_provisioning_proto_goTypes = []any{
-	(*MintAgentUserRequest)(nil),  // 0: holos.console.provisioning.v1.MintAgentUserRequest
-	(*MintAgentUserResponse)(nil), // 1: holos.console.provisioning.v1.MintAgentUserResponse
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*MintAgentUserRequest)(nil),   // 0: holos.console.provisioning.v1.MintAgentUserRequest
+	(*MintAgentUserResponse)(nil),  // 1: holos.console.provisioning.v1.MintAgentUserResponse
+	(*MintBrokerUserRequest)(nil),  // 2: holos.console.provisioning.v1.MintBrokerUserRequest
+	(*MintBrokerUserResponse)(nil), // 3: holos.console.provisioning.v1.MintBrokerUserResponse
+	(*timestamppb.Timestamp)(nil),  // 4: google.protobuf.Timestamp
 }
 var file_holos_console_provisioning_v1_provisioning_proto_depIdxs = []int32{
-	2, // 0: holos.console.provisioning.v1.MintAgentUserResponse.server_claims_expire_time:type_name -> google.protobuf.Timestamp
-	0, // 1: holos.console.provisioning.v1.ProvisioningService.MintAgentUser:input_type -> holos.console.provisioning.v1.MintAgentUserRequest
-	1, // 2: holos.console.provisioning.v1.ProvisioningService.MintAgentUser:output_type -> holos.console.provisioning.v1.MintAgentUserResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: holos.console.provisioning.v1.MintAgentUserResponse.server_claims_expire_time:type_name -> google.protobuf.Timestamp
+	4, // 1: holos.console.provisioning.v1.MintBrokerUserResponse.server_claims_expire_time:type_name -> google.protobuf.Timestamp
+	0, // 2: holos.console.provisioning.v1.ProvisioningService.MintAgentUser:input_type -> holos.console.provisioning.v1.MintAgentUserRequest
+	2, // 3: holos.console.provisioning.v1.ProvisioningService.MintBrokerUser:input_type -> holos.console.provisioning.v1.MintBrokerUserRequest
+	1, // 4: holos.console.provisioning.v1.ProvisioningService.MintAgentUser:output_type -> holos.console.provisioning.v1.MintAgentUserResponse
+	3, // 5: holos.console.provisioning.v1.ProvisioningService.MintBrokerUser:output_type -> holos.console.provisioning.v1.MintBrokerUserResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_provisioning_v1_provisioning_proto_init() }
@@ -296,7 +491,7 @@ func file_holos_console_provisioning_v1_provisioning_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_provisioning_v1_provisioning_proto_rawDesc), len(file_holos_console_provisioning_v1_provisioning_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

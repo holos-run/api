@@ -134,33 +134,51 @@ const (
 	// The token is bound to the site's NATS public key, but to another
 	// Choria identity.
 	ProvisioningRefusal_REASON_IDENTITY_MISMATCH ProvisioningRefusal_Reason = 9
+	// A broker's JWT names another organization or cluster than the
+	// BrokerToken with the JWT's ID, or no broker token has that ID.
+	// Recorded only when a broker token has it.
+	ProvisioningRefusal_REASON_WRONG_CLUSTER ProvisioningRefusal_Reason = 10
+	// The broker token's cluster is deleted.
+	ProvisioningRefusal_REASON_CLUSTER_DELETED ProvisioningRefusal_Reason = 11
+	// The broker reported another cluster identity, the UID of its
+	// `kube-system` namespace, than the cluster's broker_identity, or than
+	// the identity its BOUND token is bound to. It is a broker of another
+	// cluster. Install it on the cluster the token names, or register its
+	// cluster as a cluster of its own.
+	ProvisioningRefusal_REASON_CLUSTER_IDENTITY_MISMATCH ProvisioningRefusal_Reason = 12
 )
 
 // Enum value maps for ProvisioningRefusal_Reason.
 var (
 	ProvisioningRefusal_Reason_name = map[int32]string{
-		0: "REASON_UNSPECIFIED",
-		1: "REASON_BAD_SIGNATURE",
-		2: "REASON_WRONG_PROJECT",
-		3: "REASON_PROJECT_DELETED",
-		4: "REASON_CANCELLED",
-		5: "REASON_SPENT",
-		6: "REASON_EXPIRED",
-		7: "REASON_KEY_MISMATCH",
-		8: "REASON_KEY_IN_USE",
-		9: "REASON_IDENTITY_MISMATCH",
+		0:  "REASON_UNSPECIFIED",
+		1:  "REASON_BAD_SIGNATURE",
+		2:  "REASON_WRONG_PROJECT",
+		3:  "REASON_PROJECT_DELETED",
+		4:  "REASON_CANCELLED",
+		5:  "REASON_SPENT",
+		6:  "REASON_EXPIRED",
+		7:  "REASON_KEY_MISMATCH",
+		8:  "REASON_KEY_IN_USE",
+		9:  "REASON_IDENTITY_MISMATCH",
+		10: "REASON_WRONG_CLUSTER",
+		11: "REASON_CLUSTER_DELETED",
+		12: "REASON_CLUSTER_IDENTITY_MISMATCH",
 	}
 	ProvisioningRefusal_Reason_value = map[string]int32{
-		"REASON_UNSPECIFIED":       0,
-		"REASON_BAD_SIGNATURE":     1,
-		"REASON_WRONG_PROJECT":     2,
-		"REASON_PROJECT_DELETED":   3,
-		"REASON_CANCELLED":         4,
-		"REASON_SPENT":             5,
-		"REASON_EXPIRED":           6,
-		"REASON_KEY_MISMATCH":      7,
-		"REASON_KEY_IN_USE":        8,
-		"REASON_IDENTITY_MISMATCH": 9,
+		"REASON_UNSPECIFIED":               0,
+		"REASON_BAD_SIGNATURE":             1,
+		"REASON_WRONG_PROJECT":             2,
+		"REASON_PROJECT_DELETED":           3,
+		"REASON_CANCELLED":                 4,
+		"REASON_SPENT":                     5,
+		"REASON_EXPIRED":                   6,
+		"REASON_KEY_MISMATCH":              7,
+		"REASON_KEY_IN_USE":                8,
+		"REASON_IDENTITY_MISMATCH":         9,
+		"REASON_WRONG_CLUSTER":             10,
+		"REASON_CLUSTER_DELETED":           11,
+		"REASON_CLUSTER_IDENTITY_MISMATCH": 12,
 	}
 )
 
@@ -453,7 +471,8 @@ func (x *ProvisioningToken) GetInstallFetchTime() *timestamppb.Timestamp {
 }
 
 // ProvisioningRefusal is one mint that the console refused. The console
-// records it on the token the provisioning JWT names. A refusal whose JWT
+// records it on the token the provisioning JWT names, a ProvisioningToken
+// or a BrokerToken. A refusal whose JWT
 // does not verify, or names no token the console issued, names nothing the
 // console can trust, so it is recorded on no token; the console logs it for
 // Holos staff.
@@ -467,9 +486,12 @@ type ProvisioningRefusal struct {
 	Identity string `protobuf:"bytes,3,opt,name=identity,proto3" json:"identity,omitempty"`
 	// The NATS public key the site gave, from its fact
 	// `machine_room.server.public_nkey`.
-	PublicNkey    string `protobuf:"bytes,4,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	PublicNkey string `protobuf:"bytes,4,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
+	// The cluster identity a broker gave, the UID of its `kube-system`
+	// namespace. Empty for a refusal of a placement's site.
+	ClusterIdentity string `protobuf:"bytes,5,opt,name=cluster_identity,json=clusterIdentity,proto3" json:"cluster_identity,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ProvisioningRefusal) Reset() {
@@ -526,6 +548,13 @@ func (x *ProvisioningRefusal) GetIdentity() string {
 func (x *ProvisioningRefusal) GetPublicNkey() string {
 	if x != nil {
 		return x.PublicNkey
+	}
+	return ""
+}
+
+func (x *ProvisioningRefusal) GetClusterIdentity() string {
+	if x != nil {
+		return x.ClusterIdentity
 	}
 	return ""
 }
@@ -865,14 +894,15 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x0fSTATE_CANCELLED\x10\x03\x12\x11\n" +
 	"\rSTATE_EXPIRED\x10\x04\x12\x0f\n" +
 	"\vSTATE_BOUND\x10\x05:\xa3\x01\xeaA\x9f\x01\n" +
-	"#console.holos.run/ProvisioningToken\x12Qprojects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xea\x03\n" +
+	"#console.holos.run/ProvisioningToken\x12Qprojects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xf7\x04\n" +
 	"\x13ProvisioningRefusal\x12J\n" +
 	"\x06reason\x18\x01 \x01(\x0e2,.holos.console.v1.ProvisioningRefusal.ReasonB\x04\xe2A\x01\x03R\x06reason\x12A\n" +
 	"\vrefuse_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"refuseTime\x12 \n" +
 	"\bidentity\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\bidentity\x12%\n" +
 	"\vpublic_nkey\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\n" +
-	"publicNkey\"\xfa\x01\n" +
+	"publicNkey\x12/\n" +
+	"\x10cluster_identity\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x0fclusterIdentity\"\xd6\x02\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REASON_BAD_SIGNATURE\x10\x01\x12\x18\n" +
@@ -883,7 +913,11 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x0eREASON_EXPIRED\x10\x06\x12\x17\n" +
 	"\x13REASON_KEY_MISMATCH\x10\a\x12\x15\n" +
 	"\x11REASON_KEY_IN_USE\x10\b\x12\x1c\n" +
-	"\x18REASON_IDENTITY_MISMATCH\x10\t\"_\n" +
+	"\x18REASON_IDENTITY_MISMATCH\x10\t\x12\x18\n" +
+	"\x14REASON_WRONG_CLUSTER\x10\n" +
+	"\x12\x1a\n" +
+	"\x16REASON_CLUSTER_DELETED\x10\v\x12$\n" +
+	" REASON_CLUSTER_IDENTITY_MISMATCH\x10\f\"_\n" +
 	"\x1bGetProvisioningTokenRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe2A\x01\x02\xfaA%\n" +
 	"#console.holos.run/ProvisioningTokenR\x04name\"\xad\x01\n" +

@@ -79,9 +79,11 @@ service ClusterService {
 //
 // A cluster is unmanaged until a broker enrolls on it, and managed after.
 // An unmanaged cluster is only a label: the console reaches nothing on it
-// but the agents of its placements. When a Cluster Admin enrolls a broker,
-// the broker reports the real cluster's identity and the console records it
-// in broker_identity. A project's owners confirm before a placement made
+// but the agents of its placements. A Cluster Admin enrolls a broker with a
+// BrokerToken. When the broker enrolls, it reports the real cluster's
+// identity, the UID of its `kube-system` namespace, and the console records
+// it in broker_identity. A broker that reports another identity for the
+// cluster is refused. A project's owners confirm before a placement made
 // while the cluster was unmanaged is handed to the broker.
 message Cluster {
   option (google.api.resource) = {
@@ -99,6 +101,22 @@ message Cluster {
     STATE_UNMANAGED = 1;
     // A broker is enrolled on the cluster.
     STATE_MANAGED = 2;
+  }
+
+  // BrokerConnectionState says whether a cluster's broker reaches the hub.
+  // The server computes it when it reads the cluster, from
+  // broker_last_seen_time.
+  enum BrokerConnectionState {
+    // The state is not set.
+    BROKER_CONNECTION_STATE_UNSPECIFIED = 0;
+    // No broker is enrolled on the cluster.
+    BROKER_CONNECTION_STATE_NO_BROKER = 1;
+    // A broker enrolled, but the hub has not seen it yet.
+    BROKER_CONNECTION_STATE_NOT_SEEN = 2;
+    // The hub saw the broker connected within the last 15 minutes.
+    BROKER_CONNECTION_STATE_CONNECTED = 3;
+    // The hub last saw the broker connected more than 15 minutes ago.
+    BROKER_CONNECTION_STATE_STALE = 4;
   }
 
   // The resource name of the cluster, such as
@@ -120,7 +138,8 @@ message Cluster {
   State state = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The identity of the real cluster, as its broker reported it when it
-  // enrolled. Empty until a broker enrolls.
+  // enrolled: the UID of the cluster's `kube-system` namespace. Empty until a
+  // broker enrolls. It never changes after.
   string broker_identity = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the cluster was registered.
@@ -137,6 +156,17 @@ message Cluster {
   // cluster, for display. Empty when the sign-in did not name one, and
   // when Holos staff registered it.
   string creator_email = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the cluster's broker reaches the hub.
+  BrokerConnectionState broker_connection_state = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the first broker enrolled on the cluster and the console recorded
+  // broker_identity. Unset until then.
+  google.protobuf.Timestamp broker_enroll_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the hub last saw the cluster's current broker connected. Unset
+  // until it first connects. The console checks about once a minute.
+  google.protobuf.Timestamp broker_last_seen_time = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.
