@@ -80,7 +80,7 @@ type ProvisioningServiceClient interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	// 10. No agent and no broker has the site's NATS public key, a revoked
+	//  10. No agent and no broker has the site's NATS public key, a revoked
 	//     one included. The console never gives a key to a second agent or
 	//     to a broker, so a key it revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
@@ -137,9 +137,10 @@ type ProvisioningServiceClient interface {
 	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//     aip.dev/not-precedent: The service is private and served only over
-	//     Connect on the console's internal listener. It has no HTTP
-	//     bindings, so that no gateway can expose it. --)
+	//
+	//	aip.dev/not-precedent: The service is private and served only over
+	//	Connect on the console's internal listener. It has no HTTP
+	//	bindings, so that no gateway can expose it. --)
 	MintAgentUser(context.Context, *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error)
 	// Mints the NATS user of a cluster's broker that enrolls with a broker
 	// token, holos.console.v1.BrokerToken. The helper calls it in place of
@@ -161,9 +162,9 @@ type ProvisioningServiceClient interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	// 10. The cluster identity is the one the token is bound to, and the
+	//  10. The cluster identity is the one the token is bound to, and the
 	//     cluster's broker_identity when it has one.
-	// 11. No agent and no other broker has the broker's NATS public key, a
+	//  11. No agent and no other broker has the broker's NATS public key, a
 	//     revoked one included. Only the first bind checks this. Of an
 	//     agent's mint and a broker's bind with one key at once, the second
 	//     is refused, and MintAgentUser refuses a key a broker has.
@@ -209,9 +210,10 @@ type ProvisioningServiceClient interface {
 	// holos.console.v1.BrokerToken.refusals, as MintAgentUser does.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//     aip.dev/not-precedent: The service is private and served only over
-	//     Connect on the console's internal listener. It has no HTTP
-	//     bindings, so that no gateway can expose it. --)
+	//
+	//	aip.dev/not-precedent: The service is private and served only over
+	//	Connect on the console's internal listener. It has no HTTP
+	//	bindings, so that no gateway can expose it. --)
 	MintBrokerUser(context.Context, *connect.Request[v1.MintBrokerUserRequest]) (*connect.Response[v1.MintBrokerUserResponse], error)
 }
 
@@ -281,7 +283,7 @@ type ProvisioningServiceHandler interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	// 10. No agent and no broker has the site's NATS public key, a revoked
+	//  10. No agent and no broker has the site's NATS public key, a revoked
 	//     one included. The console never gives a key to a second agent or
 	//     to a broker, so a key it revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
@@ -338,9 +340,10 @@ type ProvisioningServiceHandler interface {
 	// it issued is logged for Holos staff only.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//     aip.dev/not-precedent: The service is private and served only over
-	//     Connect on the console's internal listener. It has no HTTP
-	//     bindings, so that no gateway can expose it. --)
+	//
+	//	aip.dev/not-precedent: The service is private and served only over
+	//	Connect on the console's internal listener. It has no HTTP
+	//	bindings, so that no gateway can expose it. --)
 	MintAgentUser(context.Context, *connect.Request[v1.MintAgentUserRequest]) (*connect.Response[v1.MintAgentUserResponse], error)
 	// Mints the NATS user of a cluster's broker that enrolls with a broker
 	// token, holos.console.v1.BrokerToken. The helper calls it in place of
@@ -362,9 +365,9 @@ type ProvisioningServiceHandler interface {
 	//     that was never bound expires.
 	//  8. The token is not bound to another NATS public key.
 	//  9. The token is not bound to another identity.
-	// 10. The cluster identity is the one the token is bound to, and the
+	//  10. The cluster identity is the one the token is bound to, and the
 	//     cluster's broker_identity when it has one.
-	// 11. No agent and no other broker has the broker's NATS public key, a
+	//  11. No agent and no other broker has the broker's NATS public key, a
 	//     revoked one included. Only the first bind checks this. Of an
 	//     agent's mint and a broker's bind with one key at once, the second
 	//     is refused, and MintAgentUser refuses a key a broker has.
@@ -410,9 +413,10 @@ type ProvisioningServiceHandler interface {
 	// holos.console.v1.BrokerToken.refusals, as MintAgentUser does.
 	//
 	// (-- api-linter: core::0127::http-annotation=disabled
-	//     aip.dev/not-precedent: The service is private and served only over
-	//     Connect on the console's internal listener. It has no HTTP
-	//     bindings, so that no gateway can expose it. --)
+	//
+	//	aip.dev/not-precedent: The service is private and served only over
+	//	Connect on the console's internal listener. It has no HTTP
+	//	bindings, so that no gateway can expose it. --)
 	MintBrokerUser(context.Context, *connect.Request[v1.MintBrokerUserRequest]) (*connect.Response[v1.MintBrokerUserResponse], error)
 }
 
