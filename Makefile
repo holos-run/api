@@ -34,9 +34,10 @@ breaking: ## Check for breaking changes against main.
 	buf breaking --against '$(BREAKING_AGAINST)'
 
 .PHONY: test
-test: ## Build and vet the generated code.
+test: ## Build, vet and test the Go code.
 	go build ./...
 	go vet ./...
+	go test ./...
 
 .PHONY: help
 help: ## Show this help.

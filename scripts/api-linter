@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs Google's api-linter over the protos of holos.api.v1,
-# holos.console.v1 and holos.console.provisioning.v1. buf export writes the
+# holos.console.v1, holos.console.provisioning.v1 and
+# holos.console.delegation.v1. buf export writes the
 # module and its dependencies, such as googleapis, into a temporary
 # directory, so api-linter can resolve every import.
 set -euo pipefail
@@ -14,4 +15,5 @@ cd "$tmp"
 api-linter --set-exit-status --output-format=summary \
   holos/api/v1/*.proto \
   holos/console/v1/*.proto \
-  holos/console/provisioning/v1/*.proto
+  holos/console/provisioning/v1/*.proto \
+  holos/console/delegation/v1/*.proto

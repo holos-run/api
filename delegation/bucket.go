@@ -1,0 +1,144 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package delegation
+
+import (
+	"fmt"
+	"strings"
+)
+
+const (
+	// KeyPrefix is the prefix of the CONFIG bucket key of a record for an
+	// object. The full key is
+	// `holos.console.delegations.{project}.{api_group}.{kind}.{name}`.
+	KeyPrefix = "holos.console.delegations"
+	// OwnersKeyPrefix is the prefix of the CONFIG bucket key of a project's
+	// owner change. The full key is `holos.console.owners.{project}`.
+	OwnersKeyPrefix = "holos.console.owners"
+	// AnswerSubject is the Machine Room submission subject of the broker's
+	// Answer.
+	AnswerSubject = "holos.console.delegation.answer"
+)
+
+// EnvelopeKey returns the CONFIG bucket key of the envelope of a record for
+// the object o: `holos.console.delegations.{project}.{api_group}.{kind}.{name}`,
+// with every `.` of the API group and the name written as `_`. Neither may
+// hold a `_`, so the key reads back with ParseEnvelopeKey. The placement is
+// not part of the key: the bucket is the cluster's broker's. One key per
+// object makes one live record per object.
+func EnvelopeKey(o ObjectRef) (string, error) {
+	if err := o.Validate(); err != nil {
+		return "", err
+	}
+	return strings.Join([]string{
+		KeyPrefix,
+		o.Project,
+		strings.ReplaceAll(o.APIGroup, ".", "_"),
+		o.Kind,
+		strings.ReplaceAll(o.Name, ".", "_"),
+	}, "."), nil
+}
+
+// ParseEnvelopeKey parses a key that EnvelopeKey made. The ObjectRef it
+// returns has no placement.
+func ParseEnvelopeKey(key string) (ObjectRef, error) {
+	rest, ok := strings.CutPrefix(key, KeyPrefix+".")
+	if !ok {
+		return ObjectRef{}, fmt.Errorf("key %q does not start with %s", key, KeyPrefix)
+	}
+	parts := strings.Split(rest, ".")
+	if len(parts) != 4 {
+		return ObjectRef{}, fmt.Errorf("key %q does not have 4 tokens after %s", key, KeyPrefix)
+	}
+	o := ObjectRef{
+		Project:  parts[0],
+		APIGroup: strings.ReplaceAll(parts[1], "_", "."),
+		Kind:     parts[2],
+		Name:     strings.ReplaceAll(parts[3], "_", "."),
+	}
+	// Check every part but the placement, which the key does not hold.
+	check := o
+	check.Placement = o.Project
+	if err := check.Validate(); err != nil {
+		return ObjectRef{}, fmt.Errorf("key %q: %w", key, err)
+	}
+	return o, nil
+}
+
+// OwnersKey returns the CONFIG bucket key of a project's owner change,
+// `holos.console.owners.{project}`.
+func OwnersKey(project string) (string, error) {
+	if err := ValidID(project); err != nil {
+		return "", err
+	}
+	return OwnersKeyPrefix + "." + project, nil
+}
+
+// Key returns the CONFIG bucket key of the record's envelope: OwnersKey
+// for an owner change and EnvelopeKey for any other purpose.
+func (c Claims) Key() (string, error) {
+	if c.Purpose == PurposeOwnerChange {
+		return OwnersKey(c.Project)
+	}
+	return EnvelopeKey(c.ObjectRef)
+}
+
+// MatchesObject reports whether an object, by its API group, kind,
+// namespace and name, is the record's object. The namespace must be the
+// record's project. An owner change matches no object. The error wraps
+// ErrObjectMismatch.
+func (c Claims) MatchesObject(apiGroup, kind, namespace, name string) error {
+	if c.Purpose == PurposeOwnerChange {
+		return fmt.Errorf("%w: an owner-change record names no object", ErrObjectMismatch)
+	}
+	got := ObjectRef{Project: namespace, Placement: c.Placement, APIGroup: apiGroup, Kind: kind, Name: name}
+	if got != c.ObjectRef {
+		return fmt.Errorf("%w: object %s/%s %s/%s, record %s/%s %s/%s", ErrObjectMismatch,
+			apiGroup, kind, namespace, name, c.APIGroup, c.Kind, c.Project, c.Name)
+	}
+	return nil
+}
+
+// CheckEnvelope checks that an envelope's instance fits its record's
+// purpose, and returns the purpose. An envelope at an object's key is a
+// contract write or a first write when it carries an instance, and a
+// contract delete when it carries none (instance nil or empty). A write's
+// instance must be the record's object, as MatchesInstance checks. A
+// delete that carries an instance, a write that carries none, or an owner
+// change that carries one wraps ErrPurposeMismatch.
+func CheckEnvelope(c Claims, instance map[string]any) error {
+	has := len(instance) > 0
+	switch c.Purpose {
+	case PurposeContractWrite, PurposeFirstWrite:
+		if !has {
+			return fmt.Errorf("%w: a %s envelope carries no instance", ErrPurposeMismatch, c.Purpose)
+		}
+		return c.MatchesInstance(instance)
+	case PurposeContractDelete, PurposeOwnerChange:
+		if has {
+			return fmt.Errorf("%w: a %s envelope carries an instance", ErrPurposeMismatch, c.Purpose)
+		}
+		return nil
+	}
+	return fmt.Errorf("%w: purpose %q is not known", ErrInvalidRecord, c.Purpose)
+}
+
+// MatchesInstance reports whether a Kubernetes object, as a JSON object
+// decoded into a map, such as google.protobuf.Struct's AsMap gives, is the
+// record's object. It reads apiVersion, kind, metadata.namespace and
+// metadata.name. The namespace must be set. The error wraps
+// ErrObjectMismatch.
+func (c Claims) MatchesInstance(obj map[string]any) error {
+	apiVersion, _ := obj["apiVersion"].(string)
+	kind, _ := obj["kind"].(string)
+	meta, _ := obj["metadata"].(map[string]any)
+	namespace, _ := meta["namespace"].(string)
+	name, _ := meta["name"].(string)
+	group, _, ok := strings.Cut(apiVersion, "/")
+	if !ok {
+		// A core group apiVersion, such as v1, has no group.
+		group = ""
+	}
+	return c.MatchesObject(group, kind, namespace, name)
+}

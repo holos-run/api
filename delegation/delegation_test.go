@@ -1,0 +1,648 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package delegation
+
+import (
+	"crypto/ecdsa"
+	"crypto/ed25519"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/rsa"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	jose "github.com/go-jose/go-jose/v4"
+	delegationv1 "github.com/holos-run/api/gen/holos/console/delegation/v1"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
+)
+
+const (
+	testIssuer    = "https://console.holos.build"
+	testAudience  = "0f8b6c1e-5b0a-4c55-9d2e-2a3f1c7d9e01"
+	testRequestID = "3d6f0a8e-2b1c-4e5f-9a7b-1c2d3e4f5a6b"
+)
+
+var testNow = time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
+
+func newKey(t *testing.T, kid string, alg jose.SignatureAlgorithm) jose.JSONWebKey {
+	t.Helper()
+	var key any
+	var err error
+	switch alg {
+	case jose.EdDSA:
+		_, key, err = ed25519.GenerateKey(rand.Reader)
+	case jose.ES256:
+		key, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	case jose.RS256, jose.PS256:
+		key, err = rsa.GenerateKey(rand.Reader, 2048)
+	default:
+		t.Fatalf("no generator for %s", alg)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return jose.JSONWebKey{Key: key, KeyID: kid, Algorithm: string(alg), Use: "sig"}
+}
+
+func keySet(keys ...jose.JSONWebKey) *jose.JSONWebKeySet {
+	set := &jose.JSONWebKeySet{}
+	for _, k := range keys {
+		set.Keys = append(set.Keys, k.Public())
+	}
+	return set
+}
+
+func claimsFor(p Purpose) Claims {
+	c := Claims{
+		Issuer:        testIssuer,
+		Audience:      testAudience,
+		Subject:       "user_01HXYZABCDEFGHJKMNPQRSTVWX",
+		Email:         "jane@example.com",
+		EmailVerified: true,
+		Purpose:       p,
+		ObjectRef: ObjectRef{
+			Project:   "checkout",
+			Placement: "dev-east",
+			APIGroup:  "contracts.holos.run",
+			Kind:      "ProjectContract",
+			Name:      "default",
+		},
+	}
+	c.SetRequestID(testRequestID)
+	c.SetIssueTime(testNow.Add(-time.Minute))
+	switch p {
+	case PurposeContractWrite, PurposeContractDelete:
+		c.Groups = []string{OwnerGroup("checkout")}
+	case PurposeFirstWrite:
+		c.Groups = []string{ClaimersGroup}
+	case PurposeOwnerChange:
+		c.APIGroup, c.Kind, c.Name = "", "", ""
+		c.Owners = []string{"jane@example.com", "joe@example.com"}
+		c.OwnersGeneration = 7
+	}
+	return c
+}
+
+func opts(p Purpose) VerifyOptions {
+	return VerifyOptions{Issuer: testIssuer, Audience: testAudience, Purposes: []Purpose{p}, Now: testNow}
+}
+
+func TestRoundTrip(t *testing.T) {
+	for _, alg := range []jose.SignatureAlgorithm{jose.EdDSA, jose.ES256, jose.RS256, jose.PS256} {
+		key := newKey(t, "console-"+strings.ToLower(string(alg)), alg)
+		other := newKey(t, "other", jose.EdDSA)
+		keys := keySet(other, key)
+		for _, p := range Purposes {
+			t.Run(string(alg)+"/"+string(p), func(t *testing.T) {
+				want := claimsFor(p)
+				token, err := Sign(want, key)
+				if err != nil {
+					t.Fatal(err)
+				}
+				jws, err := jose.ParseSignedCompact(token, Algorithms)
+				if err != nil {
+					t.Fatal(err)
+				}
+				h := jws.Signatures[0].Header
+				if h.KeyID != key.KeyID || h.Algorithm != string(alg) || h.ExtraHeaders["typ"] != TokenType {
+					t.Fatalf("header kid %q alg %q typ %v", h.KeyID, h.Algorithm, h.ExtraHeaders["typ"])
+				}
+				got, err := Verify(token, keys, opts(p))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !jsonEqual(t, got, want) {
+					t.Fatalf("got %+v, want %+v", got, want)
+				}
+				if p != PurposeOwnerChange {
+					if err := got.MatchesObject("contracts.holos.run", "ProjectContract", "checkout", "default"); err != nil {
+						t.Fatal(err)
+					}
+				}
+			})
+		}
+	}
+}
+
+func jsonEqual(t *testing.T, a, b any) bool {
+	t.Helper()
+	ja, err := json.Marshal(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jb, err := json.Marshal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(ja) == string(jb)
+}
+
+func TestClaimNames(t *testing.T) {
+	b, err := json.Marshal(claimsFor(PurposeContractWrite))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		ClaimIssuer, ClaimAudience, ClaimSubject, ClaimEmail, ClaimEmailVerified,
+		ClaimGroups, ClaimPurpose, ClaimProject, ClaimPlacement, ClaimAPIGroup,
+		ClaimKind, ClaimName, ClaimRequestID, ClaimJWTID, ClaimIssuedAt, ClaimExpiry,
+	} {
+		if _, ok := m[name]; !ok {
+			t.Errorf("claim %q missing from %s", name, b)
+		}
+	}
+	// The object and the purpose are top-level strings, for the
+	// authenticator's extra mapping.
+	for _, name := range []string{ClaimPurpose, ClaimProject, ClaimPlacement, ClaimAPIGroup, ClaimKind, ClaimName, ClaimRequestID} {
+		if _, ok := m[name].(string); !ok {
+			t.Errorf("claim %q is not a string", name)
+		}
+	}
+	if len(m) != 16 {
+		t.Errorf("%d claims, want 16: %s", len(m), b)
+	}
+	if m[ClaimExpiry].(float64)-m[ClaimIssuedAt].(float64) != 600 {
+		t.Errorf("lifetime is not 600s")
+	}
+
+	b, _ = json.Marshal(claimsFor(PurposeOwnerChange))
+	m = nil
+	_ = json.Unmarshal(b, &m)
+	for _, name := range []string{ClaimOwners, ClaimOwnersGeneration} {
+		if _, ok := m[name]; !ok {
+			t.Errorf("owner change: claim %q missing from %s", name, b)
+		}
+	}
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName} {
+		if _, ok := m[name]; ok {
+			t.Errorf("owner change: claim %q present in %s", name, b)
+		}
+	}
+}
+
+func TestBadShapes(t *testing.T) {
+	tests := []struct {
+		name    string
+		purpose Purpose
+		mutate  func(*Claims)
+	}{
+		{"two groups", PurposeContractWrite, func(c *Claims) { c.Groups = append(c.Groups, OwnerGroup("other")) }},
+		{"no group", PurposeContractWrite, func(c *Claims) { c.Groups = nil }},
+		{"another project's owner group", PurposeContractWrite, func(c *Claims) { c.Groups = []string{OwnerGroup("other")} }},
+		{"claimers group on a contract write", PurposeContractWrite, func(c *Claims) { c.Groups = []string{ClaimersGroup} }},
+		{"owner group on a first write", PurposeFirstWrite, func(c *Claims) { c.Groups = []string{OwnerGroup("checkout")} }},
+		{"owner group on an owner change", PurposeOwnerChange, func(c *Claims) { c.Groups = []string{OwnerGroup("checkout")} }},
+		{"claimers group on a delete", PurposeContractDelete, func(c *Claims) { c.Groups = []string{ClaimersGroup} }},
+		{"uppercase email", PurposeContractWrite, func(c *Claims) { c.Email = "Jane@example.com" }},
+		{"not an email", PurposeContractWrite, func(c *Claims) { c.Email = "jane" }},
+		{"unverified email", PurposeContractWrite, func(c *Claims) { c.EmailVerified = false }},
+		{"subject not a WorkOS user", PurposeContractWrite, func(c *Claims) { c.Subject = "jane" }},
+		{"no issuer", PurposeContractWrite, func(c *Claims) { c.Issuer = "" }},
+		{"no audience", PurposeContractWrite, func(c *Claims) { c.Audience = "" }},
+		{"unknown purpose", PurposeContractWrite, func(c *Claims) { c.Purpose = "contract-read" }},
+		{"lifetime 11 minutes", PurposeContractWrite, func(c *Claims) { c.Expiry += 60 }},
+		{"lifetime 9 minutes", PurposeContractWrite, func(c *Claims) { c.Expiry -= 60 }},
+		{"jti mismatch", PurposeContractWrite, func(c *Claims) { c.ID = "9d6f0a8e-2b1c-4e5f-9a7b-1c2d3e4f5a6b" }},
+		{"request id not a uuid", PurposeContractWrite, func(c *Claims) { c.SetRequestID("req-1") }},
+		{"uppercase request id", PurposeContractWrite, func(c *Claims) { c.SetRequestID(strings.ToUpper(testRequestID)) }},
+		{"bad project", PurposeContractWrite, func(c *Claims) { c.Project = "Checkout"; c.Groups = []string{OwnerGroup("Checkout")} }},
+		{"reserved project", PurposeContractWrite, func(c *Claims) { c.Project = "kube-system"; c.Groups = []string{OwnerGroup("kube-system")} }},
+		{"project too short", PurposeContractWrite, func(c *Claims) { c.Project = "c"; c.Groups = []string{OwnerGroup("c")} }},
+		{"bad placement", PurposeContractWrite, func(c *Claims) { c.Placement = "project-east" }},
+		{"no api group", PurposeContractWrite, func(c *Claims) { c.APIGroup = "" }},
+		{"api group without a dot", PurposeContractWrite, func(c *Claims) { c.APIGroup = "apps" }},
+		{"lowercase kind", PurposeContractWrite, func(c *Claims) { c.Kind = "projectContract" }},
+		{"bad name", PurposeContractWrite, func(c *Claims) { c.Name = "Default_1" }},
+		{"owners on a write", PurposeContractWrite, func(c *Claims) { c.Owners = []string{"jane@example.com"} }},
+		{"generation on a write", PurposeContractWrite, func(c *Claims) { c.OwnersGeneration = 1 }},
+		{"object on an owner change", PurposeOwnerChange, func(c *Claims) { c.Kind = "ProjectContract" }},
+		{"generation 0 on an owner change", PurposeOwnerChange, func(c *Claims) { c.OwnersGeneration = 0 }},
+		{"unsorted owners", PurposeOwnerChange, func(c *Claims) { c.Owners = []string{"joe@example.com", "jane@example.com"} }},
+		{"repeated owner", PurposeOwnerChange, func(c *Claims) { c.Owners = []string{"jane@example.com", "jane@example.com"} }},
+		{"uppercase owner", PurposeOwnerChange, func(c *Claims) { c.Owners = []string{"Jane@example.com"} }},
+		{"no owners", PurposeOwnerChange, func(c *Claims) { c.Owners = nil }},
+	}
+	key := newKey(t, "console-1", jose.EdDSA)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := claimsFor(tt.purpose)
+			tt.mutate(&c)
+			if err := c.Validate(testNow); !errors.Is(err, ErrInvalidRecord) {
+				t.Fatalf("Validate: %v, want ErrInvalidRecord", err)
+			}
+			if _, err := Sign(c, key); !errors.Is(err, ErrInvalidRecord) {
+				t.Fatalf("Sign: %v, want ErrInvalidRecord", err)
+			}
+			// A record signed in spite of its shape is refused by Verify.
+			token := signRaw(t, c, key, nil)
+			_, err := Verify(token, keySet(key), opts(c.Purpose))
+			if err == nil {
+				t.Fatal("Verify accepted it")
+			}
+			// An empty iss or aud, or an unknown purpose, is refused as the
+			// wrong one before the shape is checked.
+			if c.Purpose.Valid() && c.Issuer == testIssuer && c.Audience == testAudience && !errors.Is(err, ErrInvalidRecord) {
+				t.Fatalf("Verify: %v, want ErrInvalidRecord", err)
+			}
+		})
+	}
+}
+
+// signRaw signs any payload, skipping the checks of Sign, the way a forger
+// or a buggy signer would.
+func signRaw(t *testing.T, payload any, key jose.JSONWebKey, opts *jose.SignerOptions) string {
+	t.Helper()
+	b, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts == nil {
+		opts = &jose.SignerOptions{}
+	}
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.SignatureAlgorithm(key.Algorithm), Key: &key}, opts.WithType(TokenType))
+	if err != nil {
+		t.Fatal(err)
+	}
+	jws, err := signer.Sign(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := jws.CompactSerialize()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestVerifyRefusals(t *testing.T) {
+	key := newKey(t, "console-1", jose.EdDSA)
+	keys := keySet(key)
+	good, err := Sign(claimsFor(PurposeContractWrite), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	check := func(t *testing.T, token string, keys KeySet, o VerifyOptions, want error, reason delegationv1.Answer_Reason) {
+		t.Helper()
+		_, err := Verify(token, keys, o)
+		if !errors.Is(err, want) {
+			t.Fatalf("Verify: %v, want %v", err, want)
+		}
+		if got := Reason(err); got != reason {
+			t.Fatalf("Reason: %v, want %v", got, reason)
+		}
+	}
+
+	t.Run("wrong audience", func(t *testing.T) {
+		o := opts(PurposeContractWrite)
+		o.Audience = "another-cluster"
+		check(t, good, keys, o, ErrWrongAudience, delegationv1.Answer_REASON_WRONG_AUDIENCE)
+	})
+	t.Run("wrong issuer", func(t *testing.T) {
+		o := opts(PurposeContractWrite)
+		o.Issuer = testIssuer + "/"
+		check(t, good, keys, o, ErrWrongIssuer, delegationv1.Answer_REASON_WRONG_ISSUER)
+	})
+	t.Run("expired", func(t *testing.T) {
+		o := opts(PurposeContractWrite)
+		o.Now = testNow.Add(Lifetime)
+		check(t, good, keys, o, ErrExpired, delegationv1.Answer_REASON_RECORD_EXPIRED)
+	})
+	t.Run("issued in the future", func(t *testing.T) {
+		o := opts(PurposeContractWrite)
+		o.Now = testNow.Add(-time.Minute - ClockSkew - time.Second)
+		check(t, good, keys, o, ErrInvalidRecord, delegationv1.Answer_REASON_INVALID_RECORD)
+	})
+	t.Run("wrong purpose", func(t *testing.T) {
+		check(t, good, keys, opts(PurposeContractDelete), ErrPurposeMismatch, delegationv1.Answer_REASON_PURPOSE_MISMATCH)
+		check(t, good, keys, opts(PurposeFirstWrite), ErrPurposeMismatch, delegationv1.Answer_REASON_PURPOSE_MISMATCH)
+	})
+	t.Run("wrong kid", func(t *testing.T) {
+		other := newKey(t, "console-2", jose.EdDSA)
+		check(t, good, keySet(other), opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("right kid, other key", func(t *testing.T) {
+		other := newKey(t, "console-1", jose.EdDSA)
+		check(t, good, keySet(other), opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("key bound to another algorithm", func(t *testing.T) {
+		pub := key.Public()
+		pub.Algorithm = string(jose.ES256)
+		check(t, good, &jose.JSONWebKeySet{Keys: []jose.JSONWebKey{pub}}, opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("alg none", func(t *testing.T) {
+		header := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none","kid":"console-1","typ":"JWT"}`))
+		parts := strings.Split(good, ".")
+		check(t, header+"."+parts[1]+".", keys, opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("alg HS256", func(t *testing.T) {
+		hmac := jose.JSONWebKey{Key: []byte(strings.Repeat("k", 32)), KeyID: "console-1", Algorithm: string(jose.HS256)}
+		token := signRaw(t, claimsFor(PurposeContractWrite), hmac, nil)
+		check(t, token, keys, opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("no kid", func(t *testing.T) {
+		nokid := key
+		nokid.KeyID = ""
+		token := signRaw(t, claimsFor(PurposeContractWrite), nokid, nil)
+		check(t, token, keys, opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("tampered payload", func(t *testing.T) {
+		c := claimsFor(PurposeContractWrite)
+		c.Name = "other"
+		b, _ := json.Marshal(c)
+		parts := strings.Split(good, ".")
+		token := parts[0] + "." + base64.RawURLEncoding.EncodeToString(b) + "." + parts[2]
+		check(t, token, keys, opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("unknown claim", func(t *testing.T) {
+		b, _ := json.Marshal(claimsFor(PurposeContractWrite))
+		var m map[string]any
+		_ = json.Unmarshal(b, &m)
+		m["holos_role"] = "admin"
+		check(t, signRaw(t, m, key, nil), keys, opts(PurposeContractWrite), ErrInvalidRecord, delegationv1.Answer_REASON_INVALID_RECORD)
+	})
+	t.Run("audience as a list", func(t *testing.T) {
+		b, _ := json.Marshal(claimsFor(PurposeContractWrite))
+		var m map[string]any
+		_ = json.Unmarshal(b, &m)
+		m["aud"] = []string{testAudience}
+		check(t, signRaw(t, m, key, nil), keys, opts(PurposeContractWrite), ErrInvalidRecord, delegationv1.Answer_REASON_INVALID_RECORD)
+	})
+	t.Run("claim name in another case", func(t *testing.T) {
+		payload := strings.Replace(string(mustJSON(t, claimsFor(PurposeContractWrite))), `}`, `,"HOLOS_NAME":"other"}`, 1)
+		check(t, signRaw(t, json.RawMessage(payload), key, nil), keys, opts(PurposeContractWrite), ErrInvalidRecord, delegationv1.Answer_REASON_INVALID_RECORD)
+	})
+	t.Run("repeated claim", func(t *testing.T) {
+		payload := strings.Replace(string(mustJSON(t, claimsFor(PurposeContractWrite))), `}`, `,"holos_name":"other"}`, 1)
+		check(t, signRaw(t, json.RawMessage(payload), key, nil), keys, opts(PurposeContractWrite), ErrInvalidRecord, delegationv1.Answer_REASON_INVALID_RECORD)
+	})
+	t.Run("payload not an object", func(t *testing.T) {
+		check(t, signRaw(t, json.RawMessage(`["iss"]`), key, nil), keys, opts(PurposeContractWrite), ErrInvalidRecord, delegationv1.Answer_REASON_INVALID_RECORD)
+	})
+	t.Run("encryption key", func(t *testing.T) {
+		pub := key.Public()
+		pub.Use = "enc"
+		check(t, good, &jose.JSONWebKeySet{Keys: []jose.JSONWebKey{pub}}, opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+	t.Run("JSON serialization", func(t *testing.T) {
+		jws, err := jose.ParseSignedCompact(good, Algorithms)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check(t, jws.FullSerialize(), keys, opts(PurposeContractWrite), ErrBadSignature, delegationv1.Answer_REASON_BAD_SIGNATURE)
+	})
+}
+
+func TestSignRefusesKeys(t *testing.T) {
+	c := claimsFor(PurposeContractWrite)
+	key := newKey(t, "console-1", jose.EdDSA)
+
+	nokid := key
+	nokid.KeyID = ""
+	if _, err := Sign(c, nokid); err == nil {
+		t.Error("signed with a key without a kid")
+	}
+	if _, err := Sign(c, key.Public()); err == nil {
+		t.Error("signed with a public key")
+	}
+	hmac := jose.JSONWebKey{Key: []byte(strings.Repeat("k", 32)), KeyID: "h", Algorithm: string(jose.HS256)}
+	if _, err := Sign(c, hmac); err == nil {
+		t.Error("signed with HS256")
+	}
+	noalg := key
+	noalg.Algorithm = ""
+	if _, err := Sign(c, noalg); err == nil {
+		t.Error("signed with a key without an algorithm")
+	}
+}
+
+func TestGroups(t *testing.T) {
+	if got := OwnerGroup("checkout"); got != "/projects/checkout/roles/owner" {
+		t.Fatalf("OwnerGroup: %q", got)
+	}
+	if p, r, ok := ParseProjectGroup("/projects/checkout/roles/owner"); !ok || p != "checkout" || r != RoleOwner {
+		t.Fatalf("ParseProjectGroup: %q %q %v", p, r, ok)
+	}
+	for _, g := range []string{ClaimersGroup, "/projects/checkout/roles/admin", "/projects/kube-system/roles/owner", "projects/checkout/roles/owner", "/projects/checkout/roles/owner/x"} {
+		if _, _, ok := ParseProjectGroup(g); ok {
+			t.Errorf("ParseProjectGroup(%q) parsed", g)
+		}
+	}
+}
+
+func TestKeys(t *testing.T) {
+	o := ObjectRef{Project: "checkout", Placement: "dev-east", APIGroup: "contracts.holos.run", Kind: "ProjectContract", Name: "web.v1"}
+	key, err := EnvelopeKey(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "holos.console.delegations.checkout.contracts_holos_run.ProjectContract.web_v1"; key != want {
+		t.Fatalf("EnvelopeKey: %q, want %q", key, want)
+	}
+	back, err := ParseEnvelopeKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := o
+	want.Placement = ""
+	if back != want {
+		t.Fatalf("ParseEnvelopeKey: %+v, want %+v", back, want)
+	}
+	for _, bad := range []string{
+		"holos.console.delegations.checkout.contracts_holos_run.ProjectContract",
+		"holos.console.agents.checkout.contracts_holos_run.ProjectContract.web",
+		"holos.console.delegations.Checkout.contracts_holos_run.ProjectContract.web",
+		"holos.console.delegations.checkout.contracts_holos_run.ProjectContract.web.v1",
+	} {
+		if _, err := ParseEnvelopeKey(bad); err == nil {
+			t.Errorf("ParseEnvelopeKey(%q) parsed", bad)
+		}
+	}
+	if _, err := EnvelopeKey(ObjectRef{Project: "checkout", Placement: "dev-east"}); err == nil {
+		t.Error("EnvelopeKey of an empty object")
+	}
+
+	owners, err := OwnersKey("checkout")
+	if err != nil || owners != "holos.console.owners.checkout" {
+		t.Fatalf("OwnersKey: %q %v", owners, err)
+	}
+	if k, err := claimsFor(PurposeOwnerChange).Key(); err != nil || k != owners {
+		t.Fatalf("owner change Key: %q %v", k, err)
+	}
+	if k, err := claimsFor(PurposeContractDelete).Key(); err != nil || k != "holos.console.delegations.checkout.contracts_holos_run.ProjectContract.default" {
+		t.Fatalf("delete Key: %q %v", k, err)
+	}
+	if AnswerSubject != "holos.console.delegation.answer" {
+		t.Fatalf("AnswerSubject: %q", AnswerSubject)
+	}
+}
+
+func TestMatchesInstance(t *testing.T) {
+	c := claimsFor(PurposeContractWrite)
+	instance, err := structpb.NewStruct(map[string]any{
+		"apiVersion": "contracts.holos.run/v1alpha1",
+		"kind":       "ProjectContract",
+		"metadata":   map[string]any{"name": "default", "namespace": "checkout"},
+		"spec":       map[string]any{"replicas": 3},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.MatchesInstance(instance.AsMap()); err != nil {
+		t.Fatal(err)
+	}
+	for name, mutate := range map[string]func(m map[string]any){
+		"group":     func(m map[string]any) { m["apiVersion"] = "other.holos.run/v1alpha1" },
+		"core":      func(m map[string]any) { m["apiVersion"] = "v1" },
+		"kind":      func(m map[string]any) { m["kind"] = "Secret" },
+		"name":      func(m map[string]any) { m["metadata"].(map[string]any)["name"] = "other" },
+		"namespace": func(m map[string]any) { m["metadata"].(map[string]any)["namespace"] = "other" },
+		"no ns":     func(m map[string]any) { delete(m["metadata"].(map[string]any), "namespace") },
+	} {
+		m := instance.AsMap()
+		mutate(m)
+		if err := c.MatchesInstance(m); !errors.Is(err, ErrObjectMismatch) || Reason(err) != delegationv1.Answer_REASON_OBJECT_MISMATCH {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := claimsFor(PurposeOwnerChange).MatchesInstance(instance.AsMap()); !errors.Is(err, ErrObjectMismatch) {
+		t.Errorf("owner change matched an instance: %v", err)
+	}
+}
+
+func TestProto(t *testing.T) {
+	for _, p := range Purposes {
+		c := claimsFor(p)
+		m := c.Proto()
+		if m.GetPurpose() == delegationv1.Purpose_PURPOSE_UNSPECIFIED {
+			t.Fatalf("%s: unspecified purpose", p)
+		}
+		back, err := ClaimsFromProto(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !jsonEqual(t, back, c) {
+			t.Fatalf("%s: got %+v, want %+v", p, back, c)
+		}
+		if !proto.Equal(back.Proto(), m) {
+			t.Fatalf("%s: proto round trip differs", p)
+		}
+	}
+	if _, err := ClaimsFromProto(&delegationv1.Claims{}); !errors.Is(err, ErrInvalidRecord) {
+		t.Fatalf("ClaimsFromProto of an empty message: %v", err)
+	}
+	if RoleOwner.Proto() != delegationv1.Role_ROLE_OWNER {
+		t.Fatal("RoleOwner.Proto")
+	}
+}
+
+func TestSortOwners(t *testing.T) {
+	got := SortOwners([]string{"Joe@example.com", "jane@example.com", "joe@example.com"})
+	if strings.Join(got, ",") != "jane@example.com,joe@example.com" {
+		t.Fatalf("SortOwners: %q", got)
+	}
+}
+
+func mustJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestVerifyPurposes(t *testing.T) {
+	key := newKey(t, "console-1", jose.EdDSA)
+	keys := keySet(key)
+	objectKey := VerifyOptions{Issuer: testIssuer, Audience: testAudience, Now: testNow,
+		Purposes: []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeContractDelete}}
+	for _, p := range Purposes {
+		token, err := Sign(claimsFor(p), key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = Verify(token, keys, objectKey)
+		if p == PurposeOwnerChange {
+			if !errors.Is(err, ErrPurposeMismatch) {
+				t.Errorf("owner change at an object key: %v", err)
+			}
+		} else if err != nil {
+			t.Errorf("%s at an object key: %v", p, err)
+		}
+	}
+	token, _ := Sign(claimsFor(PurposeContractWrite), key)
+	empty := opts(PurposeContractWrite)
+	empty.Purposes = nil
+	if _, err := Verify(token, keys, empty); err == nil {
+		t.Error("Verify with no purposes")
+	}
+	unknown := opts(PurposeContractWrite)
+	unknown.Purposes = []Purpose{"contract-read"}
+	if _, err := Verify(token, keys, unknown); err == nil {
+		t.Error("Verify with an unknown purpose")
+	}
+	if _, err := Verify(token, nil, opts(PurposeContractWrite)); err == nil {
+		t.Error("Verify with a nil key set")
+	}
+}
+
+func TestCheckEnvelope(t *testing.T) {
+	instance := map[string]any{
+		"apiVersion": "contracts.holos.run/v1alpha1",
+		"kind":       "ProjectContract",
+		"metadata":   map[string]any{"name": "default", "namespace": "checkout"},
+	}
+	for _, tt := range []struct {
+		purpose  Purpose
+		instance map[string]any
+		want     error
+	}{
+		{PurposeContractWrite, instance, nil},
+		{PurposeFirstWrite, instance, nil},
+		{PurposeContractDelete, nil, nil},
+		{PurposeContractDelete, map[string]any{}, nil},
+		{PurposeOwnerChange, nil, nil},
+		{PurposeContractWrite, nil, ErrPurposeMismatch},
+		{PurposeFirstWrite, map[string]any{}, ErrPurposeMismatch},
+		{PurposeContractDelete, instance, ErrPurposeMismatch},
+		{PurposeOwnerChange, instance, ErrPurposeMismatch},
+		{PurposeContractWrite, map[string]any{"kind": "Secret"}, ErrObjectMismatch},
+	} {
+		err := CheckEnvelope(claimsFor(tt.purpose), tt.instance)
+		if (tt.want == nil && err != nil) || (tt.want != nil && !errors.Is(err, tt.want)) {
+			t.Errorf("%s with %d fields: %v, want %v", tt.purpose, len(tt.instance), err, tt.want)
+		}
+	}
+}
+
+func TestSignRefusesEncryptionKey(t *testing.T) {
+	key := newKey(t, "console-1", jose.EdDSA)
+	key.Use = "enc"
+	if _, err := Sign(claimsFor(PurposeContractWrite), key); err == nil {
+		t.Error("signed with an encryption key")
+	}
+}
+
+func TestProtoEdges(t *testing.T) {
+	if r, err := RoleFromProto(delegationv1.Role_ROLE_OWNER); err != nil || r != RoleOwner {
+		t.Errorf("RoleFromProto: %q %v", r, err)
+	}
+	if _, err := RoleFromProto(delegationv1.Role_ROLE_UNSPECIFIED); err == nil {
+		t.Error("RoleFromProto of ROLE_UNSPECIFIED")
+	}
+	m := Claims{}.Proto()
+	if m.GetIssueTime() != nil || m.GetExpireTime() != nil {
+		t.Error("zero times are not nil")
+	}
+}

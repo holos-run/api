@@ -1,0 +1,362 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+// Package holos.console.delegation.v1 is the delegation record: the one
+// record that travels from the Holos Console to a cluster and says who
+// asked. It names the person, the cluster and the project, the single
+// object the request is for, and how long it may be believed.
+//
+// The record itself is a JWT, signed by the console with a key of its own
+// that its OIDC discovery serves, and verified on the cluster by the
+// holos-authenticator and by the cluster's broker. Its claims are
+// documented in Claims. The Go package `github.com/holos-run/api/delegation`
+// signs, verifies and checks them, so the console and the cluster side
+// compute the same bytes.
+//
+// This package defines plain messages and no service. Machine Room carries
+// them over the Holos hub, encoded as protobuf JSON: the console writes an
+// Envelope to the broker's `CONFIG` bucket, and the broker sends an Answer
+// back as a Machine Room submission.
+package holos.console.delegation.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/delegation/v1;delegationv1";
+option java_multiple_files = true;
+option java_outer_classname = "DelegationProto";
+option java_package = "run.holos.console.delegation.v1";
+
+// ObjectRef names the single object a record is for: one Kubernetes object
+// in a project's namespace on one cluster. A record is bound to the object
+// and not to its content: it holds no digest of the instance.
+//
+// (-- api-linter: core::0123::resource-annotation=disabled
+// aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+// resource of this API. Its `name` is the object's name in its namespace. --)
+message ObjectRef {
+  // The ID of the project, the last part of `projects/{project}`, such as
+  // `checkout`. It is also the object's namespace on the cluster. It
+  // matches `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, is 2 to 54 characters long and
+  // does not start with `kube-` or `project-`. JWT claim `holos_project`.
+  string project = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The ID of the placement, which is the ID of the cluster, such as
+  // `dev-east`, the last part of `projects/{project}/placements/{placement}`.
+  // It follows the rule of a project ID. JWT claim `holos_placement`.
+  string placement = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The API group of the object, such as `contracts.holos.run`, without its
+  // version. A contract instance is a custom resource, so the group is never
+  // empty. Empty in an owner change. JWT claim `holos_api_group`.
+  string api_group = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The kind of the object, such as `ProjectContract`. Empty in an owner
+  // change. JWT claim `holos_kind`.
+  string kind = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The name of the object in the project's namespace, a DNS subdomain.
+  // Empty in an owner change. JWT claim `holos_name`.
+  string name = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Claims documents the claims of a delegation record, the JWT. The JWT
+// carries them as a flat JSON object, and each field below names its claim.
+// Every claim of the object, and the purpose, is a top-level string claim,
+// so that the holos-authenticator can map each to an `Impersonate-Extra-`
+// header and an admission policy can match the namespace, kind and name
+// against them.
+//
+// The JWT's header names the key that signed it in `kid`, and its type,
+// `typ`, is `JWT`. A record may be believed for exactly 10 minutes, from
+// `iat` to `exp`; the console signs a fresh one about every 3 minutes while
+// the request stands.
+//
+// A record has exactly one shape for each purpose, and the Go package
+// refuses any other:
+//
+//   - contract write and contract delete: one group, the project's owner
+//     group, and the whole object.
+//   - first write: one group, the claimers group `/projects/claimers`, and
+//     the whole object.
+//   - owner change: no group, the project and placement only, and the
+//     owners and owners_generation claims.
+message Claims {
+  // The console's issuer URL, such as `https://console.holos.build`. The
+  // authenticator and the broker match it byte for byte. JWT claim `iss`.
+  string issuer = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The identifier of the cluster that the console issues and the platform
+  // team sets in the site's values. It is not the cluster's `kube-system`
+  // UID, which git cannot hold and which changes when the cluster is
+  // rebuilt. A single string, never a list. JWT claim `aud`.
+  string audience = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The WorkOS user id of the person who asked, such as
+  // `user_01HXYZ...`. In an owner change, the person whose change made the
+  // new list. JWT claim `sub`.
+  string subject = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The person's email address, in lower case. The authenticator makes the
+  // Kubernetes user name from it. JWT claim `email`.
+  string email = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Whether the email address is verified. Always true: a record with an
+  // unverified email address is refused. JWT claim `email_verified`, a JSON
+  // boolean.
+  bool email_verified = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // The groups of the person, exactly one entry: the project's owner group
+  // `/projects/{project}/roles/owner` for a contract write or delete, or the
+  // claimers group `/projects/claimers` for a first write. Empty for an
+  // owner change. One project per record is what binds the record to its
+  // project. JWT claim `groups`, a JSON array of strings.
+  repeated string groups = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // What the record may be used for. JWT claim `holos_purpose`, the string
+  // given beside each Purpose.
+  Purpose purpose = 7 [(google.api.field_behavior) = REQUIRED];
+
+  // The object the record is for. Each of its fields is a top-level string
+  // claim of the JWT: `holos_project`, `holos_placement`,
+  // `holos_api_group`, `holos_kind` and `holos_name`.
+  ObjectRef object = 8 [(google.api.field_behavior) = REQUIRED];
+
+  // A UUID the console picks for the request. Every record the console
+  // signs for the same request carries it. It is also the JWT's ID, `jti`,
+  // and the broker's Answer names it. JWT claims `holos_request_id` and
+  // `jti`, which are equal.
+  string request_id = 9 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // When the console signed the record. JWT claim `iat`, in seconds since
+  // the epoch.
+  google.protobuf.Timestamp issue_time = 10 [(google.api.field_behavior) = REQUIRED];
+
+  // When the record stops being believed, exactly 10 minutes after
+  // issue_time. JWT claim `exp`, in seconds since the epoch.
+  google.protobuf.Timestamp expire_time = 11 [(google.api.field_behavior) = REQUIRED];
+
+  // In an owner change only: the email addresses of every owner of the
+  // project, in lower case, sorted and without repeats. Owners inherited
+  // from the organization are listed like direct ones. Empty in any other
+  // record. JWT claim `holos_owners`, a JSON array of strings.
+  repeated string owners = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: a counter that only grows, 1 or more, for each
+  // new owners list of the project. The broker refuses a record whose
+  // counter is lower than the one it holds. 0 in any other record. JWT claim
+  // `holos_owners_generation`, a JSON number.
+  int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Envelope carries a delegation record, with the contract instance it is
+// for, in the broker's `CONFIG` bucket. Machine Room copies the bucket down
+// to the cluster's site. The console writes it as protobuf JSON.
+//
+// The key of a record for an object is:
+//
+//   holos.console.delegations.{project}.{api_group}.{kind}.{name}
+//
+// with every `.` of the API group and the name written as `_`, which
+// neither may hold, so the key has exactly 7 tokens and reads back
+// unchanged. For example, the ProjectContract `default` of group
+// `contracts.holos.run` in project `checkout` is at
+// `holos.console.delegations.checkout.contracts_holos_run.ProjectContract.default`.
+// One key per object means one live record per object: a new record, a
+// re-signed one or a delete, replaces the last.
+//
+// The key of a project's owner change is `holos.console.owners.{project}`.
+//
+// The bucket is the broker's, so the key does not name the cluster; the
+// record's audience and placement do. The whole bucket, every envelope and
+// every directive in it, holds at most 1 MiB, so an envelope carries the
+// record and the instance and nothing more.
+//
+// The keys of a write, a first write and a delete of an object are the
+// same, so the broker tells them apart by the instance: an envelope with an
+// instance is a contract write or a first write, and one without is a
+// contract delete. A delete envelope with an instance, or a write envelope
+// without one, is refused with REASON_PURPOSE_MISMATCH. The broker verifies
+// the record of an object's key against the purposes contract write, first
+// write and contract delete, and the record of an owners key against owner
+// change alone.
+message Envelope {
+  // The delegation record, a JWT in JWS compact serialization.
+  string record = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The contract instance the record is for, a Kubernetes object as it is
+  // sent in the server-side apply: `apiVersion`, `kind`, `metadata` and the
+  // rest. Its API group, kind, namespace and name must match the record's
+  // object. A Struct keeps it a plain JSON object in the envelope's protobuf
+  // JSON; numbers in it are doubles, so an integer above 2^53 does not
+  // survive. Set for a contract write and a first write, and empty for a
+  // contract delete and an owner change.
+  google.protobuf.Struct instance = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Answer is what the broker sends back for one record: whether it applied
+// the request, and if not, why, so that a refusal reaches the person who
+// asked.
+//
+// The broker sends it, encoded as protobuf JSON, as a Machine Room
+// submission with the subject `holos.console.delegation.answer`. The
+// console takes the cluster from the subject its import of the broker's
+// account delivers, never from the payload, and matches the answer to its
+// request by request_id.
+message Answer {
+  // State is the outcome of a request.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The request took effect: the instance was applied or deleted, or the
+    // owners list was taken.
+    STATE_APPLIED = 1;
+    // The request was refused and will be refused again as it is. reason
+    // says why.
+    STATE_REFUSED = 2;
+    // The request could not be carried out for a reason that may pass, such
+    // as the API server not answering. A re-signed record is tried again.
+    STATE_FAILED = 3;
+  }
+
+  // Reason says why a request was refused or failed.
+  enum Reason {
+    // No reason is given.
+    REASON_UNSPECIFIED = 0;
+    // The record's `exp` passed before the broker read it.
+    REASON_RECORD_EXPIRED = 1;
+    // The record's signature does not verify against the console's keys,
+    // its `kid` names no key, or its algorithm is not allowed.
+    REASON_BAD_SIGNATURE = 2;
+    // The record's `aud` is not this cluster's identifier.
+    REASON_WRONG_AUDIENCE = 3;
+    // The record's `iss` is not the console's issuer URL.
+    REASON_WRONG_ISSUER = 4;
+    // The record's purpose is not one the verifier accepts at that point:
+    // the owners key accepts only owner change; an object's key accepts
+    // contract write, first write and contract delete; the authenticator's
+    // backend for writes accepts contract write and contract delete, and its
+    // first-write backend only first write. Also a delete envelope that
+    // carries an instance, or a write envelope that carries none.
+    REASON_PURPOSE_MISMATCH = 5;
+    // The instance's API group, kind, namespace or name, or the envelope's
+    // key, does not match the record's object.
+    REASON_OBJECT_MISMATCH = 6;
+    // The person's email address is not in the project's owners list, the
+    // last owner change the broker took.
+    REASON_NOT_AN_OWNER = 7;
+    // The holos-authenticator refused the record, HTTP 401.
+    REASON_AUTHENTICATOR_REFUSED = 8;
+    // The cluster's authorization refused the request, HTTP 403.
+    REASON_FORBIDDEN = 9;
+    // An admission policy or webhook of the cluster refused the instance.
+    REASON_ADMISSION_REFUSED = 10;
+    // The cluster's platform reserves the project's ID or the object's
+    // name on its own.
+    REASON_NAME_RESERVED = 11;
+    // The instance is not a valid object of its kind.
+    REASON_INVALID_INSTANCE = 12;
+    // An owner change's owners_generation is lower than the one the broker
+    // holds.
+    REASON_COUNTER_STALE = 13;
+    // The record's claims do not have the one shape of their purpose, such
+    // as two groups or an uppercase email address.
+    REASON_INVALID_RECORD = 14;
+    // The cluster could not be reached or did not answer. The state is
+    // FAILED.
+    REASON_CLUSTER_UNAVAILABLE = 15;
+  }
+
+  // The request the answer is for, the record's `holos_request_id`.
+  string request_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The outcome of the request.
+  //
+  // (-- api-linter: core::0216::state-field-output-only=disabled
+  // aip.dev/not-precedent: Answer is not a resource. The broker sets the
+  // state of its own answer, and no client writes it. --)
+  State state = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Why the request was refused or failed. Unset when it was applied.
+  Reason reason = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // A message for the person who asked, such as the admission policy's
+  // own message. Empty when there is nothing more to say.
+  string message = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The purpose of the record, as the broker read it. Unset when the
+  // record could not be read.
+  Purpose purpose = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The object of the record, as the broker read it. Unset when the record
+  // could not be read.
+  ObjectRef object = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change, the owners_generation the broker holds after the
+  // answer: the record's own when it was applied, the higher one when it is
+  // REASON_COUNTER_STALE. 0 for any other purpose.
+  int64 owners_generation = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the broker answered, by the broker's clock.
+  google.protobuf.Timestamp answer_time = 8 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Purpose says what a record may be used for, so that a record for one
+// purpose cannot be presented as another. In the JWT it is the string claim
+// `holos_purpose`, whose value is given beside each purpose.
+//
+// Every record is a bearer token at the holos-authenticator for its whole
+// lifetime, whatever its purpose. So the authenticator's backend and the
+// cluster's admission must enforce `holos_purpose` against the verb: no
+// backend ever accepts an owner change, a delete is allowed only with
+// contract delete, and a create or update only with contract write or first
+// write.
+enum Purpose {
+  // The purpose is not set. A record without a purpose is refused.
+  PURPOSE_UNSPECIFIED = 0;
+
+  // `contract-write`: an owner of the project writes one contract instance,
+  // the object the record names, with a server-side apply. The record's one
+  // group is the project's owner group.
+  PURPOSE_CONTRACT_WRITE = 1;
+
+  // `first-write`: the first write of a project on a cluster, before the
+  // project has owners there. The record's one group is the claimers group,
+  // `/projects/claimers`, never an owner group.
+  PURPOSE_FIRST_WRITE = 2;
+
+  // `owner-change`: the console tells the broker the project's full list of
+  // owners, with a counter that only grows. The record names no object and
+  // carries no group; its owners and generation claims carry the list.
+  PURPOSE_OWNER_CHANGE = 3;
+
+  // `contract-delete`: an owner of the project deletes one contract
+  // instance, the object the record names. Its envelope replaces the
+  // envelope of the write at the same key, so the bucket's replay does not
+  // apply the deleted instance again. The record's one group is the
+  // project's owner group.
+  PURPOSE_CONTRACT_DELETE = 4;
+}
+
+// Role is a person's role on a project, as a record's group names it:
+// `/projects/{project}/roles/{role}`. Only the owner role exists. A role
+// other than owner, or a platform role, is added here and in the Go package
+// without changing what an owner record looks like.
+enum Role {
+  // The role is not set.
+  ROLE_UNSPECIFIED = 0;
+
+  // `owner`: an owner of the project, direct or inherited from its
+  // organization. Its group is `/projects/{project}/roles/owner`.
+  ROLE_OWNER = 1;
+}
