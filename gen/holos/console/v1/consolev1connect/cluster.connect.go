@@ -122,6 +122,11 @@ type ClusterServiceClient interface {
 	// and the broker enforces it. The console only shows it, so no method
 	// changes it. Holos staff and the active members of the cluster's
 	// organization may call it.
+	//
+	// An unmanaged cluster has no claim policy, and the call is refused with
+	// NOT_FOUND. On a managed cluster whose broker has not reported one yet,
+	// it returns the policy with report_time unset and every other field
+	// empty.
 	GetClaimPolicy(context.Context, *connect.Request[v1.GetClaimPolicyRequest]) (*connect.Response[v1.ClaimPolicy], error)
 }
 
@@ -280,6 +285,11 @@ type ClusterServiceHandler interface {
 	// and the broker enforces it. The console only shows it, so no method
 	// changes it. Holos staff and the active members of the cluster's
 	// organization may call it.
+	//
+	// An unmanaged cluster has no claim policy, and the call is refused with
+	// NOT_FOUND. On a managed cluster whose broker has not reported one yet,
+	// it returns the policy with report_time unset and every other field
+	// empty.
 	GetClaimPolicy(context.Context, *connect.Request[v1.GetClaimPolicyRequest]) (*connect.Response[v1.ClaimPolicy], error)
 }
 

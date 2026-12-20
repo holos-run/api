@@ -48,6 +48,16 @@ option java_package = "run.holos.console.v1";
 // project claimed again. A record it cannot verify is answered with a
 // holos.console.delegation.v1.Answer; one it acts on is answered with a
 // PlacementReport.
+//
+// The broker keeps the counter it holds for each placement, with the
+// purpose of the record that set it, in its own state on the cluster,
+// such as a ConfigMap of its namespace, and not on the project's root
+// alone, since the root is deleted when the hold ends. After it deletes a
+// root it keeps the placement's counter, a tombstone, for at least a
+// record's lifetime and clock skew, 11 minutes, so a claim signed before
+// the release cannot make the root again from a counter of 0. The claim
+// policy's hold is at least 1 hour, so every claim the console signed
+// before a release has expired before the hold ends.
 message PlacementRecord {
   // The claim or the release. Exactly one is set.
   oneof record {
@@ -97,8 +107,8 @@ message ClaimRecord {
 message ReleaseRecord {
   // The release record, a delegation JWT in JWS compact serialization with
   // the purpose `release`. It names the project, the placement, the person
-  // who released or no person, and a placement_generation higher than the
-  // claim's it releases.
+  // who released and a placement_generation higher than the claim's it
+  // releases.
   string record = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -109,9 +119,11 @@ message ReleaseRecord {
 //
 // The broker sends it, encoded as protobuf JSON, as a Machine Room
 // submission with the subject `holos.console.broker.placement`. The console
-// takes the cluster from the subject, never the payload, and ignores a
-// report whose placement_generation is not the one of the placement's
-// newest record.
+// takes the cluster from the subject, never the payload. It refuses, and
+// logs for Holos staff, a report whose placement is not on the subject's
+// cluster, so one broker cannot report on another cluster's placement. It
+// ignores a report whose placement_generation is not the one of the
+// placement's newest record.
 //
 // A broker reports these states:
 //
@@ -129,7 +141,8 @@ message ReleaseRecord {
 // The console refuses any other state as a report.
 message PlacementReport {
   // The resource name of the placement, such as
-  // `projects/checkout/placements/dev-east`.
+  // `projects/checkout/placements/dev-east`. Its ID must be the ID of the
+  // cluster the subject names, or the console refuses the report.
   string placement = 1 [
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference).type = "console.holos.run/Placement"
@@ -203,7 +216,10 @@ message EmergencyUpdate {
   google.protobuf.Timestamp issue_time = 6 [(google.api.field_behavior) = REQUIRED];
 
   // When the update stops being applied. A broker that reads it at or after
-  // this time, by its own clock, ignores it.
+  // this time, by its own clock, does not move to the image. The expiry
+  // only stops new uses: a broker already running the image stays on it
+  // after expire_time, and leaves it only when git pins a version that is
+  // not in replaces_versions.
   google.protobuf.Timestamp expire_time = 7 [(google.api.field_behavior) = REQUIRED];
 
   // Why Holos sends the update, such as the advisory it fixes, for the
@@ -216,20 +232,27 @@ message EmergencyUpdate {
 // The console writes it, and can deliver one, but cannot make one: an
 // offline Holos release key signs it, kept as the NATS root key is.
 //
-// The broker verifies signature_bundle over update with no network call,
-// against the Holos release public key its package pins, since its
-// NetworkPolicy allows none. Only then does it decode update. It patches
+// The broker verifies signature_bundle with no network call, against the
+// Holos release public key its package pins, since its NetworkPolicy
+// allows none. The bundle holds a DSSE envelope whose payloadType is
+// `application/vnd.holos.broker-emergency-update+protobuf` and whose
+// payload is update, byte for byte. The broker refuses a bundle of any
+// other payloadType, or whose payload differs from update, so a signature
+// the release key made for anything else cannot pass as a directive. Only
+// then does it decode update. It patches
 // the image of its own Deployment to image@image_digest when its version
 // is in replaces_versions and the update has not expired, and logs every
 // use. A platform that opts out renders the broker's package without the
 // right to patch its image, and the broker ignores every directive.
 message EmergencyUpdateDirective {
   // The EmergencyUpdate, in the protobuf binary encoding. These are the
-  // bytes the signature covers.
+  // bytes the signature covers: the payload of the bundle's DSSE
+  // envelope.
   bytes update = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // The Sigstore bundle, in its JSON form, of a message signature over
-  // update by the offline Holos release key. It carries what the broker
-  // needs to verify it with no network call.
+  // The Sigstore bundle, in its JSON form, whose DSSE envelope of the
+  // payloadType `application/vnd.holos.broker-emergency-update+protobuf`
+  // carries update, signed by the offline Holos release key. It carries
+  // what the broker needs to verify it with no network call.
   bytes signature_bundle = 2 [(google.api.field_behavior) = REQUIRED];
 }

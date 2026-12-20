@@ -252,6 +252,7 @@ func TestBadShapes(t *testing.T) {
 		{"generation 0 on a release", PurposeRelease, func(c *Claims) { c.PlacementGeneration = 0 }},
 		{"no person on a claim", PurposeClaim, func(c *Claims) { c.Subject, c.Email, c.EmailVerified = "", "", false }},
 		{"a release with an email and no subject", PurposeRelease, func(c *Claims) { c.Subject = "" }},
+		{"no person on a release", PurposeRelease, func(c *Claims) { c.Subject, c.Email, c.EmailVerified = "", "", false }},
 		{"bad placement on a release", PurposeRelease, func(c *Claims) { c.Placement = "kube-east" }},
 	}
 	key := newKey(t, "console-1", jose.EdDSA)
@@ -519,6 +520,12 @@ func TestKeys(t *testing.T) {
 	if PlacementReportSubject != "holos.console.broker.placement" || ClaimPolicySubject != "holos.console.broker.claimpolicy" {
 		t.Fatalf("subjects: %q %q", PlacementReportSubject, ClaimPolicySubject)
 	}
+	if EmergencyUpdateKey != "holos.console.broker.update" {
+		t.Fatalf("EmergencyUpdateKey: %q", EmergencyUpdateKey)
+	}
+	if MinHold <= Lifetime+ClockSkew || Tombstone != Lifetime+ClockSkew {
+		t.Fatalf("MinHold %s, Tombstone %s", MinHold, Tombstone)
+	}
 	if AnswerSubject != "holos.console.delegation.answer" {
 		t.Fatalf("AnswerSubject: %q", AnswerSubject)
 	}
@@ -738,32 +745,43 @@ func TestCheckOwnerChange(t *testing.T) {
 	}
 }
 
-// TestReleaseWithNoPerson checks that a release may name no person, as a
-// cluster returned to unmanaged has nobody behind it, and that a claim
-// may not.
-func TestReleaseWithNoPerson(t *testing.T) {
+// TestPlacementRoundTrip checks that a claim and a release verify at the
+// placements key, where the broker accepts both, and that neither matches
+// an object.
+func TestPlacementRoundTrip(t *testing.T) {
 	key := newKey(t, "console", jose.EdDSA)
-	want := claimsFor(PurposeRelease)
-	want.Subject, want.Email, want.EmailVerified = "", "", false
-	token, err := Sign(want, key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := Verify(token, keySet(key), VerifyOptions{
+	placementKey := VerifyOptions{
 		Issuer: testIssuer, Audience: testAudience, Now: testNow,
 		Purposes: []Purpose{PurposeClaim, PurposeRelease},
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
-	if !jsonEqual(t, got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
+	for _, p := range []Purpose{PurposeClaim, PurposeRelease} {
+		want := claimsFor(p)
+		token, err := Sign(want, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := Verify(token, keySet(key), placementKey)
+		if err != nil {
+			t.Fatalf("%s: %v", p, err)
+		}
+		if !jsonEqual(t, got, want) {
+			t.Fatalf("%s: got %+v, want %+v", p, got, want)
+		}
+		if got.PlacementGeneration != want.PlacementGeneration {
+			t.Fatalf("%s: placement generation %d, want %d", p, got.PlacementGeneration, want.PlacementGeneration)
+		}
+		if err := got.MatchesObject("contracts.holos.run", "ProjectContract", "checkout", "default"); !errors.Is(err, ErrObjectMismatch) {
+			t.Fatalf("%s matched an object: %v", p, err)
+		}
 	}
-	if got.PlacementGeneration != 4 {
-		t.Fatalf("placement generation %d, want 4", got.PlacementGeneration)
-	}
-	if err := got.MatchesObject("contracts.holos.run", "ProjectContract", "checkout", "default"); !errors.Is(err, ErrObjectMismatch) {
-		t.Fatalf("a release matched an object: %v", err)
+	for _, p := range []Purpose{PurposeOwnerChange, PurposeFirstWrite} {
+		token, err := Sign(claimsFor(p), key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Verify(token, keySet(key), placementKey); !errors.Is(err, ErrPurposeMismatch) {
+			t.Fatalf("%s at the placements key: %v", p, err)
+		}
 	}
 }
 
@@ -804,6 +822,21 @@ func TestCheckPlacementChange(t *testing.T) {
 	if _, err := claimsFor(PurposeOwnerChange).CheckPlacementChange(0, ""); !errors.Is(err, ErrPurposeMismatch) {
 		t.Fatalf("an owner change as a placement change: %v", err)
 	}
+	for _, tt := range []struct {
+		name        string
+		generation  int64
+		heldPurpose Purpose
+	}{
+		{"a held generation with no purpose", 3, ""},
+		{"a held generation of an owner change", 3, PurposeOwnerChange},
+		{"a purpose with no held generation", 0, PurposeClaim},
+		{"a negative held generation", -1, ""},
+	} {
+		apply, err := claim.CheckPlacementChange(tt.generation, tt.heldPurpose)
+		if apply || err == nil || errors.Is(err, ErrCounterStale) {
+			t.Errorf("%s: apply %v, err %v; want an error that is not stale", tt.name, apply, err)
+		}
+	}
 }
 
 // TestCheckClaim checks that a claim's first write must be a first write
@@ -811,7 +844,8 @@ func TestCheckPlacementChange(t *testing.T) {
 func TestCheckClaim(t *testing.T) {
 	claim := claimsFor(PurposeClaim)
 	fw := claimsFor(PurposeFirstWrite)
-	if err := claim.CheckClaim(fw); err != nil {
+	const group, kind = "contracts.holos.run", "ProjectContract"
+	if err := claim.CheckClaim(fw, group, kind); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
@@ -825,14 +859,20 @@ func TestCheckClaim(t *testing.T) {
 		{"another placement", claim, func(c *Claims) { c.Placement = "dev-west" }, ErrObjectMismatch},
 		{"another person", claim, func(c *Claims) { c.Email = "joe@example.com" }, ErrObjectMismatch},
 		{"another audience", claim, func(c *Claims) { c.Audience = "other-cluster" }, ErrObjectMismatch},
+		{"another issuer", claim, func(c *Claims) { c.Issuer = "https://other.example.com" }, ErrObjectMismatch},
+		{"another kind than the root", claim, func(c *Claims) { c.Kind = "ConfigMap" }, ErrObjectMismatch},
+		{"another group than the root", claim, func(c *Claims) { c.APIGroup = "other.holos.run" }, ErrObjectMismatch},
 		{"a release as the claim", claimsFor(PurposeRelease), func(*Claims) {}, ErrPurposeMismatch},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f := fw
 			tt.mutate(&f)
-			if err := tt.claim.CheckClaim(f); !errors.Is(err, tt.want) {
+			if err := tt.claim.CheckClaim(f, group, kind); !errors.Is(err, tt.want) {
 				t.Fatalf("err %v, want %v", err, tt.want)
 			}
 		})
+	}
+	if err := claim.CheckClaim(fw, "", ""); err == nil {
+		t.Fatal("CheckClaim with no root kind")
 	}
 }

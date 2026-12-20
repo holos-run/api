@@ -115,7 +115,9 @@ A managed cluster's `claimPolicy` is who may claim there and how many
 projects: the email domains and addresses allowed, a cap per person and
 for the cluster, and the hold before a released namespace is deleted. The
 platform team commits it to git and the broker enforces it. The console
-only shows it, as the broker last reported it.
+only shows it, as the broker last reported it. The hold is at least 1
+hour. An unmanaged cluster has no claim policy: `GetClaimPolicy` is
+NOT_FOUND.
 
 `ClaimProject` claims a project on a list of cluster IDs, read in the
 project's organization. It makes the project when it does not exist, adds
@@ -259,12 +261,30 @@ token never enters git. Every later GET is 410 Gone. The field `secret`,
 which held the Secret before, is deprecated.
 
 When the broker seeds a placement's project agent, it calls
-`PlacementService.MintSeedToken` over HTTPS, signed with its site key, and
-writes the token into the namespace's `holos-agent-provisioning` Secret
-itself. The token is a provisioning token of the placement whose
-`namespace` is the placement's namespace, and a site that reports another
-namespace is refused with `REASON_NAMESPACE_MISMATCH`. An owner's ACTIVE
-or BOUND token, or an agent that already enrolled, refuses the call.
+`PlacementService.MintSeedToken` over HTTPS and writes the token into the
+namespace's `holos-agent-provisioning` Secret itself. The token is a
+provisioning token of the placement whose `namespace` is the placement's
+namespace, carried in the JWT's extension `namespace`. A site that reports
+another namespace is refused with `REASON_NAMESPACE_MISMATCH`. The site
+reports its namespace itself, so the binding narrows where an honest site
+uses the token, not who can present it. An owner's ACTIVE or BOUND token,
+or an agent that already enrolled, refuses the call.
+
+The broker signs the request with its site key, the ed25519 NATS user key
+it enrolled with, as the Go package `brokerauth` does:
+
+| Header | Holds |
+|---|---|
+| `Holos-Broker-Key` | The broker's NATS user public key, `U...`. |
+| `Holos-Broker-Timestamp` | The broker's clock, in whole seconds since the epoch. |
+| `Holos-Broker-Signature` | The ed25519 signature, unpadded base64url, of `holos-broker-request-v1`, the method, the URL path, the timestamp and the body's SHA-256 in hex, one per line. |
+
+The console accepts a timestamp within 60 seconds of its own clock and
+each signature once. Otherwise it refuses with UNAUTHENTICATED and the
+reason `BROKER_REQUEST_UNSIGNED`, `BROKER_REQUEST_BAD_SIGNATURE`,
+`BROKER_REQUEST_STALE` or `BROKER_REQUEST_REPLAYED`. A key that is not the
+current broker key of the placement's cluster is refused with
+PERMISSION_DENIED and the reason `NOT_THE_CLUSTER_BROKER`.
 
 The broker enrolls through Choria Provisioner, as a site does. The helper
 calls `MintBrokerUser`, with the UID of the cluster's `kube-system`
@@ -328,10 +348,10 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 |---|---|---|
 | `iss` | string | The console's issuer URL, matched byte for byte. |
 | `aud` | string | The cluster identifier the console issues and the platform team sets in site values. Not the `kube-system` UID. One string, never a list. |
-| `sub` | string | The person's WorkOS user id. Empty in an owner change that names no person. |
-| `email` | string | The person's email address, in lower case. Empty in an owner change that names no person. |
-| `email_verified` | boolean | True; false only in an owner change that names no person. |
-| `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/claimers` for a first write. None for an owner change. |
+| `sub` | string | The person's WorkOS user id: who asked, claimed or released. Empty only in an owner change that names no person. |
+| `email` | string | The person's email address, in lower case. Empty only in an owner change that names no person. |
+| `email_verified` | boolean | True, in every record of a person, claims and releases included; false only in an owner change that names no person. |
+| `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/claimers` for a first write. None for an owner change, a claim or a release. |
 | `holos_purpose` | string | `contract-write`, `first-write`, `owner-change`, `contract-delete`, `claim` or `release`. |
 | `holos_project` | string | The project's ID, the object's namespace. |
 | `holos_placement` | string | The placement's ID, the cluster's ID. |
@@ -353,19 +373,19 @@ project's owner group for a contract write or delete and the claimers group
 for a first write, and the whole object; or, for an owner change, no group,
 no object but the project and placement, and the owners list and its
 counter; or, for a claim or a release, no group, no object but the project
-and placement, and the placement counter. An owner change and a release
-may name no person. The record holds no digest of the instance: it is bound to one
-object, not to its content. The console signs a fresh record about every 3
-minutes while a request stands.
+and placement, the person, and the placement counter. Only an owner change
+may name no person. The record holds no digest of the instance: it is
+bound to one object, not to its content. The console signs a fresh record
+about every 3 minutes while a request stands.
 
 `Verify` takes the purposes the verifier accepts at that point, and refuses
 a record of any other with `REASON_PURPOSE_MISMATCH`: the broker accepts
-contract write, first write and contract delete at an object's key,
-owner change alone at the owners key, and claim and release at the
-placements key; the authenticator's backend for
-writes accepts contract write and contract delete, and its first-write
-backend first write alone. It also refuses a payload with a claim it does
-not know, a claim spelled in another case or a claim given twice.
+contract write, first write and contract delete at an object's key, owner
+change alone at the owners key, and claim and release at the placements
+key; the authenticator's backend for writes accepts contract write and
+contract delete, and its first-write backend first write alone. It also
+refuses a payload with a claim it does not know, a claim spelled in
+another case or a claim given twice.
 
 Every record is a bearer token at the authenticator for its whole
 lifetime, whatever its purpose. So the authenticator's backend and the
@@ -382,8 +402,8 @@ which Machine Room copies down to the site:
 |---|---|
 | `holos.console.delegations.{project}.{api_group}.{kind}.{name}` | The record for one object, with every `.` of the API group and the name written as `_`. A contract delete replaces the write's envelope, so the bucket's replay does not apply the instance again. |
 | `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The broker applies it with `CheckOwnerChange`: a higher counter than the one it holds applies, the same change again does nothing, and anything else is `REASON_COUNTER_STALE`. |
-| `holos.console.placements.{project}` | A `holos.console.v1.PlacementRecord`, not an `Envelope`: the project's `ClaimRecord`, with the first-write record of its root, or its `ReleaseRecord`. A release replaces the claim, and a claim again the release. The broker applies it with `CheckPlacementChange`, and checks a claim's first write with `CheckClaim`. A missing key is never read as a release. |
-| `holos.console.broker.update` | A `holos.console.v1.EmergencyUpdateDirective`: an `EmergencyUpdate`, an image digest, the versions it replaces and an expiry, in signed bytes, with a Sigstore bundle by the offline Holos release key. The broker verifies it with no network call. |
+| `holos.console.placements.{project}` | A `holos.console.v1.PlacementRecord`, not an `Envelope`: the project's `ClaimRecord`, with the first-write record of its root, or its `ReleaseRecord`. A release replaces the claim, and a claim again the release. The broker applies it with `CheckPlacementChange`, and checks a claim's first write, and that it is for the root's kind, with `CheckClaim`. It keeps the counter in its own state, not on the root alone, and for at least `Tombstone`, 11 minutes, after it deletes the root. A missing key is never read as a release. |
+| `holos.console.broker.update` | A `holos.console.v1.EmergencyUpdateDirective`: an `EmergencyUpdate`, an image digest, the versions it replaces and an expiry, in signed bytes, with a Sigstore bundle whose DSSE envelope has the payloadType `application/vnd.holos.broker-emergency-update+protobuf`, by the offline Holos release key. The broker verifies it with no network call. The expiry stops new uses only: a broker on the image leaves it when git pins a version not in the list. |
 
 A write, a first write and a delete of an object share its key, so the
 broker tells them apart by the instance: an envelope with one is a write or
@@ -427,6 +447,9 @@ broker seeds one for every claim.
 - `delegation/` holds the Go package `github.com/holos-run/api/delegation`,
   which signs, verifies and checks a delegation record. It depends on
   `github.com/go-jose/go-jose/v4` and on no Kubernetes package.
+- `brokerauth/` holds the Go package `github.com/holos-run/api/brokerauth`,
+  which signs and verifies a broker's request to the console. It depends
+  on `github.com/nats-io/nkeys`.
 
 The generated code is checked in, so a consumer needs only:
 
@@ -476,8 +499,12 @@ change is additive. This adds:
   `Answer.placement_generation`.
 - In the Go package `delegation`: `PurposeClaim`, `PurposeRelease`,
   `ClaimPlacementGeneration`, `Claims.PlacementGeneration`,
-  `CheckPlacementChange`, `CheckClaim`, `PlacementKey`,
-  `PlacementReportSubject` and `ClaimPolicySubject`.
+  `CheckPlacementChange`, `CheckClaim`, `PlacementKey`, `MinHold`,
+  `Tombstone`, `PlacementReportSubject`, `ClaimPolicySubject` and
+  `EmergencyUpdateKey`.
+- The Go package `brokerauth`, which signs and verifies the request of
+  `MintSeedToken`. The module requires `github.com/nats-io/nkeys`
+  v0.4.16.
 
 ### v0.22.0
 

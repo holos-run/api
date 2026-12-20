@@ -51,9 +51,9 @@ const (
 // Every record is a bearer token at the holos-authenticator for its whole
 // lifetime, whatever its purpose. So the authenticator's backend and the
 // cluster's admission must enforce `holos_purpose` against the verb: no
-// backend ever accepts an owner change, a claim or a release, a delete is allowed only with
-// contract delete, and a create or update only with contract write or first
-// write.
+// backend ever accepts an owner change, a claim or a release, a delete is
+// allowed only with contract delete, and a create or update only with
+// contract write or first write.
 type Purpose int32
 
 const (
@@ -85,8 +85,9 @@ const (
 	Purpose_PURPOSE_CLAIM Purpose = 5
 	// `release`: the console tells the cluster's broker that the project is
 	// released from the cluster, with the next placement_generation. It names
-	// no object and carries no group, and may name no person. It travels in
-	// a holos.console.v1.ReleaseRecord, at the key of the claim it replaces.
+	// no object and carries no group, and names the person who released. It
+	// travels in a holos.console.v1.ReleaseRecord, at the key of the claim
+	// it replaces.
 	Purpose_PURPOSE_RELEASE Purpose = 6
 )
 
@@ -270,11 +271,11 @@ const (
 	// The record's purpose is not one the verifier accepts at that point:
 	// the owners key accepts only owner change; the placements key accepts
 	// claim and release, and a claim's first write only first write; an
-	// object's key accepts
-	// contract write, first write and contract delete; the authenticator's
-	// backend for writes accepts contract write and contract delete, and its
-	// first-write backend only first write. Also a delete envelope that
-	// carries an instance, or a write envelope that carries none.
+	// object's key accepts contract write, first write and contract
+	// delete; the authenticator's backend for writes accepts contract
+	// write and contract delete, and its first-write backend only first
+	// write. Also a delete envelope that carries an instance, or a write
+	// envelope that carries none.
 	Answer_REASON_PURPOSE_MISMATCH Answer_Reason = 5
 	// The instance's API group, kind, namespace or name, or the envelope's
 	// key, does not match the record's object.
@@ -491,9 +492,8 @@ func (x *ObjectRef) GetName() string {
 //     owners and owners_generation claims.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, and the placement_generation claim.
-//   - release: no group, the project and placement only, and the
-//     placement_generation claim. It names the person who released, or no
-//     person, as an owner change may.
+//   - release: no group, the project and placement only, the person who
+//     released, and the placement_generation claim.
 type Claims struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The console's issuer URL, such as `https://console.holos.build`. The
@@ -507,25 +507,23 @@ type Claims struct {
 	// The WorkOS user id of the person who asked, such as
 	// `user_01HXYZ...`. In an owner change, the person whose change made the
 	// new list, or empty when nobody did, such as a removal or an owner of
-	// the organization who left it. In a release, the person who released,
-	// or empty when nobody did, such as a cluster returned to unmanaged.
-	// Required in every other record. JWT claim `sub`.
+	// the organization who left it. Required in every other record. JWT
+	// claim `sub`.
 	Subject string `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
 	// The person's email address, in lower case. The authenticator makes the
-	// Kubernetes user name from it. Empty in an owner change or a release
-	// that names no person, and required in every other record. JWT claim
-	// `email`.
+	// Kubernetes user name from it. Empty in an owner change that names no
+	// person, and required in every other record. JWT claim `email`.
 	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
 	// Whether the email address is verified. True: a record with an
-	// unverified email address is refused. False only in an owner change or
-	// a release that names no person. JWT claim `email_verified`, a JSON
-	// boolean.
+	// unverified email address is refused. False only in an owner change
+	// that names no person. JWT claim `email_verified`, a JSON boolean.
 	EmailVerified bool `protobuf:"varint,5,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
 	// The groups of the person, exactly one entry: the project's owner group
 	// `/projects/{project}/roles/owner` for a contract write or delete, or the
 	// claimers group `/projects/claimers` for a first write. Empty for an
-	// owner change, a claim and a release. One project per record is what binds the record to its
-	// project. JWT claim `groups`, a JSON array of strings.
+	// owner change, a claim and a release. One project per record is what
+	// binds the record to its project. JWT claim `groups`, a JSON array of
+	// strings.
 	Groups []string `protobuf:"bytes,6,rep,name=groups,proto3" json:"groups,omitempty"`
 	// What the record may be used for. JWT claim `holos_purpose`, the string
 	// given beside each Purpose.

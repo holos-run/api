@@ -58,6 +58,16 @@ const (
 // project claimed again. A record it cannot verify is answered with a
 // holos.console.delegation.v1.Answer; one it acts on is answered with a
 // PlacementReport.
+//
+// The broker keeps the counter it holds for each placement, with the
+// purpose of the record that set it, in its own state on the cluster,
+// such as a ConfigMap of its namespace, and not on the project's root
+// alone, since the root is deleted when the hold ends. After it deletes a
+// root it keeps the placement's counter, a tombstone, for at least a
+// record's lifetime and clock skew, 11 minutes, so a claim signed before
+// the release cannot make the root again from a counter of 0. The claim
+// policy's hold is at least 1 hour, so every claim the console signed
+// before a release has expired before the hold ends.
 type PlacementRecord struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The claim or the release. Exactly one is set.
@@ -229,8 +239,8 @@ type ReleaseRecord struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The release record, a delegation JWT in JWS compact serialization with
 	// the purpose `release`. It names the project, the placement, the person
-	// who released or no person, and a placement_generation higher than the
-	// claim's it releases.
+	// who released and a placement_generation higher than the claim's it
+	// releases.
 	Record        string `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -280,9 +290,11 @@ func (x *ReleaseRecord) GetRecord() string {
 //
 // The broker sends it, encoded as protobuf JSON, as a Machine Room
 // submission with the subject `holos.console.broker.placement`. The console
-// takes the cluster from the subject, never the payload, and ignores a
-// report whose placement_generation is not the one of the placement's
-// newest record.
+// takes the cluster from the subject, never the payload. It refuses, and
+// logs for Holos staff, a report whose placement is not on the subject's
+// cluster, so one broker cannot report on another cluster's placement. It
+// ignores a report whose placement_generation is not the one of the
+// placement's newest record.
 //
 // A broker reports these states:
 //
@@ -301,7 +313,8 @@ func (x *ReleaseRecord) GetRecord() string {
 type PlacementReport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the placement, such as
-	// `projects/checkout/placements/dev-east`.
+	// `projects/checkout/placements/dev-east`. Its ID must be the ID of the
+	// cluster the subject names, or the console refuses the report.
 	Placement string `protobuf:"bytes,1,opt,name=placement,proto3" json:"placement,omitempty"`
 	// The placement_generation of the claim or release record the report
 	// answers.
@@ -439,7 +452,10 @@ type EmergencyUpdate struct {
 	// When Holos signed the update.
 	IssueTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=issue_time,json=issueTime,proto3" json:"issue_time,omitempty"`
 	// When the update stops being applied. A broker that reads it at or after
-	// this time, by its own clock, ignores it.
+	// this time, by its own clock, does not move to the image. The expiry
+	// only stops new uses: a broker already running the image stays on it
+	// after expire_time, and leaves it only when git pins a version that is
+	// not in replaces_versions.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// Why Holos sends the update, such as the advisory it fixes, for the
 	// platform team. The broker logs it.
@@ -539,9 +555,14 @@ func (x *EmergencyUpdate) GetReason() string {
 // The console writes it, and can deliver one, but cannot make one: an
 // offline Holos release key signs it, kept as the NATS root key is.
 //
-// The broker verifies signature_bundle over update with no network call,
-// against the Holos release public key its package pins, since its
-// NetworkPolicy allows none. Only then does it decode update. It patches
+// The broker verifies signature_bundle with no network call, against the
+// Holos release public key its package pins, since its NetworkPolicy
+// allows none. The bundle holds a DSSE envelope whose payloadType is
+// `application/vnd.holos.broker-emergency-update+protobuf` and whose
+// payload is update, byte for byte. The broker refuses a bundle of any
+// other payloadType, or whose payload differs from update, so a signature
+// the release key made for anything else cannot pass as a directive. Only
+// then does it decode update. It patches
 // the image of its own Deployment to image@image_digest when its version
 // is in replaces_versions and the update has not expired, and logs every
 // use. A platform that opts out renders the broker's package without the
@@ -549,11 +570,13 @@ func (x *EmergencyUpdate) GetReason() string {
 type EmergencyUpdateDirective struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The EmergencyUpdate, in the protobuf binary encoding. These are the
-	// bytes the signature covers.
+	// bytes the signature covers: the payload of the bundle's DSSE
+	// envelope.
 	Update []byte `protobuf:"bytes,1,opt,name=update,proto3" json:"update,omitempty"`
-	// The Sigstore bundle, in its JSON form, of a message signature over
-	// update by the offline Holos release key. It carries what the broker
-	// needs to verify it with no network call.
+	// The Sigstore bundle, in its JSON form, whose DSSE envelope of the
+	// payloadType `application/vnd.holos.broker-emergency-update+protobuf`
+	// carries update, signed by the offline Holos release key. It carries
+	// what the broker needs to verify it with no network call.
 	SignatureBundle []byte `protobuf:"bytes,2,opt,name=signature_bundle,json=signatureBundle,proto3" json:"signature_bundle,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

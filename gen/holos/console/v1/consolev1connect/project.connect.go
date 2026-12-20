@@ -123,9 +123,9 @@ type ProjectServiceClient interface {
 	// any other state as it is, so a repeated claim changes nothing. Reviving
 	// a RELEASED placement on a managed cluster restores its namespace, which
 	// the broker keeps until the hold ends; a DELETED placement's namespace
-	// is gone, and nothing of it is restored. A claim does not revive the placements
-	// of a deleted cluster whose ID was registered again: it makes a fresh
-	// one.
+	// is gone, and nothing of it is restored. A claim does not revive the
+	// placements of a deleted cluster whose ID was registered again: it makes
+	// a fresh one.
 	//
 	// It returns the project at once, with a summary of each placement in
 	// placements. It does not wait for a cluster to be ready, since a cluster
@@ -371,9 +371,9 @@ type ProjectServiceHandler interface {
 	// any other state as it is, so a repeated claim changes nothing. Reviving
 	// a RELEASED placement on a managed cluster restores its namespace, which
 	// the broker keeps until the hold ends; a DELETED placement's namespace
-	// is gone, and nothing of it is restored. A claim does not revive the placements
-	// of a deleted cluster whose ID was registered again: it makes a fresh
-	// one.
+	// is gone, and nothing of it is restored. A claim does not revive the
+	// placements of a deleted cluster whose ID was registered again: it makes
+	// a fresh one.
 	//
 	// It returns the project at once, with a summary of each placement in
 	// placements. It does not wait for a cluster to be ready, since a cluster

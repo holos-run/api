@@ -60,6 +60,16 @@ const (
 	// ClockSkew is how far in the future a record's iat may be, by the
 	// verifier's clock. exp has no leeway.
 	ClockSkew = time.Minute
+	// MinHold is the shortest hold a claim policy may set before a
+	// released namespace is deleted. It is longer than Lifetime plus
+	// ClockSkew, so no claim signed before a release is still valid when
+	// the broker deletes the root.
+	MinHold = time.Hour
+	// Tombstone is how long, at least, a broker keeps a placement's
+	// counter after it deletes the root: Lifetime plus ClockSkew, so a
+	// claim signed before the release cannot make the root again from a
+	// counter of 0.
+	Tombstone = Lifetime + ClockSkew
 )
 
 // Purpose says what a record may be used for. It is the claim
@@ -83,9 +93,8 @@ const (
 	// placement counter that only grows. It names no object and carries no
 	// group.
 	PurposeClaim Purpose = "claim"
-	// PurposeRelease: the project is released from the cluster, with the
-	// next placement counter. It names no object, carries no group and may
-	// name no person.
+	// PurposeRelease: a person released the project from the cluster, with
+	// the next placement counter. It names no object and carries no group.
 	PurposeRelease Purpose = "release"
 )
 
@@ -348,12 +357,10 @@ func (c Claims) validateShape() error {
 	if !c.Purpose.Valid() {
 		return fmt.Errorf("purpose %q is not known", c.Purpose)
 	}
-	// An owner change and a release may name no person: a removal, an
-	// owner of the organization who left it, or a cluster returned to
-	// unmanaged, has nobody behind it. One that names a person names them
-	// as every other record does.
-	mayNameNobody := c.Purpose == PurposeOwnerChange || c.Purpose == PurposeRelease
-	if !mayNameNobody || c.Subject != "" || c.Email != "" || c.EmailVerified {
+	// An owner change may name no person: a removal, or an owner of the
+	// organization who left it, has nobody behind it. One that names a
+	// person names them as every other record does.
+	if c.Purpose != PurposeOwnerChange || c.Subject != "" || c.Email != "" || c.EmailVerified {
 		if !subjectPattern.MatchString(c.Subject) {
 			return fmt.Errorf("subject %q is not a WorkOS user id", c.Subject)
 		}
@@ -506,17 +513,30 @@ func (c Claims) CheckOwnerChange(heldGeneration int64, held []string) (apply boo
 
 // CheckPlacementChange reports whether a broker that holds the placement
 // generation heldGeneration, from a record of the purpose heldPurpose,
-// applies the claim or release c. It applies one of a higher generation.
+// applies the claim or release c. The broker keeps the generation in its
+// own state, not on the root alone, and keeps it for at least Tombstone
+// after it deletes the root. It applies one of a higher generation.
 // One of the same generation and the same purpose is the record it already
 // applied, replayed or signed again: apply is false and the error nil. Any
 // other, an older one or one of the same generation with the other
 // purpose, wraps ErrCounterStale, so a replayed release cannot release a
 // project claimed again, and a replayed claim cannot revive a released
-// one. A broker that holds none passes 0 and an empty purpose. c must be a
-// claim or a release that Verify returned.
+// one. A broker that holds none passes 0 and an empty purpose; any other
+// held generation needs the purpose claim or release, or it is an error
+// that wraps no sentinel. c must be a claim or a release that Verify
+// returned.
 func (c Claims) CheckPlacementChange(heldGeneration int64, heldPurpose Purpose) (apply bool, err error) {
 	if c.Purpose != PurposeClaim && c.Purpose != PurposeRelease {
 		return false, fmt.Errorf("%w: %s is not %s or %s", ErrPurposeMismatch, c.Purpose, PurposeClaim, PurposeRelease)
+	}
+	switch {
+	case heldGeneration < 0:
+		return false, fmt.Errorf("delegation: held placement generation %d is negative", heldGeneration)
+	case heldGeneration == 0 && heldPurpose != "":
+		return false, fmt.Errorf("delegation: held purpose %q with no held placement generation", heldPurpose)
+	case heldGeneration > 0 && heldPurpose != PurposeClaim && heldPurpose != PurposeRelease:
+		return false, fmt.Errorf("delegation: held placement generation %d with purpose %q, not %s or %s",
+			heldGeneration, heldPurpose, PurposeClaim, PurposeRelease)
 	}
 	switch {
 	case c.PlacementGeneration > heldGeneration:
@@ -530,10 +550,13 @@ func (c Claims) CheckPlacementChange(heldGeneration int64, heldPurpose Purpose) 
 
 // CheckClaim checks that firstWrite is the first-write record a claim c
 // carries: a first write for the same issuer, audience, project and
-// placement, by the same person. A record of another purpose wraps
-// ErrPurposeMismatch, and any other difference ErrObjectMismatch. Both
-// must be records that Verify returned.
-func (c Claims) CheckClaim(firstWrite Claims) error {
+// placement, by the same person, of an object of the root's API group and
+// kind, rootAPIGroup and rootKind, which the broker's package configures,
+// such as the ProjectRoot of its root definition. The object's name is
+// for the broker to check against its root definition. A record of
+// another purpose wraps ErrPurposeMismatch, and any other difference
+// ErrObjectMismatch. Both must be records that Verify returned.
+func (c Claims) CheckClaim(firstWrite Claims, rootAPIGroup, rootKind string) error {
 	if c.Purpose != PurposeClaim {
 		return fmt.Errorf("%w: %s is not %s", ErrPurposeMismatch, c.Purpose, PurposeClaim)
 	}
@@ -548,6 +571,11 @@ func (c Claims) CheckClaim(firstWrite Claims) error {
 			firstWrite.Project, firstWrite.Placement, c.Project, c.Placement)
 	case firstWrite.Subject != c.Subject, firstWrite.Email != c.Email:
 		return fmt.Errorf("%w: the first write names another person than the claim", ErrObjectMismatch)
+	case rootAPIGroup == "" || rootKind == "":
+		return errors.New("delegation: CheckClaim needs the root's API group and kind")
+	case firstWrite.APIGroup != rootAPIGroup, firstWrite.Kind != rootKind:
+		return fmt.Errorf("%w: the first write is for a %s of %s, not the root, a %s of %s", ErrObjectMismatch,
+			firstWrite.Kind, firstWrite.APIGroup, rootKind, rootAPIGroup)
 	}
 	return nil
 }

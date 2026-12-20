@@ -84,12 +84,12 @@ type VerifyOptions struct {
 	// Purposes are the purposes the verifier accepts at this point, at
 	// least one. The broker accepts contract write, first write and
 	// contract delete at an object's key, owner change alone at an owners
-	// key, claim and release at a placement key, and first write alone in a
-	// claim's first write; the authenticator's backend for writes accepts contract
-	// write and contract delete, and its first-write backend first write
-	// alone. Every record is a bearer token at the authenticator, so its
-	// backend and admission must also enforce the purpose against the
-	// verb.
+	// key, claim and release at a placement key, and first write alone in
+	// a claim's first write; the authenticator's backend for writes
+	// accepts contract write and contract delete, and its first-write
+	// backend first write alone. Every record is a bearer token at the
+	// authenticator, so its backend and admission must also enforce the
+	// purpose against the verb.
 	Purposes []Purpose
 	// Now is the verifier's clock. Zero means time.Now.
 	Now time.Time

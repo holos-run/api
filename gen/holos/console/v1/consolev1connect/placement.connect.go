@@ -88,18 +88,42 @@ type PlacementServiceClient interface {
 	//
 	// The token is a ProvisioningToken of the placement, with namespace set
 	// to the placement's namespace, the project's ID. Its provisioning JWT
-	// names that namespace, and ProvisioningService.MintAgentUser refuses a
-	// site that reports another one, or none, with
-	// REASON_NAMESPACE_MISMATCH. It has no install_uri and no creator. A site
-	// must bind it within 10 minutes, as any provisioning token.
+	// carries that namespace in the extension `namespace`, and
+	// ProvisioningService.MintAgentUser refuses a site that reports another
+	// one, or none, with REASON_NAMESPACE_MISMATCH. The site reports its
+	// namespace itself, so the binding narrows where an honest site uses the
+	// token, not who can present it. It has no install_uri and no creator. A
+	// site must bind it within 10 minutes, as any provisioning token.
 	//
-	// Only the broker of the placement's cluster may call it. It
-	// authenticates with a request signed with its site key, the NATS key of
-	// the cluster's current broker. A request signed by any other key, and
-	// every other caller, owners and Holos staff included, is refused with
-	// PERMISSION_DENIED. The console does not ask who the person is: the
-	// broker seeds every placement it makes, since a managed placement always
-	// gets a project agent.
+	// Only the broker of the placement's cluster may call it. It signs the
+	// request with its site key, the ed25519 NATS user key it enrolled with,
+	// and sends three headers, as the Go package
+	// `github.com/holos-run/api/brokerauth` computes them:
+	//
+	//   - `Holos-Broker-Key`: the broker's NATS user public key, such as
+	//     `UD2K...`.
+	//   - `Holos-Broker-Timestamp`: the broker's clock, in whole seconds
+	//     since the epoch, in decimal with no leading zero.
+	//   - `Holos-Broker-Signature`: the ed25519 signature, in unpadded
+	//     base64url, of five lines joined by `\n` with no newline at the
+	//     end: `holos-broker-request-v1`, the HTTP method in upper case, the
+	//     URL path as sent without its query, the timestamp as sent, and the
+	//     SHA-256 of the request body in lowercase hex.
+	//
+	// The console refuses with UNAUTHENTICATED a request whose headers are
+	// missing or malformed, whose signature does not verify, whose timestamp
+	// is more than 60 seconds from the console's clock either way, or whose
+	// signature it already accepted in that window. Each carries a
+	// google.rpc.ErrorInfo with the domain `console.holos.run` and the reason
+	// `BROKER_REQUEST_UNSIGNED`, `BROKER_REQUEST_BAD_SIGNATURE`,
+	// `BROKER_REQUEST_STALE` or `BROKER_REQUEST_REPLAYED`. A request signed
+	// by a key that is not the current broker key of the placement's
+	// cluster, the public_nkey of its SPENT broker token, is refused with
+	// PERMISSION_DENIED and the reason `NOT_THE_CLUSTER_BROKER`. Every other
+	// caller, owners and Holos staff included, is refused with
+	// UNAUTHENTICATED or PERMISSION_DENIED as well. The console does not ask
+	// who the person is: the broker seeds every placement it makes, since a
+	// managed placement always gets a project agent.
 	//
 	// The server checks, after the caller:
 	//
@@ -224,18 +248,42 @@ type PlacementServiceHandler interface {
 	//
 	// The token is a ProvisioningToken of the placement, with namespace set
 	// to the placement's namespace, the project's ID. Its provisioning JWT
-	// names that namespace, and ProvisioningService.MintAgentUser refuses a
-	// site that reports another one, or none, with
-	// REASON_NAMESPACE_MISMATCH. It has no install_uri and no creator. A site
-	// must bind it within 10 minutes, as any provisioning token.
+	// carries that namespace in the extension `namespace`, and
+	// ProvisioningService.MintAgentUser refuses a site that reports another
+	// one, or none, with REASON_NAMESPACE_MISMATCH. The site reports its
+	// namespace itself, so the binding narrows where an honest site uses the
+	// token, not who can present it. It has no install_uri and no creator. A
+	// site must bind it within 10 minutes, as any provisioning token.
 	//
-	// Only the broker of the placement's cluster may call it. It
-	// authenticates with a request signed with its site key, the NATS key of
-	// the cluster's current broker. A request signed by any other key, and
-	// every other caller, owners and Holos staff included, is refused with
-	// PERMISSION_DENIED. The console does not ask who the person is: the
-	// broker seeds every placement it makes, since a managed placement always
-	// gets a project agent.
+	// Only the broker of the placement's cluster may call it. It signs the
+	// request with its site key, the ed25519 NATS user key it enrolled with,
+	// and sends three headers, as the Go package
+	// `github.com/holos-run/api/brokerauth` computes them:
+	//
+	//   - `Holos-Broker-Key`: the broker's NATS user public key, such as
+	//     `UD2K...`.
+	//   - `Holos-Broker-Timestamp`: the broker's clock, in whole seconds
+	//     since the epoch, in decimal with no leading zero.
+	//   - `Holos-Broker-Signature`: the ed25519 signature, in unpadded
+	//     base64url, of five lines joined by `\n` with no newline at the
+	//     end: `holos-broker-request-v1`, the HTTP method in upper case, the
+	//     URL path as sent without its query, the timestamp as sent, and the
+	//     SHA-256 of the request body in lowercase hex.
+	//
+	// The console refuses with UNAUTHENTICATED a request whose headers are
+	// missing or malformed, whose signature does not verify, whose timestamp
+	// is more than 60 seconds from the console's clock either way, or whose
+	// signature it already accepted in that window. Each carries a
+	// google.rpc.ErrorInfo with the domain `console.holos.run` and the reason
+	// `BROKER_REQUEST_UNSIGNED`, `BROKER_REQUEST_BAD_SIGNATURE`,
+	// `BROKER_REQUEST_STALE` or `BROKER_REQUEST_REPLAYED`. A request signed
+	// by a key that is not the current broker key of the placement's
+	// cluster, the public_nkey of its SPENT broker token, is refused with
+	// PERMISSION_DENIED and the reason `NOT_THE_CLUSTER_BROKER`. Every other
+	// caller, owners and Holos staff included, is refused with
+	// UNAUTHENTICATED or PERMISSION_DENIED as well. The console does not ask
+	// who the person is: the broker seeds every placement it makes, since a
+	// managed placement always gets a project agent.
 	//
 	// The server checks, after the caller:
 	//

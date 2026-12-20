@@ -115,6 +115,11 @@ service ClusterService {
   // and the broker enforces it. The console only shows it, so no method
   // changes it. Holos staff and the active members of the cluster's
   // organization may call it.
+  //
+  // An unmanaged cluster has no claim policy, and the call is refused with
+  // NOT_FOUND. On a managed cluster whose broker has not reported one yet,
+  // it returns the policy with report_time unset and every other field
+  // empty.
   rpc GetClaimPolicy(GetClaimPolicyRequest) returns (ClaimPolicy) {
     option (google.api.http) = {get: "/v1/{name=organizations/*/clusters/*/claimPolicy}"};
     option (google.api.method_signature) = "name";
@@ -266,7 +271,10 @@ message ClaimPolicy {
 
   // How long a released project's namespace is kept before the broker
   // deletes it, 30 days unless the platform sets another. A claim before
-  // the hold ends restores the project.
+  // the hold ends restores the project. It is at least 1 hour, longer than
+  // a delegation record's lifetime and clock skew, so no claim signed
+  // before a release is still valid when the namespace is deleted. The
+  // broker reads a shorter hold as 1 hour.
   google.protobuf.Duration hold_duration = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the broker reported the policy, by the broker's clock. Unset when

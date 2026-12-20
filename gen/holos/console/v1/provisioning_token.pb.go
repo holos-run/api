@@ -318,10 +318,13 @@ type ProvisioningToken struct {
 	InstallFetchTime *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=install_fetch_time,json=installFetchTime,proto3" json:"install_fetch_time,omitempty"`
 	// The namespace the token is bound to, for a token the cluster's broker
 	// minted with PlacementService.MintSeedToken: the placement's namespace,
-	// the project's ID. Its provisioning JWT names it, and a site that
-	// reports another namespace, or none, is refused with
-	// REASON_NAMESPACE_MISMATCH. Empty for a token an owner created, which a
-	// site in any namespace may bind.
+	// the project's ID. Its provisioning JWT carries it in the extension
+	// `namespace`, and a site that reports another namespace, or none, is
+	// refused with REASON_NAMESPACE_MISMATCH. The site reports its namespace
+	// itself, in MintAgentUserRequest.namespace from its facts, so the
+	// binding narrows where an honest site uses the token; it does not stop
+	// whoever holds the token from reporting the namespace. Empty for a token
+	// an owner created, which a site in any namespace may bind.
 	Namespace     string `protobuf:"bytes,19,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

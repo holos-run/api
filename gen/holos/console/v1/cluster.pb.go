@@ -348,7 +348,10 @@ type ClaimPolicy struct {
 	MaxProjects int32 `protobuf:"varint,5,opt,name=max_projects,json=maxProjects,proto3" json:"max_projects,omitempty"`
 	// How long a released project's namespace is kept before the broker
 	// deletes it, 30 days unless the platform sets another. A claim before
-	// the hold ends restores the project.
+	// the hold ends restores the project. It is at least 1 hour, longer than
+	// a delegation record's lifetime and clock skew, so no claim signed
+	// before a release is still valid when the namespace is deleted. The
+	// broker reads a shorter hold as 1 hour.
 	HoldDuration *durationpb.Duration `protobuf:"bytes,6,opt,name=hold_duration,json=holdDuration,proto3" json:"hold_duration,omitempty"`
 	// When the broker reported the policy, by the broker's clock. Unset when
 	// no broker has reported one, and then every other field is empty too:
