@@ -1,0 +1,258 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+// This file holds the plain messages that pass between the console and a
+// cluster's broker. It defines no service: Machine Room carries them over
+// the Holos hub, encoded as protobuf JSON. The console writes records to
+// the broker's `CONFIG` bucket, which Machine Room copies down to the
+// broker, and the broker sends reports back as Machine Room submissions.
+// The console takes the cluster from the subject its import of the broker's
+// account delivers, never from a payload.
+//
+// The one call a broker makes to the console directly, over HTTPS, is
+// PlacementService.MintSeedToken. The broker reports its claim policy as a
+// ClaimPolicy, with the subject `holos.console.broker.claimpolicy`.
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/field_info.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/delegation/v1/delegation.proto";
+import "holos/console/v1/placement.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "BrokerProto";
+option java_package = "run.holos.console.v1";
+
+// PlacementRecord is a project's claim or release on the broker's cluster,
+// at the key `holos.console.placements.{project}` of the broker's `CONFIG`
+// bucket. The bucket is the broker's, so the key does not name the
+// cluster; the record's audience and placement do. One key per project
+// means one live record per placement: a release replaces the claim, and a
+// claim again replaces the release. The console signs the record in it
+// again about every 3 minutes, as it does every delegation record, and
+// deletes the key only when the placement is DELETED or the cluster
+// becomes unmanaged. A key the broker does not find is never read as a
+// release.
+//
+// The broker verifies the record against the purposes claim and release,
+// and applies it only when its placement_generation is higher than the
+// one it holds, as the Go package's CheckPlacementChange says. The same
+// record again is a replay and changes nothing. An older one is refused
+// with REASON_COUNTER_STALE, so a replayed release cannot release a
+// project claimed again. A record it cannot verify is answered with a
+// holos.console.delegation.v1.Answer; one it acts on is answered with a
+// PlacementReport.
+//
+// The broker keeps the counter it holds for each placement, with the
+// purpose of the record that set it, in its own state on the cluster,
+// such as a ConfigMap of its namespace, and not on the project's root
+// alone, since the root is deleted when the hold ends. After it deletes a
+// root it keeps the placement's counter, a tombstone, for at least a
+// record's lifetime and clock skew, 11 minutes, so a claim signed before
+// the release cannot make the root again from a counter of 0. The claim
+// policy's hold is at least 1 hour, so every claim the console signed
+// before a release has expired before the hold ends.
+message PlacementRecord {
+  // The claim or the release. Exactly one is set.
+  oneof record {
+    // The project is claimed on the cluster.
+    ClaimRecord claim = 1;
+
+    // The project is released from the cluster.
+    ReleaseRecord release = 2;
+  }
+}
+
+// ClaimRecord tells a cluster's broker that a person claimed a project on
+// the cluster. It carries what the broker needs to make the project's
+// root as that person. It asks for no project agent: the broker seeds one
+// for every claim, with PlacementService.MintSeedToken.
+//
+// On a placement the broker released and has not deleted, a claim with a
+// higher placement_generation restores it: the broker clears the delete
+// time on the root, restores the owners' bindings and seeds a fresh agent.
+message ClaimRecord {
+  // The claim record, a delegation JWT in JWS compact serialization with
+  // the purpose `claim`. It names the project, the placement, the person
+  // who claimed and the placement_generation of the claim.
+  string record = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The first-write record of the project's root, with the root as its
+  // instance: a delegation Envelope whose record has the purpose
+  // `first-write`, the same project, placement, issuer, audience and
+  // person as the claim record. The broker presents it to the
+  // holos-authenticator's first-write Backend to create the root as the
+  // person. The first write is a create, never an apply, and a create that
+  // meets AlreadyExists counts as done.
+  //
+  // (-- api-linter: core::0215::foreign-type-reference=disabled
+  // aip.dev/not-precedent: The first write is the delegation record of
+  // holos.console.delegation.v1, which the console and the cluster share.
+  // Defining it again here would make two contracts for one record. --)
+  holos.console.delegation.v1.Envelope first_write = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ReleaseRecord tells a cluster's broker that a project is released from
+// the cluster. The broker cuts access at once: it removes the owners'
+// bindings, stops the seeded agent and stamps the delete time on the root,
+// the end of the hold its claim policy sets, then reports RELEASED. When
+// the hold ends it deletes the root, kro deletes the namespace, and it
+// reports DELETED.
+message ReleaseRecord {
+  // The release record, a delegation JWT in JWS compact serialization with
+  // the purpose `release`. It names the project, the placement, the person
+  // who released and a placement_generation higher than the claim's it
+  // releases.
+  string record = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PlacementReport is what a cluster's broker says about a placement after
+// it acts on a claim or a release: the state the placement reached, why,
+// and the broker's own words. The console sets the placement's state,
+// reason, message and purge_time from it.
+//
+// The broker sends it, encoded as protobuf JSON, as a Machine Room
+// submission with the subject `holos.console.broker.placement`. The console
+// takes the cluster from the subject, never the payload. It refuses, and
+// logs for Holos staff, a report whose placement is not on the subject's
+// cluster, so one broker cannot report on another cluster's placement. It
+// ignores a report whose placement_generation is not the one of the
+// placement's newest record.
+//
+// A broker reports these states:
+//
+//   - PENDING_BROKER: it is still at work on a claim, such as with reason
+//     ROOT_NOT_READY while kro makes the namespace.
+//   - READY: the namespace is made and the agent seeded.
+//   - REFUSED: it refused the claim. reason names the rule, such as
+//     POLICY_CAP_PER_PERSON, NAME_RESERVED or ADOPTION_PROOF_MISSING.
+//   - RELEASED: it cut access for a release. purge_time is the end of the
+//     hold.
+//   - DELETED: the hold ended and it deleted the namespace. purge_time is
+//     when.
+//   - READY with reason BROKER_REFUSED: it refused a release.
+//
+// The console refuses any other state as a report.
+message PlacementReport {
+  // The resource name of the placement, such as
+  // `projects/checkout/placements/dev-east`. Its ID must be the ID of the
+  // cluster the subject names, or the console refuses the report.
+  string placement = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Placement"
+  ];
+
+  // The placement_generation of the claim or release record the report
+  // answers.
+  int64 placement_generation = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The state the placement reached.
+  //
+  // (-- api-linter: core::0216::state-field-output-only=disabled
+  // aip.dev/not-precedent: PlacementReport is not a resource. The broker
+  // sets the state of its own report, and no client writes it. --)
+  Placement.State state = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Why the placement is in the state. Unset when there is nothing to
+  // explain.
+  Placement.Reason reason = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The broker's own words for the person, such as the rule of the claim
+  // policy that refused the claim, or the object to make to prove a
+  // namespace may be adopted. Empty when there is nothing to say.
+  string message = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // For RELEASED, when the hold ends and the broker deletes the namespace.
+  // For DELETED, when it deleted it. Unset for every other state.
+  google.protobuf.Timestamp purge_time = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the broker made the report, by the broker's clock.
+  google.protobuf.Timestamp report_time = 7 [(google.api.field_behavior) = REQUIRED];
+}
+
+// EmergencyUpdate is a security patch or critical update for the broker,
+// delivered outside GitOps. Holos reserves the right to send one and
+// should not use it in the ordinary course: GitOps alone delivers what
+// runs at cluster scope. It names one image, by digest, and the broker
+// versions it replaces.
+//
+// It travels only as the signed bytes of an EmergencyUpdateDirective. The
+// broker reads these fields from the bytes the signature covers and from
+// nowhere else.
+message EmergencyUpdate {
+  // A UUID Holos picks for the update. The broker logs it with every use.
+  string update_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // The image repository of the broker to run, without a tag or digest,
+  // such as `ghcr.io/holos-run/holos-broker`.
+  string image = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The digest of the image to run, such as `sha256:0f8b...`, 64 lowercase
+  // hexadecimal digits after `sha256:`. The broker runs the image by this
+  // digest and never by a tag.
+  string image_digest = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The broker version of the image, such as `v0.7.2`, for logs and for
+  // the console to show.
+  string version = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // The broker versions the update replaces, each exactly as a broker
+  // reports its own version, such as `v0.7.1`. A broker whose version is
+  // not listed ignores the update, so an update replayed from the bucket
+  // cannot downgrade a newer broker. Once git pins a version that is not
+  // listed, the broker moves itself back to git's pin.
+  repeated string replaces_versions = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // When Holos signed the update.
+  google.protobuf.Timestamp issue_time = 6 [(google.api.field_behavior) = REQUIRED];
+
+  // When the update stops being applied. A broker that reads it at or after
+  // this time, by its own clock, does not move to the image. The expiry
+  // only stops new uses: a broker already running the image stays on it
+  // after expire_time, and leaves it only when git pins a version that is
+  // not in replaces_versions.
+  google.protobuf.Timestamp expire_time = 7 [(google.api.field_behavior) = REQUIRED];
+
+  // Why Holos sends the update, such as the advisory it fixes, for the
+  // platform team. The broker logs it.
+  string reason = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// EmergencyUpdateDirective carries an EmergencyUpdate and its signature at
+// the key `holos.console.broker.update` of every broker's `CONFIG` bucket.
+// The console writes it, and can deliver one, but cannot make one: an
+// offline Holos release key signs it, kept as the NATS root key is.
+//
+// The broker verifies signature_bundle with no network call, against the
+// Holos release public key its package pins, since its NetworkPolicy
+// allows none. The bundle holds a DSSE envelope whose payloadType is
+// `application/vnd.holos.broker-emergency-update+protobuf` and whose
+// payload is update, byte for byte. The broker refuses a bundle of any
+// other payloadType, or whose payload differs from update, so a signature
+// the release key made for anything else cannot pass as a directive. Only
+// then does it decode update. It patches
+// the image of its own Deployment to image@image_digest when its version
+// is in replaces_versions and the update has not expired, and logs every
+// use. A platform that opts out renders the broker's package without the
+// right to patch its image, and the broker ignores every directive.
+message EmergencyUpdateDirective {
+  // The EmergencyUpdate, in the protobuf binary encoding. These are the
+  // bytes the signature covers: the payload of the bundle's DSSE
+  // envelope.
+  bytes update = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The Sigstore bundle, in its JSON form, whose DSSE envelope of the
+  // payloadType `application/vnd.holos.broker-emergency-update+protobuf`
+  // carries update, signed by the offline Holos release key. It carries
+  // what the broker needs to verify it with no network call.
+  bytes signature_bundle = 2 [(google.api.field_behavior) = REQUIRED];
+}

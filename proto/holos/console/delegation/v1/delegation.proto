@@ -85,6 +85,10 @@ message ObjectRef {
 //     the whole object.
 //   - owner change: no group, the project and placement only, and the
 //     owners and owners_generation claims.
+//   - claim: no group, the project and placement only, the person who
+//     claimed, and the placement_generation claim.
+//   - release: no group, the project and placement only, the person who
+//     released, and the placement_generation claim.
 message Claims {
   // The console's issuer URL, such as `https://console.holos.build`. The
   // authenticator and the broker match it byte for byte. JWT claim `iss`.
@@ -116,8 +120,9 @@ message Claims {
   // The groups of the person, exactly one entry: the project's owner group
   // `/projects/{project}/roles/owner` for a contract write or delete, or the
   // claimers group `/projects/claimers` for a first write. Empty for an
-  // owner change. One project per record is what binds the record to its
-  // project. JWT claim `groups`, a JSON array of strings.
+  // owner change, a claim and a release. One project per record is what
+  // binds the record to its project. JWT claim `groups`, a JSON array of
+  // strings.
   repeated string groups = 6 [(google.api.field_behavior) = OPTIONAL];
 
   // What the record may be used for. JWT claim `holos_purpose`, the string
@@ -157,6 +162,15 @@ message Claims {
   // counter is lower than the one it holds. 0 in any other record. JWT claim
   // `holos_owners_generation`, a JSON number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
+
+  // In a claim or a release only: a counter that only grows, 1 or more, for
+  // each claim and each release of the project on the cluster. A claim and
+  // a release share it, so a claim, its release and a claim again carry 1,
+  // 2 and 3. The broker refuses a record whose counter is lower than the
+  // one it holds, so a replayed release cannot release a project claimed
+  // again, and a replayed claim cannot revive a released one. 0 in any
+  // other record. JWT claim `holos_placement_generation`, a JSON number.
+  int64 placement_generation = 14 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Envelope carries a delegation record, with the contract instance it is
@@ -176,6 +190,10 @@ message Claims {
 // re-signed one or a delete, replaces the last.
 //
 // The key of a project's owner change is `holos.console.owners.{project}`.
+//
+// The key `holos.console.placements.{project}` holds the project's claim or
+// release on the cluster. It holds a holos.console.v1.PlacementRecord, not
+// an Envelope.
 //
 // The bucket is the broker's, so the key does not name the cluster; the
 // record's audience and placement do. The whole bucket, every envelope and
@@ -243,11 +261,13 @@ message Answer {
     // The record's `iss` is not the console's issuer URL.
     REASON_WRONG_ISSUER = 4;
     // The record's purpose is not one the verifier accepts at that point:
-    // the owners key accepts only owner change; an object's key accepts
-    // contract write, first write and contract delete; the authenticator's
-    // backend for writes accepts contract write and contract delete, and its
-    // first-write backend only first write. Also a delete envelope that
-    // carries an instance, or a write envelope that carries none.
+    // the owners key accepts only owner change; the placements key accepts
+    // claim and release, and a claim's first write only first write; an
+    // object's key accepts contract write, first write and contract
+    // delete; the authenticator's backend for writes accepts contract
+    // write and contract delete, and its first-write backend only first
+    // write. Also a delete envelope that carries an instance, or a write
+    // envelope that carries none.
     REASON_PURPOSE_MISMATCH = 5;
     // The instance's API group, kind, namespace or name, or the envelope's
     // key, does not match the record's object.
@@ -266,8 +286,8 @@ message Answer {
     REASON_NAME_RESERVED = 11;
     // The instance is not a valid object of its kind.
     REASON_INVALID_INSTANCE = 12;
-    // An owner change's owners_generation is lower than the one the broker
-    // holds.
+    // An owner change's owners_generation, or a claim's or a release's
+    // placement_generation, is lower than the one the broker holds.
     REASON_COUNTER_STALE = 13;
     // The record's claims do not have the one shape of their purpose, such
     // as two groups or an uppercase email address.
@@ -312,6 +332,14 @@ message Answer {
 
   // When the broker answered, by the broker's clock.
   google.protobuf.Timestamp answer_time = 8 [(google.api.field_behavior) = REQUIRED];
+
+  // For a claim or a release, the placement_generation the broker holds
+  // after the answer: the record's own when it was applied, the higher one
+  // when it is REASON_COUNTER_STALE. 0 for any other purpose. A claim or
+  // release the broker verifies and acts on is answered with a
+  // holos.console.v1.PlacementReport as well, which says what became of
+  // the placement.
+  int64 placement_generation = 9 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one
@@ -321,9 +349,9 @@ message Answer {
 // Every record is a bearer token at the holos-authenticator for its whole
 // lifetime, whatever its purpose. So the authenticator's backend and the
 // cluster's admission must enforce `holos_purpose` against the verb: no
-// backend ever accepts an owner change, a delete is allowed only with
-// contract delete, and a create or update only with contract write or first
-// write.
+// backend ever accepts an owner change, a claim or a release, a delete is
+// allowed only with contract delete, and a create or update only with
+// contract write or first write.
 enum Purpose {
   // The purpose is not set. A record without a purpose is refused.
   PURPOSE_UNSPECIFIED = 0;
@@ -349,6 +377,20 @@ enum Purpose {
   // apply the deleted instance again. The record's one group is the
   // project's owner group.
   PURPOSE_CONTRACT_DELETE = 4;
+
+  // `claim`: the console tells the cluster's broker that a person claimed
+  // the project on the cluster, with a placement_generation that only
+  // grows. It names no object and carries no group. It travels in a
+  // holos.console.v1.ClaimRecord with the first-write record of the
+  // project's root, which the broker presents to create the root.
+  PURPOSE_CLAIM = 5;
+
+  // `release`: the console tells the cluster's broker that the project is
+  // released from the cluster, with the next placement_generation. It names
+  // no object and carries no group, and names the person who released. It
+  // travels in a holos.console.v1.ReleaseRecord, at the key of the claim
+  // it replaces.
+  PURPOSE_RELEASE = 6;
 }
 
 // Role is a person's role on a project, as a record's group names it:

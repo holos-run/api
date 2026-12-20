@@ -59,7 +59,8 @@ type MintAgentUserRequest struct {
 	// the console mints is this key.
 	PublicNkey string `protobuf:"bytes,3,opt,name=public_nkey,json=publicNkey,proto3" json:"public_nkey,omitempty"`
 	// The Kubernetes namespace the site runs in, from its facts, when it
-	// reports one. The console records it as the agent's namespace. When set,
+	// reports one. The console records it as the agent's namespace. A token
+	// that names a namespace needs it: see step 11 of MintAgentUser. When set,
 	// it must be a DNS-1123 label: at most 63 characters, of lowercase
 	// letters, digits and hyphens, starting and ending with a letter or digit.
 	// Any other is refused with INVALID_ARGUMENT.

@@ -28,6 +28,10 @@ option java_package = "run.holos.console.v1";
 // A placement has at most one token that is ACTIVE or BOUND. Creating a
 // token cancels that one.
 //
+// On a managed cluster the cluster's broker seeds the placement's agent
+// itself, with a token it gets from PlacementService.MintSeedToken. Such a
+// token is listed here like any other, with namespace set.
+//
 // Anyone who may read the project's agents may get and list its tokens. Only
 // the project's owners, direct or inherited from its organization, may
 // create one; being Holos staff is not enough. The project's owners and Holos
@@ -131,7 +135,8 @@ message ProvisioningToken {
     STATE_SPENT = 2;
     // The token was cancelled while ACTIVE or BOUND, by
     // CancelProvisioningToken, by a newer token, by
-    // ProjectService.ReleaseProject, or, when BOUND, by
+    // ProjectService.ReleaseProject, by a later
+    // PlacementService.MintSeedToken of a seed token, or, when BOUND, by
     // AgentService.RevokeAgent of the agent it is bound to.
     STATE_CANCELLED = 3;
     // The token reached expire_time before any site bound it. Only a token
@@ -168,7 +173,8 @@ message ProvisioningToken {
   ];
 
   // The id of the WorkOS user who created the token, such as
-  // `user_01HXYZ...`.
+  // `user_01HXYZ...`. Empty for a token a broker minted with
+  // PlacementService.MintSeedToken.
   string creator = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The creator's email address when they created the token, for display.
@@ -245,6 +251,17 @@ message ProvisioningToken {
   // a token made without one. A token fetched but never bound means the
   // apply or the site's enrollment failed: issue a new token.
   google.protobuf.Timestamp install_fetch_time = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The namespace the token is bound to, for a token the cluster's broker
+  // minted with PlacementService.MintSeedToken: the placement's namespace,
+  // the project's ID. Its provisioning JWT carries it in the extension
+  // `namespace`, and a site that reports another namespace, or none, is
+  // refused with REASON_NAMESPACE_MISMATCH. The site reports its namespace
+  // itself, in MintAgentUserRequest.namespace from its facts, so the
+  // binding narrows where an honest site uses the token; it does not stop
+  // whoever holds the token from reporting the namespace. Empty for a token
+  // an owner created, which a site in any namespace may bind.
+  string namespace = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ProvisioningRefusal is one mint that the console refused. The console
@@ -295,6 +312,9 @@ message ProvisioningRefusal {
     // cluster. Install it on the cluster the token names, or register its
     // cluster as a cluster of its own.
     REASON_CLUSTER_IDENTITY_MISMATCH = 12;
+    // The token is a seed token bound to a namespace, and the site reported
+    // another namespace, or none.
+    REASON_NAMESPACE_MISMATCH = 13;
   }
 
   // Why the console refused the mint.

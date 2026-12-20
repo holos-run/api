@@ -16,6 +16,19 @@ const (
 	// OwnersKeyPrefix is the prefix of the CONFIG bucket key of a project's
 	// owner change. The full key is `holos.console.owners.{project}`.
 	OwnersKeyPrefix = "holos.console.owners"
+	// PlacementKeyPrefix is the prefix of the CONFIG bucket key of a
+	// project's claim or release, a holos.console.v1.PlacementRecord. The
+	// full key is `holos.console.placements.{project}`.
+	PlacementKeyPrefix = "holos.console.placements"
+	// PlacementReportSubject is the Machine Room submission subject of the
+	// broker's holos.console.v1.PlacementReport.
+	PlacementReportSubject = "holos.console.broker.placement"
+	// ClaimPolicySubject is the Machine Room submission subject of the
+	// broker's holos.console.v1.ClaimPolicy.
+	ClaimPolicySubject = "holos.console.broker.claimpolicy"
+	// EmergencyUpdateKey is the CONFIG bucket key of the
+	// holos.console.v1.EmergencyUpdateDirective, in every broker's bucket.
+	EmergencyUpdateKey = "holos.console.broker.update"
 	// AnswerSubject is the Machine Room submission subject of the broker's
 	// Answer.
 	AnswerSubject = "holos.console.delegation.answer"
@@ -75,22 +88,36 @@ func OwnersKey(project string) (string, error) {
 	return OwnersKeyPrefix + "." + project, nil
 }
 
-// Key returns the CONFIG bucket key of the record's envelope: OwnersKey
-// for an owner change and EnvelopeKey for any other purpose.
+// PlacementKey returns the CONFIG bucket key of a project's claim or
+// release, `holos.console.placements.{project}`. A release replaces the
+// claim at the same key, and a claim again replaces the release.
+func PlacementKey(project string) (string, error) {
+	if err := ValidID(project); err != nil {
+		return "", err
+	}
+	return PlacementKeyPrefix + "." + project, nil
+}
+
+// Key returns the CONFIG bucket key of the record: OwnersKey for an owner
+// change, PlacementKey for a claim or a release, and EnvelopeKey for any
+// other purpose.
 func (c Claims) Key() (string, error) {
-	if c.Purpose == PurposeOwnerChange {
+	switch c.Purpose {
+	case PurposeOwnerChange:
 		return OwnersKey(c.Project)
+	case PurposeClaim, PurposeRelease:
+		return PlacementKey(c.Project)
 	}
 	return EnvelopeKey(c.ObjectRef)
 }
 
 // MatchesObject reports whether an object, by its API group, kind,
 // namespace and name, is the record's object. The namespace must be the
-// record's project. An owner change matches no object. The error wraps
-// ErrObjectMismatch.
+// record's project. An owner change, a claim and a release match no
+// object. The error wraps ErrObjectMismatch.
 func (c Claims) MatchesObject(apiGroup, kind, namespace, name string) error {
-	if c.Purpose == PurposeOwnerChange {
-		return fmt.Errorf("%w: an owner-change record names no object", ErrObjectMismatch)
+	if !c.Purpose.namesObject() {
+		return fmt.Errorf("%w: a %s record names no object", ErrObjectMismatch, c.Purpose)
 	}
 	got := ObjectRef{Project: namespace, Placement: c.Placement, APIGroup: apiGroup, Kind: kind, Name: name}
 	if got != c.ObjectRef {
@@ -106,7 +133,9 @@ func (c Claims) MatchesObject(apiGroup, kind, namespace, name string) error {
 // contract delete when it carries none (instance nil or empty). A write's
 // instance must be the record's object, as MatchesInstance checks. A
 // delete that carries an instance, a write that carries none, or an owner
-// change that carries one wraps ErrPurposeMismatch.
+// change that carries one wraps ErrPurposeMismatch. A claim or a release
+// travels in a holos.console.v1.PlacementRecord, never in an Envelope, so
+// either wraps ErrPurposeMismatch too.
 func CheckEnvelope(c Claims, instance map[string]any) error {
 	has := len(instance) > 0
 	switch c.Purpose {
@@ -120,6 +149,8 @@ func CheckEnvelope(c Claims, instance map[string]any) error {
 			return fmt.Errorf("%w: a %s envelope carries an instance", ErrPurposeMismatch, c.Purpose)
 		}
 		return nil
+	case PurposeClaim, PurposeRelease:
+		return fmt.Errorf("%w: a %s record travels in a placement record, not an envelope", ErrPurposeMismatch, c.Purpose)
 	}
 	return fmt.Errorf("%w: purpose %q is not known", ErrInvalidRecord, c.Purpose)
 }

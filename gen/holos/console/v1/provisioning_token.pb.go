@@ -42,7 +42,8 @@ const (
 	ProvisioningToken_STATE_SPENT ProvisioningToken_State = 2
 	// The token was cancelled while ACTIVE or BOUND, by
 	// CancelProvisioningToken, by a newer token, by
-	// ProjectService.ReleaseProject, or, when BOUND, by
+	// ProjectService.ReleaseProject, by a later
+	// PlacementService.MintSeedToken of a seed token, or, when BOUND, by
 	// AgentService.RevokeAgent of the agent it is bound to.
 	ProvisioningToken_STATE_CANCELLED ProvisioningToken_State = 3
 	// The token reached expire_time before any site bound it. Only a token
@@ -146,6 +147,9 @@ const (
 	// cluster. Install it on the cluster the token names, or register its
 	// cluster as a cluster of its own.
 	ProvisioningRefusal_REASON_CLUSTER_IDENTITY_MISMATCH ProvisioningRefusal_Reason = 12
+	// The token is a seed token bound to a namespace, and the site reported
+	// another namespace, or none.
+	ProvisioningRefusal_REASON_NAMESPACE_MISMATCH ProvisioningRefusal_Reason = 13
 )
 
 // Enum value maps for ProvisioningRefusal_Reason.
@@ -164,6 +168,7 @@ var (
 		10: "REASON_WRONG_CLUSTER",
 		11: "REASON_CLUSTER_DELETED",
 		12: "REASON_CLUSTER_IDENTITY_MISMATCH",
+		13: "REASON_NAMESPACE_MISMATCH",
 	}
 	ProvisioningRefusal_Reason_value = map[string]int32{
 		"REASON_UNSPECIFIED":               0,
@@ -179,6 +184,7 @@ var (
 		"REASON_WRONG_CLUSTER":             10,
 		"REASON_CLUSTER_DELETED":           11,
 		"REASON_CLUSTER_IDENTITY_MISMATCH": 12,
+		"REASON_NAMESPACE_MISMATCH":        13,
 	}
 )
 
@@ -248,7 +254,8 @@ type ProvisioningToken struct {
 	// Deprecated: Marked as deprecated in holos/console/v1/provisioning_token.proto.
 	Token string `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
 	// The id of the WorkOS user who created the token, such as
-	// `user_01HXYZ...`.
+	// `user_01HXYZ...`. Empty for a token a broker minted with
+	// PlacementService.MintSeedToken.
 	Creator string `protobuf:"bytes,5,opt,name=creator,proto3" json:"creator,omitempty"`
 	// The creator's email address when they created the token, for display.
 	// Empty when the sign-in did not name one.
@@ -309,8 +316,18 @@ type ProvisioningToken struct {
 	// a token made without one. A token fetched but never bound means the
 	// apply or the site's enrollment failed: issue a new token.
 	InstallFetchTime *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=install_fetch_time,json=installFetchTime,proto3" json:"install_fetch_time,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The namespace the token is bound to, for a token the cluster's broker
+	// minted with PlacementService.MintSeedToken: the placement's namespace,
+	// the project's ID. Its provisioning JWT carries it in the extension
+	// `namespace`, and a site that reports another namespace, or none, is
+	// refused with REASON_NAMESPACE_MISMATCH. The site reports its namespace
+	// itself, in MintAgentUserRequest.namespace from its facts, so the
+	// binding narrows where an honest site uses the token; it does not stop
+	// whoever holds the token from reporting the namespace. Empty for a token
+	// an owner created, which a site in any namespace may bind.
+	Namespace     string `protobuf:"bytes,19,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProvisioningToken) Reset() {
@@ -468,6 +485,13 @@ func (x *ProvisioningToken) GetInstallFetchTime() *timestamppb.Timestamp {
 		return x.InstallFetchTime
 	}
 	return nil
+}
+
+func (x *ProvisioningToken) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
 }
 
 // ProvisioningRefusal is one mint that the console refused. The console
@@ -859,7 +883,7 @@ var File_holos_console_v1_provisioning_token_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\n" +
-	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\t\n" +
+	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf8\t\n" +
 	"\x11ProvisioningToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12E\n" +
@@ -886,7 +910,8 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\rrefusal_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x03R\frefusalCount\x12%\n" +
 	"\vinstall_uri\x18\x11 \x01(\tB\x04\xe2A\x01\x03R\n" +
 	"installUri\x12N\n" +
-	"\x12install_fetch_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10installFetchTime\"z\n" +
+	"\x12install_fetch_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10installFetchTime\x12\"\n" +
+	"\tnamespace\x18\x13 \x01(\tB\x04\xe2A\x01\x03R\tnamespace\"z\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x0f\n" +
@@ -894,7 +919,7 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x0fSTATE_CANCELLED\x10\x03\x12\x11\n" +
 	"\rSTATE_EXPIRED\x10\x04\x12\x0f\n" +
 	"\vSTATE_BOUND\x10\x05:\xa3\x01\xeaA\x9f\x01\n" +
-	"#console.holos.run/ProvisioningToken\x12Qprojects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\xf7\x04\n" +
+	"#console.holos.run/ProvisioningToken\x12Qprojects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}*\x12provisioningTokens2\x11provisioningToken\"\x96\x05\n" +
 	"\x13ProvisioningRefusal\x12J\n" +
 	"\x06reason\x18\x01 \x01(\x0e2,.holos.console.v1.ProvisioningRefusal.ReasonB\x04\xe2A\x01\x03R\x06reason\x12A\n" +
 	"\vrefuse_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -902,7 +927,7 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\bidentity\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\bidentity\x12%\n" +
 	"\vpublic_nkey\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\n" +
 	"publicNkey\x12/\n" +
-	"\x10cluster_identity\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x0fclusterIdentity\"\xd6\x02\n" +
+	"\x10cluster_identity\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x0fclusterIdentity\"\xf5\x02\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REASON_BAD_SIGNATURE\x10\x01\x12\x18\n" +
@@ -917,7 +942,8 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\x14REASON_WRONG_CLUSTER\x10\n" +
 	"\x12\x1a\n" +
 	"\x16REASON_CLUSTER_DELETED\x10\v\x12$\n" +
-	" REASON_CLUSTER_IDENTITY_MISMATCH\x10\f\"_\n" +
+	" REASON_CLUSTER_IDENTITY_MISMATCH\x10\f\x12\x1d\n" +
+	"\x19REASON_NAMESPACE_MISMATCH\x10\r\"_\n" +
 	"\x1bGetProvisioningTokenRequest\x12@\n" +
 	"\x04name\x18\x01 \x01(\tB,\xe2A\x01\x02\xfaA%\n" +
 	"#console.holos.run/ProvisioningTokenR\x04name\"\xad\x01\n" +

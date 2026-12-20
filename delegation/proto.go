@@ -18,6 +18,8 @@ var purposeProto = map[Purpose]delegationv1.Purpose{
 	PurposeFirstWrite:     delegationv1.Purpose_PURPOSE_FIRST_WRITE,
 	PurposeOwnerChange:    delegationv1.Purpose_PURPOSE_OWNER_CHANGE,
 	PurposeContractDelete: delegationv1.Purpose_PURPOSE_CONTRACT_DELETE,
+	PurposeClaim:          delegationv1.Purpose_PURPOSE_CLAIM,
+	PurposeRelease:        delegationv1.Purpose_PURPOSE_RELEASE,
 }
 
 // Proto returns the purpose's proto enum, PURPOSE_UNSPECIFIED for a purpose
@@ -80,19 +82,20 @@ func ObjectRefFromProto(o *delegationv1.ObjectRef) ObjectRef {
 // Proto returns the claims as the proto message that documents them.
 func (c Claims) Proto() *delegationv1.Claims {
 	return &delegationv1.Claims{
-		Issuer:           c.Issuer,
-		Audience:         c.Audience,
-		Subject:          c.Subject,
-		Email:            c.Email,
-		EmailVerified:    c.EmailVerified,
-		Groups:           slices.Clone(c.Groups),
-		Purpose:          c.Purpose.Proto(),
-		Object:           c.ObjectRef.Proto(),
-		RequestId:        c.RequestID,
-		IssueTime:        timestampOrNil(c.IssuedAt),
-		ExpireTime:       timestampOrNil(c.Expiry),
-		Owners:           slices.Clone(c.Owners),
-		OwnersGeneration: c.OwnersGeneration,
+		Issuer:              c.Issuer,
+		Audience:            c.Audience,
+		Subject:             c.Subject,
+		Email:               c.Email,
+		EmailVerified:       c.EmailVerified,
+		Groups:              slices.Clone(c.Groups),
+		Purpose:             c.Purpose.Proto(),
+		Object:              c.ObjectRef.Proto(),
+		RequestId:           c.RequestID,
+		IssueTime:           timestampOrNil(c.IssuedAt),
+		ExpireTime:          timestampOrNil(c.Expiry),
+		Owners:              slices.Clone(c.Owners),
+		OwnersGeneration:    c.OwnersGeneration,
+		PlacementGeneration: c.PlacementGeneration,
 	}
 }
 
@@ -105,20 +108,21 @@ func ClaimsFromProto(m *delegationv1.Claims) (Claims, error) {
 		return Claims{}, fmt.Errorf("%w: %w", ErrInvalidRecord, err)
 	}
 	c := Claims{
-		Issuer:           m.GetIssuer(),
-		Audience:         m.GetAudience(),
-		Subject:          m.GetSubject(),
-		Email:            m.GetEmail(),
-		EmailVerified:    m.GetEmailVerified(),
-		Groups:           slices.Clone(m.GetGroups()),
-		Purpose:          p,
-		ObjectRef:        ObjectRefFromProto(m.GetObject()),
-		RequestID:        m.GetRequestId(),
-		ID:               m.GetRequestId(),
-		IssuedAt:         unixOrZero(m.GetIssueTime()),
-		Expiry:           unixOrZero(m.GetExpireTime()),
-		Owners:           slices.Clone(m.GetOwners()),
-		OwnersGeneration: m.GetOwnersGeneration(),
+		Issuer:              m.GetIssuer(),
+		Audience:            m.GetAudience(),
+		Subject:             m.GetSubject(),
+		Email:               m.GetEmail(),
+		EmailVerified:       m.GetEmailVerified(),
+		Groups:              slices.Clone(m.GetGroups()),
+		Purpose:             p,
+		ObjectRef:           ObjectRefFromProto(m.GetObject()),
+		RequestID:           m.GetRequestId(),
+		ID:                  m.GetRequestId(),
+		IssuedAt:            unixOrZero(m.GetIssueTime()),
+		Expiry:              unixOrZero(m.GetExpireTime()),
+		Owners:              slices.Clone(m.GetOwners()),
+		OwnersGeneration:    m.GetOwnersGeneration(),
+		PlacementGeneration: m.GetPlacementGeneration(),
 	}
 	return c, nil
 }

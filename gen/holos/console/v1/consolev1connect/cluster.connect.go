@@ -49,6 +49,12 @@ const (
 	// ClusterServiceDeleteClusterProcedure is the fully-qualified name of the ClusterService's
 	// DeleteCluster RPC.
 	ClusterServiceDeleteClusterProcedure = "/holos.console.v1.ClusterService/DeleteCluster"
+	// ClusterServiceUnmanageClusterProcedure is the fully-qualified name of the ClusterService's
+	// UnmanageCluster RPC.
+	ClusterServiceUnmanageClusterProcedure = "/holos.console.v1.ClusterService/UnmanageCluster"
+	// ClusterServiceGetClaimPolicyProcedure is the fully-qualified name of the ClusterService's
+	// GetClaimPolicy RPC.
+	ClusterServiceGetClaimPolicyProcedure = "/holos.console.v1.ClusterService/GetClaimPolicy"
 )
 
 // ClusterServiceClient is a client for the holos.console.v1.ClusterService service.
@@ -73,14 +79,55 @@ type ClusterServiceClient interface {
 	// The new cluster starts with no placements: the released placements of
 	// the deleted one stay as history and are not revived.
 	CreateCluster(context.Context, *connect.Request[v1.CreateClusterRequest]) (*connect.Response[v1.Cluster], error)
-	// Deletes a cluster. A cluster with a placement that is not released is
-	// refused with FAILED_PRECONDITION: release its projects first. The
-	// released placements of the cluster stay as history.
+	// Deletes a cluster. A cluster with a placement that is not released or
+	// deleted is refused with FAILED_PRECONDITION: release its projects
+	// first. The released and deleted placements of the cluster stay as
+	// history.
 	//
 	// The person who registered the cluster may call it, and so may the
 	// organization's owners and Holos staff. Other callers, Cluster Admins
 	// included, are refused with PERMISSION_DENIED.
 	DeleteCluster(context.Context, *connect.Request[v1.DeleteClusterRequest]) (*connect.Response[emptypb.Empty], error)
+	// Returns a managed cluster to unmanaged, such as after its platform team
+	// uninstalled the broker. The projects on the cluster keep running,
+	// unmanaged: the console deletes nothing on the cluster and asks nothing
+	// of its broker.
+	//
+	// In one change it cancels every ACTIVE, BOUND or SPENT broker token of
+	// the cluster, which revokes its broker's NATS user, clears
+	// broker_identity and broker_enroll_time, and makes the cluster
+	// UNMANAGED. It settles the placements that waited on the broker, so no
+	// claim waits forever on a broker that is gone, each with reason
+	// CLUSTER_UNMANAGED: a PENDING_BROKER or WAITING_FOR_OWNER placement is
+	// ready again, or waits for an agent when it was never ready, and a
+	// RELEASING placement is released. A RELEASED placement stays released,
+	// with purge_time cleared, since no broker deletes its namespace now.
+	// The requests the console made of the cluster's broker are cancelled.
+	// READY, REFUSED and DELETED placements are left as they are.
+	//
+	// Returning an unmanaged cluster is refused with FAILED_PRECONDITION.
+	// cluster_identity must be the cluster's broker_identity that the caller
+	// saw. When the cluster's identity is another one now, the call is
+	// refused with FAILED_PRECONDITION, so a Cluster Admin never unmanages a
+	// broker they did not see.
+	//
+	// Only a member signed in to the cluster's organization whose role
+	// grants the permission `clusters:enroll` may call it: a Cluster Admin,
+	// or an owner, who holds it by default. Being Holos staff is not enough.
+	// Other callers are refused with PERMISSION_DENIED. To enroll a broker
+	// again, create a BrokerToken.
+	UnmanageCluster(context.Context, *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error)
+	// Gets a cluster's claim policy, as its broker last reported it. The
+	// policy lives in the cluster, committed to git by the platform team,
+	// and the broker enforces it. The console only shows it, so no method
+	// changes it. Holos staff and the active members of the cluster's
+	// organization may call it.
+	//
+	// An unmanaged cluster has no claim policy, and the call is refused with
+	// NOT_FOUND. On a managed cluster whose broker has not reported one yet,
+	// it returns the policy with report_time unset and every other field
+	// empty.
+	GetClaimPolicy(context.Context, *connect.Request[v1.GetClaimPolicyRequest]) (*connect.Response[v1.ClaimPolicy], error)
 }
 
 // NewClusterServiceClient constructs a client for the holos.console.v1.ClusterService service. By
@@ -118,15 +165,29 @@ func NewClusterServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(clusterServiceMethods.ByName("DeleteCluster")),
 			connect.WithClientOptions(opts...),
 		),
+		unmanageCluster: connect.NewClient[v1.UnmanageClusterRequest, v1.Cluster](
+			httpClient,
+			baseURL+ClusterServiceUnmanageClusterProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("UnmanageCluster")),
+			connect.WithClientOptions(opts...),
+		),
+		getClaimPolicy: connect.NewClient[v1.GetClaimPolicyRequest, v1.ClaimPolicy](
+			httpClient,
+			baseURL+ClusterServiceGetClaimPolicyProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("GetClaimPolicy")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // clusterServiceClient implements ClusterServiceClient.
 type clusterServiceClient struct {
-	getCluster    *connect.Client[v1.GetClusterRequest, v1.Cluster]
-	listClusters  *connect.Client[v1.ListClustersRequest, v1.ListClustersResponse]
-	createCluster *connect.Client[v1.CreateClusterRequest, v1.Cluster]
-	deleteCluster *connect.Client[v1.DeleteClusterRequest, emptypb.Empty]
+	getCluster      *connect.Client[v1.GetClusterRequest, v1.Cluster]
+	listClusters    *connect.Client[v1.ListClustersRequest, v1.ListClustersResponse]
+	createCluster   *connect.Client[v1.CreateClusterRequest, v1.Cluster]
+	deleteCluster   *connect.Client[v1.DeleteClusterRequest, emptypb.Empty]
+	unmanageCluster *connect.Client[v1.UnmanageClusterRequest, v1.Cluster]
+	getClaimPolicy  *connect.Client[v1.GetClaimPolicyRequest, v1.ClaimPolicy]
 }
 
 // GetCluster calls holos.console.v1.ClusterService.GetCluster.
@@ -147,6 +208,16 @@ func (c *clusterServiceClient) CreateCluster(ctx context.Context, req *connect.R
 // DeleteCluster calls holos.console.v1.ClusterService.DeleteCluster.
 func (c *clusterServiceClient) DeleteCluster(ctx context.Context, req *connect.Request[v1.DeleteClusterRequest]) (*connect.Response[emptypb.Empty], error) {
 	return c.deleteCluster.CallUnary(ctx, req)
+}
+
+// UnmanageCluster calls holos.console.v1.ClusterService.UnmanageCluster.
+func (c *clusterServiceClient) UnmanageCluster(ctx context.Context, req *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error) {
+	return c.unmanageCluster.CallUnary(ctx, req)
+}
+
+// GetClaimPolicy calls holos.console.v1.ClusterService.GetClaimPolicy.
+func (c *clusterServiceClient) GetClaimPolicy(ctx context.Context, req *connect.Request[v1.GetClaimPolicyRequest]) (*connect.Response[v1.ClaimPolicy], error) {
+	return c.getClaimPolicy.CallUnary(ctx, req)
 }
 
 // ClusterServiceHandler is an implementation of the holos.console.v1.ClusterService service.
@@ -171,14 +242,55 @@ type ClusterServiceHandler interface {
 	// The new cluster starts with no placements: the released placements of
 	// the deleted one stay as history and are not revived.
 	CreateCluster(context.Context, *connect.Request[v1.CreateClusterRequest]) (*connect.Response[v1.Cluster], error)
-	// Deletes a cluster. A cluster with a placement that is not released is
-	// refused with FAILED_PRECONDITION: release its projects first. The
-	// released placements of the cluster stay as history.
+	// Deletes a cluster. A cluster with a placement that is not released or
+	// deleted is refused with FAILED_PRECONDITION: release its projects
+	// first. The released and deleted placements of the cluster stay as
+	// history.
 	//
 	// The person who registered the cluster may call it, and so may the
 	// organization's owners and Holos staff. Other callers, Cluster Admins
 	// included, are refused with PERMISSION_DENIED.
 	DeleteCluster(context.Context, *connect.Request[v1.DeleteClusterRequest]) (*connect.Response[emptypb.Empty], error)
+	// Returns a managed cluster to unmanaged, such as after its platform team
+	// uninstalled the broker. The projects on the cluster keep running,
+	// unmanaged: the console deletes nothing on the cluster and asks nothing
+	// of its broker.
+	//
+	// In one change it cancels every ACTIVE, BOUND or SPENT broker token of
+	// the cluster, which revokes its broker's NATS user, clears
+	// broker_identity and broker_enroll_time, and makes the cluster
+	// UNMANAGED. It settles the placements that waited on the broker, so no
+	// claim waits forever on a broker that is gone, each with reason
+	// CLUSTER_UNMANAGED: a PENDING_BROKER or WAITING_FOR_OWNER placement is
+	// ready again, or waits for an agent when it was never ready, and a
+	// RELEASING placement is released. A RELEASED placement stays released,
+	// with purge_time cleared, since no broker deletes its namespace now.
+	// The requests the console made of the cluster's broker are cancelled.
+	// READY, REFUSED and DELETED placements are left as they are.
+	//
+	// Returning an unmanaged cluster is refused with FAILED_PRECONDITION.
+	// cluster_identity must be the cluster's broker_identity that the caller
+	// saw. When the cluster's identity is another one now, the call is
+	// refused with FAILED_PRECONDITION, so a Cluster Admin never unmanages a
+	// broker they did not see.
+	//
+	// Only a member signed in to the cluster's organization whose role
+	// grants the permission `clusters:enroll` may call it: a Cluster Admin,
+	// or an owner, who holds it by default. Being Holos staff is not enough.
+	// Other callers are refused with PERMISSION_DENIED. To enroll a broker
+	// again, create a BrokerToken.
+	UnmanageCluster(context.Context, *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error)
+	// Gets a cluster's claim policy, as its broker last reported it. The
+	// policy lives in the cluster, committed to git by the platform team,
+	// and the broker enforces it. The console only shows it, so no method
+	// changes it. Holos staff and the active members of the cluster's
+	// organization may call it.
+	//
+	// An unmanaged cluster has no claim policy, and the call is refused with
+	// NOT_FOUND. On a managed cluster whose broker has not reported one yet,
+	// it returns the policy with report_time unset and every other field
+	// empty.
+	GetClaimPolicy(context.Context, *connect.Request[v1.GetClaimPolicyRequest]) (*connect.Response[v1.ClaimPolicy], error)
 }
 
 // NewClusterServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -212,6 +324,18 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 		connect.WithSchema(clusterServiceMethods.ByName("DeleteCluster")),
 		connect.WithHandlerOptions(opts...),
 	)
+	clusterServiceUnmanageClusterHandler := connect.NewUnaryHandler(
+		ClusterServiceUnmanageClusterProcedure,
+		svc.UnmanageCluster,
+		connect.WithSchema(clusterServiceMethods.ByName("UnmanageCluster")),
+		connect.WithHandlerOptions(opts...),
+	)
+	clusterServiceGetClaimPolicyHandler := connect.NewUnaryHandler(
+		ClusterServiceGetClaimPolicyProcedure,
+		svc.GetClaimPolicy,
+		connect.WithSchema(clusterServiceMethods.ByName("GetClaimPolicy")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/holos.console.v1.ClusterService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ClusterServiceGetClusterProcedure:
@@ -222,6 +346,10 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 			clusterServiceCreateClusterHandler.ServeHTTP(w, r)
 		case ClusterServiceDeleteClusterProcedure:
 			clusterServiceDeleteClusterHandler.ServeHTTP(w, r)
+		case ClusterServiceUnmanageClusterProcedure:
+			clusterServiceUnmanageClusterHandler.ServeHTTP(w, r)
+		case ClusterServiceGetClaimPolicyProcedure:
+			clusterServiceGetClaimPolicyHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -245,4 +373,12 @@ func (UnimplementedClusterServiceHandler) CreateCluster(context.Context, *connec
 
 func (UnimplementedClusterServiceHandler) DeleteCluster(context.Context, *connect.Request[v1.DeleteClusterRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ClusterService.DeleteCluster is not implemented"))
+}
+
+func (UnimplementedClusterServiceHandler) UnmanageCluster(context.Context, *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ClusterService.UnmanageCluster is not implemented"))
+}
+
+func (UnimplementedClusterServiceHandler) GetClaimPolicy(context.Context, *connect.Request[v1.GetClaimPolicyRequest]) (*connect.Response[v1.ClaimPolicy], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ClusterService.GetClaimPolicy is not implemented"))
 }

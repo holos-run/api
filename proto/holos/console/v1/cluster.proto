@@ -10,6 +10,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/field_info.proto";
 import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -60,15 +61,67 @@ service ClusterService {
     option (google.api.method_signature) = "parent,cluster,cluster_id";
   }
 
-  // Deletes a cluster. A cluster with a placement that is not released is
-  // refused with FAILED_PRECONDITION: release its projects first. The
-  // released placements of the cluster stay as history.
+  // Deletes a cluster. A cluster with a placement that is not released or
+  // deleted is refused with FAILED_PRECONDITION: release its projects
+  // first. The released and deleted placements of the cluster stay as
+  // history.
   //
   // The person who registered the cluster may call it, and so may the
   // organization's owners and Holos staff. Other callers, Cluster Admins
   // included, are refused with PERMISSION_DENIED.
   rpc DeleteCluster(DeleteClusterRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/v1/{name=organizations/*/clusters/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Returns a managed cluster to unmanaged, such as after its platform team
+  // uninstalled the broker. The projects on the cluster keep running,
+  // unmanaged: the console deletes nothing on the cluster and asks nothing
+  // of its broker.
+  //
+  // In one change it cancels every ACTIVE, BOUND or SPENT broker token of
+  // the cluster, which revokes its broker's NATS user, clears
+  // broker_identity and broker_enroll_time, and makes the cluster
+  // UNMANAGED. It settles the placements that waited on the broker, so no
+  // claim waits forever on a broker that is gone, each with reason
+  // CLUSTER_UNMANAGED: a PENDING_BROKER or WAITING_FOR_OWNER placement is
+  // ready again, or waits for an agent when it was never ready, and a
+  // RELEASING placement is released. A RELEASED placement stays released,
+  // with purge_time cleared, since no broker deletes its namespace now.
+  // The requests the console made of the cluster's broker are cancelled.
+  // READY, REFUSED and DELETED placements are left as they are.
+  //
+  // Returning an unmanaged cluster is refused with FAILED_PRECONDITION.
+  // cluster_identity must be the cluster's broker_identity that the caller
+  // saw. When the cluster's identity is another one now, the call is
+  // refused with FAILED_PRECONDITION, so a Cluster Admin never unmanages a
+  // broker they did not see.
+  //
+  // Only a member signed in to the cluster's organization whose role
+  // grants the permission `clusters:enroll` may call it: a Cluster Admin,
+  // or an owner, who holds it by default. Being Holos staff is not enough.
+  // Other callers are refused with PERMISSION_DENIED. To enroll a broker
+  // again, create a BrokerToken.
+  rpc UnmanageCluster(UnmanageClusterRequest) returns (Cluster) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/clusters/*}:unmanage"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,cluster_identity";
+  }
+
+  // Gets a cluster's claim policy, as its broker last reported it. The
+  // policy lives in the cluster, committed to git by the platform team,
+  // and the broker enforces it. The console only shows it, so no method
+  // changes it. Holos staff and the active members of the cluster's
+  // organization may call it.
+  //
+  // An unmanaged cluster has no claim policy, and the call is refused with
+  // NOT_FOUND. On a managed cluster whose broker has not reported one yet,
+  // it returns the policy with report_time unset and every other field
+  // empty.
+  rpc GetClaimPolicy(GetClaimPolicyRequest) returns (ClaimPolicy) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*/clusters/*/claimPolicy}"};
     option (google.api.method_signature) = "name";
   }
 }
@@ -171,6 +224,65 @@ message Cluster {
   google.protobuf.Timestamp broker_last_seen_time = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
+// ClaimPolicy is who may claim a project on a managed cluster, and how
+// many projects, as the cluster's broker reports it. The platform team
+// commits the policy to git, and the broker enforces it whatever the
+// console says. The console only shows it: every field is output only. It
+// is a singleton of its cluster, such as
+// `organizations/my-organization/clusters/dev-east/claimPolicy`.
+//
+// The broker sends the policy, encoded as protobuf JSON, as a Machine Room
+// submission with the subject `holos.console.broker.claimpolicy`, when it
+// starts and whenever the policy changes. The console takes the cluster
+// from the subject, never the payload, and ignores the name the payload
+// holds.
+//
+// A claim passes the policy when the verified email address of the person
+// who claims is listed in allowed_emails, or its domain is listed in
+// allowed_domains, and neither cap is reached. A policy that lists no
+// domain and no address allows nobody. A claim that fails it is refused
+// with a Placement.Reason that names the rule.
+message ClaimPolicy {
+  option (google.api.resource) = {
+    type: "console.holos.run/ClaimPolicy"
+    pattern: "organizations/{organization}/clusters/{cluster}/claimPolicy"
+    singular: "claimPolicy"
+    plural: "claimPolicies"
+  };
+
+  // The resource name of the claim policy, such as
+  // `organizations/my-organization/clusters/dev-east/claimPolicy`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The email domains whose addresses may claim, in lower case, such as
+  // `example.com`. A domain matches only itself, not its subdomains.
+  repeated string allowed_domains = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email addresses that may claim, in lower case, whatever their
+  // domain.
+  repeated string allowed_emails = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The most projects one person may hold on the cluster, counted by the
+  // person who claimed each. 0 means no cap.
+  int32 max_projects_per_person = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The most projects the cluster may hold. 0 means no cap.
+  int32 max_projects = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How long a released project's namespace is kept before the broker
+  // deletes it, 30 days unless the platform sets another. A claim before
+  // the hold ends restores the project. It is at least 1 hour, longer than
+  // a delegation record's lifetime and clock skew, so no claim signed
+  // before a release is still valid when the namespace is deleted. The
+  // broker reads a shorter hold as 1 hour.
+  google.protobuf.Duration hold_duration = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the broker reported the policy, by the broker's clock. Unset when
+  // no broker has reported one, and then every other field is empty too:
+  // the console does not know the policy.
+  google.protobuf.Timestamp report_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
 // The request of ClusterService.GetCluster.
 message GetClusterRequest {
   // The resource name of the cluster, such as
@@ -235,7 +347,37 @@ message CreateClusterRequest {
   string cluster_id = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
+// The request of ClusterService.UnmanageCluster.
+message UnmanageClusterRequest {
+  // The resource name of the cluster, such as
+  // `organizations/my-organization/clusters/dev-east`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+
+  // The cluster's broker_identity as the caller saw it, the UID of the
+  // cluster's `kube-system` namespace that its broker reported.
+  string cluster_identity = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of ClusterService.GetClaimPolicy.
+message GetClaimPolicyRequest {
+  // The resource name of the claim policy, such as
+  // `organizations/my-organization/clusters/dev-east/claimPolicy`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/ClaimPolicy"
+  ];
+}
+
 // The request of ClusterService.DeleteCluster.
+//
+// (-- api-linter: core::0135::force-field=disabled
+// aip.dev/not-precedent: A cluster's one child that a delete could meet is
+// its claim policy, a singleton the broker reports, which goes with the
+// cluster. Its placements are a project's children, and a placement that
+// is not released or deleted refuses the delete. --)
 message DeleteClusterRequest {
   // The resource name of the cluster, such as
   // `organizations/my-organization/clusters/dev-east`.

@@ -59,8 +59,10 @@ type BrokerTokenServiceClient interface {
 	// response never holds the token itself or its secret.
 	ListBrokerTokens(context.Context, *connect.Request[v1.ListBrokerTokensRequest]) (*connect.Response[v1.ListBrokerTokensResponse], error)
 	// Creates a broker token. A broker must bind it within 7 days, before its
-	// expire_time. The response holds the token in secret. It is the only
-	// response that does: the console does not keep the token.
+	// expire_time. The response holds the token's one-time install_uri. It is
+	// the only response that does. No response holds the token itself: the
+	// install URI serves it, once. A console that serves no install URI yet
+	// returns the token in secret instead.
 	//
 	// In the same change, it cancels the cluster's ACTIVE or BOUND token, if
 	// there is one, as CancelBrokerToken does.
@@ -162,8 +164,10 @@ type BrokerTokenServiceHandler interface {
 	// response never holds the token itself or its secret.
 	ListBrokerTokens(context.Context, *connect.Request[v1.ListBrokerTokensRequest]) (*connect.Response[v1.ListBrokerTokensResponse], error)
 	// Creates a broker token. A broker must bind it within 7 days, before its
-	// expire_time. The response holds the token in secret. It is the only
-	// response that does: the console does not keep the token.
+	// expire_time. The response holds the token's one-time install_uri. It is
+	// the only response that does. No response holds the token itself: the
+	// install URI serves it, once. A console that serves no install URI yet
+	// returns the token in secret instead.
 	//
 	// In the same change, it cancels the cluster's ACTIVE or BOUND token, if
 	// there is one, as CancelBrokerToken does.

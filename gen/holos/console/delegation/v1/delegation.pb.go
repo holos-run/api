@@ -51,9 +51,9 @@ const (
 // Every record is a bearer token at the holos-authenticator for its whole
 // lifetime, whatever its purpose. So the authenticator's backend and the
 // cluster's admission must enforce `holos_purpose` against the verb: no
-// backend ever accepts an owner change, a delete is allowed only with
-// contract delete, and a create or update only with contract write or first
-// write.
+// backend ever accepts an owner change, a claim or a release, a delete is
+// allowed only with contract delete, and a create or update only with
+// contract write or first write.
 type Purpose int32
 
 const (
@@ -77,6 +77,18 @@ const (
 	// apply the deleted instance again. The record's one group is the
 	// project's owner group.
 	Purpose_PURPOSE_CONTRACT_DELETE Purpose = 4
+	// `claim`: the console tells the cluster's broker that a person claimed
+	// the project on the cluster, with a placement_generation that only
+	// grows. It names no object and carries no group. It travels in a
+	// holos.console.v1.ClaimRecord with the first-write record of the
+	// project's root, which the broker presents to create the root.
+	Purpose_PURPOSE_CLAIM Purpose = 5
+	// `release`: the console tells the cluster's broker that the project is
+	// released from the cluster, with the next placement_generation. It names
+	// no object and carries no group, and names the person who released. It
+	// travels in a holos.console.v1.ReleaseRecord, at the key of the claim
+	// it replaces.
+	Purpose_PURPOSE_RELEASE Purpose = 6
 )
 
 // Enum value maps for Purpose.
@@ -87,6 +99,8 @@ var (
 		2: "PURPOSE_FIRST_WRITE",
 		3: "PURPOSE_OWNER_CHANGE",
 		4: "PURPOSE_CONTRACT_DELETE",
+		5: "PURPOSE_CLAIM",
+		6: "PURPOSE_RELEASE",
 	}
 	Purpose_value = map[string]int32{
 		"PURPOSE_UNSPECIFIED":     0,
@@ -94,6 +108,8 @@ var (
 		"PURPOSE_FIRST_WRITE":     2,
 		"PURPOSE_OWNER_CHANGE":    3,
 		"PURPOSE_CONTRACT_DELETE": 4,
+		"PURPOSE_CLAIM":           5,
+		"PURPOSE_RELEASE":         6,
 	}
 )
 
@@ -253,11 +269,13 @@ const (
 	// The record's `iss` is not the console's issuer URL.
 	Answer_REASON_WRONG_ISSUER Answer_Reason = 4
 	// The record's purpose is not one the verifier accepts at that point:
-	// the owners key accepts only owner change; an object's key accepts
-	// contract write, first write and contract delete; the authenticator's
-	// backend for writes accepts contract write and contract delete, and its
-	// first-write backend only first write. Also a delete envelope that
-	// carries an instance, or a write envelope that carries none.
+	// the owners key accepts only owner change; the placements key accepts
+	// claim and release, and a claim's first write only first write; an
+	// object's key accepts contract write, first write and contract
+	// delete; the authenticator's backend for writes accepts contract
+	// write and contract delete, and its first-write backend only first
+	// write. Also a delete envelope that carries an instance, or a write
+	// envelope that carries none.
 	Answer_REASON_PURPOSE_MISMATCH Answer_Reason = 5
 	// The instance's API group, kind, namespace or name, or the envelope's
 	// key, does not match the record's object.
@@ -276,8 +294,8 @@ const (
 	Answer_REASON_NAME_RESERVED Answer_Reason = 11
 	// The instance is not a valid object of its kind.
 	Answer_REASON_INVALID_INSTANCE Answer_Reason = 12
-	// An owner change's owners_generation is lower than the one the broker
-	// holds.
+	// An owner change's owners_generation, or a claim's or a release's
+	// placement_generation, is lower than the one the broker holds.
 	Answer_REASON_COUNTER_STALE Answer_Reason = 13
 	// The record's claims do not have the one shape of their purpose, such
 	// as two groups or an uppercase email address.
@@ -472,6 +490,10 @@ func (x *ObjectRef) GetName() string {
 //     the whole object.
 //   - owner change: no group, the project and placement only, and the
 //     owners and owners_generation claims.
+//   - claim: no group, the project and placement only, the person who
+//     claimed, and the placement_generation claim.
+//   - release: no group, the project and placement only, the person who
+//     released, and the placement_generation claim.
 type Claims struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The console's issuer URL, such as `https://console.holos.build`. The
@@ -499,8 +521,9 @@ type Claims struct {
 	// The groups of the person, exactly one entry: the project's owner group
 	// `/projects/{project}/roles/owner` for a contract write or delete, or the
 	// claimers group `/projects/claimers` for a first write. Empty for an
-	// owner change. One project per record is what binds the record to its
-	// project. JWT claim `groups`, a JSON array of strings.
+	// owner change, a claim and a release. One project per record is what
+	// binds the record to its project. JWT claim `groups`, a JSON array of
+	// strings.
 	Groups []string `protobuf:"bytes,6,rep,name=groups,proto3" json:"groups,omitempty"`
 	// What the record may be used for. JWT claim `holos_purpose`, the string
 	// given beside each Purpose.
@@ -530,8 +553,16 @@ type Claims struct {
 	// counter is lower than the one it holds. 0 in any other record. JWT claim
 	// `holos_owners_generation`, a JSON number.
 	OwnersGeneration int64 `protobuf:"varint,13,opt,name=owners_generation,json=ownersGeneration,proto3" json:"owners_generation,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// In a claim or a release only: a counter that only grows, 1 or more, for
+	// each claim and each release of the project on the cluster. A claim and
+	// a release share it, so a claim, its release and a claim again carry 1,
+	// 2 and 3. The broker refuses a record whose counter is lower than the
+	// one it holds, so a replayed release cannot release a project claimed
+	// again, and a replayed claim cannot revive a released one. 0 in any
+	// other record. JWT claim `holos_placement_generation`, a JSON number.
+	PlacementGeneration int64 `protobuf:"varint,14,opt,name=placement_generation,json=placementGeneration,proto3" json:"placement_generation,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Claims) Reset() {
@@ -655,6 +686,13 @@ func (x *Claims) GetOwnersGeneration() int64 {
 	return 0
 }
 
+func (x *Claims) GetPlacementGeneration() int64 {
+	if x != nil {
+		return x.PlacementGeneration
+	}
+	return 0
+}
+
 // Envelope carries a delegation record, with the contract instance it is
 // for, in the broker's `CONFIG` bucket. Machine Room copies the bucket down
 // to the cluster's site. The console writes it as protobuf JSON.
@@ -672,6 +710,10 @@ func (x *Claims) GetOwnersGeneration() int64 {
 // re-signed one or a delete, replaces the last.
 //
 // The key of a project's owner change is `holos.console.owners.{project}`.
+//
+// The key `holos.console.placements.{project}` holds the project's claim or
+// release on the cluster. It holds a holos.console.v1.PlacementRecord, not
+// an Envelope.
 //
 // The bucket is the broker's, so the key does not name the cluster; the
 // record's audience and placement do. The whole bucket, every envelope and
@@ -781,9 +823,16 @@ type Answer struct {
 	// REASON_COUNTER_STALE. 0 for any other purpose.
 	OwnersGeneration int64 `protobuf:"varint,7,opt,name=owners_generation,json=ownersGeneration,proto3" json:"owners_generation,omitempty"`
 	// When the broker answered, by the broker's clock.
-	AnswerTime    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=answer_time,json=answerTime,proto3" json:"answer_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AnswerTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=answer_time,json=answerTime,proto3" json:"answer_time,omitempty"`
+	// For a claim or a release, the placement_generation the broker holds
+	// after the answer: the record's own when it was applied, the higher one
+	// when it is REASON_COUNTER_STALE. 0 for any other purpose. A claim or
+	// release the broker verifies and acts on is answered with a
+	// holos.console.v1.PlacementReport as well, which says what became of
+	// the placement.
+	PlacementGeneration int64 `protobuf:"varint,9,opt,name=placement_generation,json=placementGeneration,proto3" json:"placement_generation,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Answer) Reset() {
@@ -872,6 +921,13 @@ func (x *Answer) GetAnswerTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Answer) GetPlacementGeneration() int64 {
+	if x != nil {
+		return x.PlacementGeneration
+	}
+	return 0
+}
+
 var File_holos_console_delegation_v1_delegation_proto protoreflect.FileDescriptor
 
 const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
@@ -882,7 +938,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\tplacement\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tplacement\x12!\n" +
 	"\tapi_group\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\bapiGroup\x12\x18\n" +
 	"\x04kind\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x04kind\x12\x18\n" +
-	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xdd\x04\n" +
+	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\x96\x05\n" +
 	"\x06Claims\x12\x1c\n" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12 \n" +
 	"\baudience\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\baudience\x12\x1e\n" +
@@ -900,10 +956,11 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\vexpire_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
 	"expireTime\x12\x1c\n" +
 	"\x06owners\x18\f \x03(\tB\x04\xe2A\x01\x01R\x06owners\x121\n" +
-	"\x11owners_generation\x18\r \x01(\x03B\x04\xe2A\x01\x01R\x10ownersGeneration\"c\n" +
+	"\x11owners_generation\x18\r \x01(\x03B\x04\xe2A\x01\x01R\x10ownersGeneration\x127\n" +
+	"\x14placement_generation\x18\x0e \x01(\x03B\x04\xe2A\x01\x01R\x13placementGeneration\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
-	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\x80\b\n" +
+	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xb9\b\n" +
 	"\x06Answer\x12+\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x12E\n" +
@@ -914,7 +971,8 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x06object\x18\x06 \x01(\v2&.holos.console.delegation.v1.ObjectRefB\x04\xe2A\x01\x01R\x06object\x121\n" +
 	"\x11owners_generation\x18\a \x01(\x03B\x04\xe2A\x01\x01R\x10ownersGeneration\x12A\n" +
 	"\vanswer_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
-	"answerTime\"V\n" +
+	"answerTime\x127\n" +
+	"\x14placement_generation\x18\t \x01(\x03B\x04\xe2A\x01\x01R\x13placementGeneration\"V\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_APPLIED\x10\x01\x12\x11\n" +
@@ -937,13 +995,15 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x17REASON_INVALID_INSTANCE\x10\f\x12\x18\n" +
 	"\x14REASON_COUNTER_STALE\x10\r\x12\x19\n" +
 	"\x15REASON_INVALID_RECORD\x10\x0e\x12\x1e\n" +
-	"\x1aREASON_CLUSTER_UNAVAILABLE\x10\x0f*\x8e\x01\n" +
+	"\x1aREASON_CLUSTER_UNAVAILABLE\x10\x0f*\xb6\x01\n" +
 	"\aPurpose\x12\x17\n" +
 	"\x13PURPOSE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16PURPOSE_CONTRACT_WRITE\x10\x01\x12\x17\n" +
 	"\x13PURPOSE_FIRST_WRITE\x10\x02\x12\x18\n" +
 	"\x14PURPOSE_OWNER_CHANGE\x10\x03\x12\x1b\n" +
-	"\x17PURPOSE_CONTRACT_DELETE\x10\x04*,\n" +
+	"\x17PURPOSE_CONTRACT_DELETE\x10\x04\x12\x11\n" +
+	"\rPURPOSE_CLAIM\x10\x05\x12\x13\n" +
+	"\x0fPURPOSE_RELEASE\x10\x06*,\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +

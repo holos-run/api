@@ -83,12 +83,13 @@ type VerifyOptions struct {
 	Audience string
 	// Purposes are the purposes the verifier accepts at this point, at
 	// least one. The broker accepts contract write, first write and
-	// contract delete at an object's key, and owner change alone at an
-	// owners key; the authenticator's backend for writes accepts contract
-	// write and contract delete, and its first-write backend first write
-	// alone. Every record is a bearer token at the authenticator, so its
-	// backend and admission must also enforce the purpose against the
-	// verb.
+	// contract delete at an object's key, owner change alone at an owners
+	// key, claim and release at a placement key, and first write alone in
+	// a claim's first write; the authenticator's backend for writes
+	// accepts contract write and contract delete, and its first-write
+	// backend first write alone. Every record is a bearer token at the
+	// authenticator, so its backend and admission must also enforce the
+	// purpose against the verb.
 	Purposes []Purpose
 	// Now is the verifier's clock. Zero means time.Now.
 	Now time.Time
@@ -185,7 +186,7 @@ var claimNames = map[string]bool{
 	ClaimEmailVerified: true, ClaimGroups: true, ClaimPurpose: true, ClaimProject: true,
 	ClaimPlacement: true, ClaimAPIGroup: true, ClaimKind: true, ClaimName: true,
 	ClaimRequestID: true, ClaimJWTID: true, ClaimIssuedAt: true, ClaimExpiry: true,
-	ClaimOwners: true, ClaimOwnersGeneration: true,
+	ClaimOwners: true, ClaimOwnersGeneration: true, ClaimPlacementGeneration: true,
 }
 
 // checkClaimKeys refuses a payload that is not one JSON object, or whose
