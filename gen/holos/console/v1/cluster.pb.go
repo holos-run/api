@@ -194,8 +194,20 @@ type Cluster struct {
 	// When the hub last saw the cluster's current broker connected. Unset
 	// until it first connects. The console checks about once a minute.
 	BrokerLastSeenTime *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=broker_last_seen_time,json=brokerLastSeenTime,proto3" json:"broker_last_seen_time,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The version of the cluster's current broker, such as `v0.7.2`, as its
+	// last Machine Room registration reports it in the fact
+	// `machine_room.options.version`. Empty until the broker registers, and
+	// cleared with broker_identity.
+	BrokerVersion string `protobuf:"bytes,13,opt,name=broker_version,json=brokerVersion,proto3" json:"broker_version,omitempty"`
+	// The update_id of the EmergencyUpdate the cluster's broker runs, as its
+	// last Machine Room registration reports it in the fact
+	// `machine_room.additional_facts.emergency_update_id`. Empty when the
+	// broker runs the image git pins, which is the ordinary case, and
+	// cleared with broker_identity. The console shows it so a platform team
+	// sees that an emergency update is in effect on the cluster.
+	BrokerEmergencyUpdateId string `protobuf:"bytes,14,opt,name=broker_emergency_update_id,json=brokerEmergencyUpdateId,proto3" json:"broker_emergency_update_id,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *Cluster) Reset() {
@@ -310,6 +322,20 @@ func (x *Cluster) GetBrokerLastSeenTime() *timestamppb.Timestamp {
 		return x.BrokerLastSeenTime
 	}
 	return nil
+}
+
+func (x *Cluster) GetBrokerVersion() string {
+	if x != nil {
+		return x.BrokerVersion
+	}
+	return ""
+}
+
+func (x *Cluster) GetBrokerEmergencyUpdateId() string {
+	if x != nil {
+		return x.BrokerEmergencyUpdateId
+	}
+	return ""
 }
 
 // ClaimPolicy is who may claim a project on a managed cluster, and how
@@ -852,7 +878,7 @@ var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc3\b\n" +
+	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\t\n" +
 	"\aCluster\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -868,7 +894,9 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x17broker_connection_state\x18\n" +
 	" \x01(\x0e2/.holos.console.v1.Cluster.BrokerConnectionStateB\x04\xe2A\x01\x03R\x15brokerConnectionState\x12N\n" +
 	"\x12broker_enroll_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10brokerEnrollTime\x12S\n" +
-	"\x15broker_last_seen_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x12brokerLastSeenTime\"F\n" +
+	"\x15broker_last_seen_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x12brokerLastSeenTime\x12+\n" +
+	"\x0ebroker_version\x18\r \x01(\tB\x04\xe2A\x01\x03R\rbrokerVersion\x12A\n" +
+	"\x1abroker_emergency_update_id\x18\x0e \x01(\tB\x04\xe2A\x01\x03R\x17brokerEmergencyUpdateId\"F\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSTATE_UNMANAGED\x10\x01\x12\x11\n" +

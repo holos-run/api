@@ -222,6 +222,20 @@ message Cluster {
   // When the hub last saw the cluster's current broker connected. Unset
   // until it first connects. The console checks about once a minute.
   google.protobuf.Timestamp broker_last_seen_time = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The version of the cluster's current broker, such as `v0.7.2`, as its
+  // last Machine Room registration reports it in the fact
+  // `machine_room.options.version`. Empty until the broker registers, and
+  // cleared with broker_identity.
+  string broker_version = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The update_id of the EmergencyUpdate the cluster's broker runs, as its
+  // last Machine Room registration reports it in the fact
+  // `machine_room.additional_facts.emergency_update_id`. Empty when the
+  // broker runs the image git pins, which is the ordinary case, and
+  // cleared with broker_identity. The console shows it so a platform team
+  // sees that an emergency update is in effect on the cluster.
+  string broker_emergency_update_id = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ClaimPolicy is who may claim a project on a managed cluster, and how
