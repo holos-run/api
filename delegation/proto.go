@@ -156,6 +156,8 @@ func Reason(err error) delegationv1.Answer_Reason {
 		return delegationv1.Answer_REASON_PURPOSE_MISMATCH
 	case errors.Is(err, ErrObjectMismatch):
 		return delegationv1.Answer_REASON_OBJECT_MISMATCH
+	case errors.Is(err, ErrCounterStale):
+		return delegationv1.Answer_REASON_COUNTER_STALE
 	case errors.Is(err, ErrInvalidRecord):
 		return delegationv1.Answer_REASON_INVALID_RECORD
 	}

@@ -484,14 +484,17 @@ type Claims struct {
 	Audience string `protobuf:"bytes,2,opt,name=audience,proto3" json:"audience,omitempty"`
 	// The WorkOS user id of the person who asked, such as
 	// `user_01HXYZ...`. In an owner change, the person whose change made the
-	// new list. JWT claim `sub`.
+	// new list, or empty when nobody did, such as a removal or an owner of
+	// the organization who left it. Required in every other record. JWT
+	// claim `sub`.
 	Subject string `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
 	// The person's email address, in lower case. The authenticator makes the
-	// Kubernetes user name from it. JWT claim `email`.
+	// Kubernetes user name from it. Empty in an owner change that names no
+	// person, and required in every other record. JWT claim `email`.
 	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	// Whether the email address is verified. Always true: a record with an
-	// unverified email address is refused. JWT claim `email_verified`, a JSON
-	// boolean.
+	// Whether the email address is verified. True: a record with an
+	// unverified email address is refused. False only in an owner change
+	// that names no person. JWT claim `email_verified`, a JSON boolean.
 	EmailVerified bool `protobuf:"varint,5,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
 	// The groups of the person, exactly one entry: the project's owner group
 	// `/projects/{project}/roles/owner` for a contract write or delete, or the
@@ -883,9 +886,9 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x06Claims\x12\x1c\n" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12 \n" +
 	"\baudience\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\baudience\x12\x1e\n" +
-	"\asubject\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\asubject\x12\x1a\n" +
-	"\x05email\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x05email\x12+\n" +
-	"\x0eemail_verified\x18\x05 \x01(\bB\x04\xe2A\x01\x02R\remailVerified\x12\x1c\n" +
+	"\asubject\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\asubject\x12\x1a\n" +
+	"\x05email\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x05email\x12+\n" +
+	"\x0eemail_verified\x18\x05 \x01(\bB\x04\xe2A\x01\x01R\remailVerified\x12\x1c\n" +
 	"\x06groups\x18\x06 \x03(\tB\x04\xe2A\x01\x01R\x06groups\x12D\n" +
 	"\apurpose\x18\a \x01(\x0e2$.holos.console.delegation.v1.PurposeB\x04\xe2A\x01\x02R\apurpose\x12D\n" +
 	"\x06object\x18\b \x01(\v2&.holos.console.delegation.v1.ObjectRefB\x04\xe2A\x01\x02R\x06object\x12+\n" +
