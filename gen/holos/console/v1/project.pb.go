@@ -92,8 +92,8 @@ type Project struct {
 	// direct and inherited, with where each comes from; CreateProjectMember
 	// and DeleteProjectMember change the direct owners.
 	Owners []*ProjectOwner `protobuf:"bytes,10,rep,name=owners,proto3" json:"owners,omitempty"`
-	// A summary of each placement of the project that is not released, in
-	// order of cluster. PlacementService has the whole placements.
+	// A summary of each placement of the project that is not released or
+	// deleted, in order of cluster. PlacementService has the whole placements.
 	Placements []*PlacementSummary `protobuf:"bytes,12,rep,name=placements,proto3" json:"placements,omitempty"`
 	// The full resource names of the clusters of the project's organization
 	// that the project could be claimed on and is not, such as

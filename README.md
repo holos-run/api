@@ -55,12 +55,13 @@ Create, Update and Delete of layers, stacks and data services return a
 | Resource | Name | Methods |
 |---|---|---|
 | Organization | `organizations/{organization}` | Get, List, Create (staff) |
-| Cluster | `organizations/{organization}/clusters/{cluster}` | Get, List, Create, Delete |
+| Cluster | `organizations/{organization}/clusters/{cluster}` | Get, List, Create, Delete, UnmanageCluster |
+| ClaimPolicy | `organizations/{organization}/clusters/{cluster}/claimPolicy`, a singleton | Get, read only |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Update (staff), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
 | ProjectMember | `projects/{project}/members/{member}` | Get, List, Create, Delete |
-| Placement | `projects/{project}/placements/{placement}` | Get, List, ConfirmPlacement |
+| Placement | `projects/{project}/placements/{placement}` | Get, List, ConfirmPlacement, MintSeedToken (broker) |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
 | Subscription | `billingAccounts/{billing_account}/subscriptions/{subscription}` | Get, List, Create (staff), Update (staff) |
 | Agent | `projects/{project}/placements/{placement}/agents/{agent}` | Get, List, Update (`reporting_mode` only), RevokeAgent |
@@ -100,13 +101,27 @@ on it, and managed after; the identity its broker reported for the cluster
 is kept in `broker_identity`. Anyone who may claim a project may register an
 unmanaged cluster in an organization they are signed in to. The person who
 registered a cluster, the organization's owners and staff may delete it,
-and only while none of its placements is unreleased. A deleted cluster's ID
-may be registered again, and starts with no placements.
+and only while each of its placements is released or deleted. A deleted
+cluster's ID may be registered again, and starts with no placements.
+
+A Cluster Admin returns a managed cluster to unmanaged with
+`UnmanageCluster`, naming the `broker_identity` they saw, such as after
+the platform team uninstalled the broker. Its projects keep running,
+unmanaged. The call cancels the cluster's broker tokens, which revokes the
+broker's NATS user, and settles every placement that waited on the broker,
+with reason `CLUSTER_UNMANAGED`, so no claim waits forever.
+
+A managed cluster's `claimPolicy` is who may claim there and how many
+projects: the email domains and addresses allowed, a cap per person and
+for the cluster, and the hold before a released namespace is deleted. The
+platform team commits it to git and the broker enforces it. The console
+only shows it, as the broker last reported it.
 
 `ClaimProject` claims a project on a list of cluster IDs, read in the
 project's organization. It makes the project when it does not exist, adds
-each cluster the project is not on yet, revives a released placement and
-retries a refused one, and never removes a cluster. It returns the Project
+each cluster the project is not on yet, revives a released placement,
+retries a refused one and starts a deleted one afresh, and never removes a
+cluster. It returns the Project
 at once, with a summary of each placement's state and reason in
 `placements`, and the full names of the clusters the project could be
 claimed on and is not in `available_clusters`. A project ID held by another
@@ -152,7 +167,23 @@ hold per placement.
 | `STATE_READY` | The agent is connected, or the broker made the namespace. |
 | `STATE_REFUSED` | The broker refused the placement; `reason` and `message` say why. |
 | `STATE_RELEASING` | Released from a managed cluster, the broker has not answered. |
-| `STATE_RELEASED` | Released; its agents are cut off. The placement is kept. |
+| `STATE_RELEASED` | Released; its agents are cut off. The placement is kept. On a managed cluster the broker cut access, and the namespace stays until `purge_time`, the end of the hold; a claim before then restores it. |
+| `STATE_DELETED` | The hold ended and the broker deleted the namespace. A claim starts the placement afresh and restores nothing. |
+
+A broker that refuses a claim names the rule in `reason`, and its own
+words in `message`:
+
+| Placement reason | Meaning |
+|---|---|
+| `REASON_NAME_RESERVED` | The platform reserves the project's ID on its own. |
+| `REASON_POLICY_DOMAIN` | The claim policy allows neither the email's domain nor the address. |
+| `REASON_POLICY_ADDRESS` | The claim policy allows no domain, and does not list the address. |
+| `REASON_POLICY_CAP_PER_PERSON` | The person holds as many projects on the cluster as the policy allows. |
+| `REASON_POLICY_CAP_PER_CLUSTER` | The cluster holds as many projects as the policy allows. |
+| `REASON_NAMESPACE_NOT_ADOPTABLE` | A namespace of the project's name exists and may not be adopted. |
+| `REASON_ADOPTION_PROOF_MISSING` | A namespace of the project's name exists, without the marker object that names the placement. |
+| `REASON_ROOT_NOT_READY` | The root is made and not ready yet; the placement stays PENDING_BROKER. |
+| `REASON_BROKER_REFUSED` | Any other refusal. |
 
 Staff add a person to an organization as a member, by email and role, with
 no invitation; the person signs in the first time with an email code or a
@@ -220,11 +251,20 @@ whose role grants `clusters:enroll`, a Cluster Admin or an owner, creates
 one, in the web pages; no MCP tool does. Those members and Holos staff
 cancel one. A broker must bind a token within 7 days, and creating one
 cancels the cluster's ACTIVE or BOUND token. `CreateBrokerToken` returns
-the token once, in `secret`, as the Kubernetes Secret
-`holos-broker-provisioning`, with the JWT in `token` and the token's ID in
-`token-id`. The platform team keeps it in their secret store and applies it
-to the broker's namespace, such as with GitOps. The console does not keep
-it.
+the token's one-time `install_uri`. Its first GET serves the Kubernetes
+Secret `holos-broker-provisioning`, with the JWT in `token` and the
+token's ID in `token-id`, so `kubectl apply -n <namespace> -f
+<install_uri>` fills the Secret the broker's package makes empty, and the
+token never enters git. Every later GET is 410 Gone. The field `secret`,
+which held the Secret before, is deprecated.
+
+When the broker seeds a placement's project agent, it calls
+`PlacementService.MintSeedToken` over HTTPS, signed with its site key, and
+writes the token into the namespace's `holos-agent-provisioning` Secret
+itself. The token is a provisioning token of the placement whose
+`namespace` is the placement's namespace, and a site that reports another
+namespace is refused with `REASON_NAMESPACE_MISMATCH`. An owner's ACTIVE
+or BOUND token, or an agent that already enrolled, refuses the call.
 
 The broker enrolls through Choria Provisioner, as a site does. The helper
 calls `MintBrokerUser`, with the UID of the cluster's `kube-system`
@@ -292,7 +332,7 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `email` | string | The person's email address, in lower case. Empty in an owner change that names no person. |
 | `email_verified` | boolean | True; false only in an owner change that names no person. |
 | `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/claimers` for a first write. None for an owner change. |
-| `holos_purpose` | string | `contract-write`, `first-write`, `owner-change` or `contract-delete`. |
+| `holos_purpose` | string | `contract-write`, `first-write`, `owner-change`, `contract-delete`, `claim` or `release`. |
 | `holos_project` | string | The project's ID, the object's namespace. |
 | `holos_placement` | string | The placement's ID, the cluster's ID. |
 | `holos_api_group` | string | The object's API group, without its version. |
@@ -303,6 +343,7 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
 | `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows. |
+| `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 
 The object and the purpose are top-level string claims, so the
 authenticator can map each to an `Impersonate-Extra-` header and an
@@ -311,14 +352,17 @@ purpose has one shape, and `Validate` refuses any other: one group, the
 project's owner group for a contract write or delete and the claimers group
 for a first write, and the whole object; or, for an owner change, no group,
 no object but the project and placement, and the owners list and its
-counter. The record holds no digest of the instance: it is bound to one
+counter; or, for a claim or a release, no group, no object but the project
+and placement, and the placement counter. An owner change and a release
+may name no person. The record holds no digest of the instance: it is bound to one
 object, not to its content. The console signs a fresh record about every 3
 minutes while a request stands.
 
 `Verify` takes the purposes the verifier accepts at that point, and refuses
 a record of any other with `REASON_PURPOSE_MISMATCH`: the broker accepts
-contract write, first write and contract delete at an object's key, and
-owner change alone at the owners key; the authenticator's backend for
+contract write, first write and contract delete at an object's key,
+owner change alone at the owners key, and claim and release at the
+placements key; the authenticator's backend for
 writes accepts contract write and contract delete, and its first-write
 backend first write alone. It also refuses a payload with a claim it does
 not know, a claim spelled in another case or a claim given twice.
@@ -326,8 +370,9 @@ not know, a claim spelled in another case or a claim given twice.
 Every record is a bearer token at the authenticator for its whole
 lifetime, whatever its purpose. So the authenticator's backend and the
 cluster's admission must enforce `holos_purpose` against the verb: no
-backend accepts an owner change, a delete is allowed only with contract
-delete, and a create or update only with contract write or first write.
+backend accepts an owner change, a claim or a release, a delete is
+allowed only with contract delete, and a create or update only with
+contract write or first write.
 
 The console writes an `Envelope`, the record with the contract instance as a
 `google.protobuf.Struct`, as protobuf JSON to the broker's `CONFIG` bucket,
@@ -337,6 +382,8 @@ which Machine Room copies down to the site:
 |---|---|
 | `holos.console.delegations.{project}.{api_group}.{kind}.{name}` | The record for one object, with every `.` of the API group and the name written as `_`. A contract delete replaces the write's envelope, so the bucket's replay does not apply the instance again. |
 | `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The broker applies it with `CheckOwnerChange`: a higher counter than the one it holds applies, the same change again does nothing, and anything else is `REASON_COUNTER_STALE`. |
+| `holos.console.placements.{project}` | A `holos.console.v1.PlacementRecord`, not an `Envelope`: the project's `ClaimRecord`, with the first-write record of its root, or its `ReleaseRecord`. A release replaces the claim, and a claim again the release. The broker applies it with `CheckPlacementChange`, and checks a claim's first write with `CheckClaim`. A missing key is never read as a release. |
+| `holos.console.broker.update` | A `holos.console.v1.EmergencyUpdateDirective`: an `EmergencyUpdate`, an image digest, the versions it replaces and an expiry, in signed bytes, with a Sigstore bundle by the offline Holos release key. The broker verifies it with no network call. |
 
 A write, a first write and a delete of an object share its key, so the
 broker tells them apart by the instance: an envelope with one is a write or
@@ -351,6 +398,13 @@ subject `holos.console.delegation.answer`: the request ID, a state,
 APPLIED, REFUSED or FAILED, a `Reason` and a message for the person, so a
 refusal reaches them. The console takes the cluster from the subject, never
 the payload.
+
+The broker also sends, as Machine Room submissions, a
+`holos.console.v1.PlacementReport` with the subject
+`holos.console.broker.placement`, the state a claim or a release reached
+with its reason and message, and its `ClaimPolicy` with the subject
+`holos.console.broker.claimpolicy`. A claim asks for no project agent: the
+broker seeds one for every claim.
 
 ## Layout
 
@@ -396,6 +450,34 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.27.0
+
+The contract between the console and a cluster's platform broker. Every
+change is additive. This adds:
+
+- In `holos.console.v1`, `broker.proto`, with plain messages and no
+  service: `PlacementRecord`, `ClaimRecord` and `ReleaseRecord`, which the
+  console writes to a broker's bucket; `PlacementReport`, which a broker
+  sends back; and `EmergencyUpdate` and `EmergencyUpdateDirective`.
+- `Placement.State` `STATE_DELETED`, `Placement.purge_time`, and the
+  `Placement.Reason` values `POLICY_DOMAIN`, `POLICY_ADDRESS`,
+  `POLICY_CAP_PER_PERSON`, `POLICY_CAP_PER_CLUSTER`,
+  `NAMESPACE_NOT_ADOPTABLE`, `ADOPTION_PROOF_MISSING`, `ROOT_NOT_READY`
+  and `CLUSTER_UNMANAGED`.
+- `PlacementService.MintSeedToken`, `ProvisioningToken.namespace` and
+  `ProvisioningRefusal.Reason` `REASON_NAMESPACE_MISMATCH`.
+- `BrokerToken.install_uri` and `install_fetch_time`; `BrokerToken.secret`
+  is deprecated.
+- `ClusterService.UnmanageCluster`, and `ClusterService.GetClaimPolicy`
+  with the resource `ClaimPolicy`.
+- In `holos.console.delegation.v1`, the purposes `PURPOSE_CLAIM` and
+  `PURPOSE_RELEASE`, `Claims.placement_generation` and
+  `Answer.placement_generation`.
+- In the Go package `delegation`: `PurposeClaim`, `PurposeRelease`,
+  `ClaimPlacementGeneration`, `Claims.PlacementGeneration`,
+  `CheckPlacementChange`, `CheckClaim`, `PlacementKey`,
+  `PlacementReportSubject` and `ClaimPolicySubject`.
 
 ### v0.22.0
 

@@ -84,6 +84,9 @@ type ProvisioningServiceClient interface {
 	//     one included. The console never gives a key to a second agent or
 	//     to a broker, so a key it revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
+	//  11. When the token names a namespace, as a token a broker minted with
+	//     holos.console.v1.PlacementService.MintSeedToken does, the site
+	//     reports that namespace.
 	//
 	// The first mint that passes binds the token to the site's public key and
 	// identity, and creates the site's agent in the token's project. The token
@@ -129,6 +132,7 @@ type ProvisioningServiceClient interface {
 	//   - `IDENTITY_MISMATCH`, PERMISSION_DENIED: step 9 failed.
 	//   - `KEY_IN_USE`, PERMISSION_DENIED: step 10 failed. The site must
 	//     delete its NATS key, so that it makes a new one, and enroll again.
+	//   - `NAMESPACE_MISMATCH`, PERMISSION_DENIED: step 11 failed.
 	//
 	// The console records each refusal on the token the JWT names, in
 	// holos.console.v1.ProvisioningToken.refusals, so the project's owners see
@@ -287,6 +291,9 @@ type ProvisioningServiceHandler interface {
 	//     one included. The console never gives a key to a second agent or
 	//     to a broker, so a key it revoked stays revoked. Only the first bind checks this; a mint with
 	//     the bound key gets the token's own agent.
+	//  11. When the token names a namespace, as a token a broker minted with
+	//     holos.console.v1.PlacementService.MintSeedToken does, the site
+	//     reports that namespace.
 	//
 	// The first mint that passes binds the token to the site's public key and
 	// identity, and creates the site's agent in the token's project. The token
@@ -332,6 +339,7 @@ type ProvisioningServiceHandler interface {
 	//   - `IDENTITY_MISMATCH`, PERMISSION_DENIED: step 9 failed.
 	//   - `KEY_IN_USE`, PERMISSION_DENIED: step 10 failed. The site must
 	//     delete its NATS key, so that it makes a new one, and enroll again.
+	//   - `NAMESPACE_MISMATCH`, PERMISSION_DENIED: step 11 failed.
 	//
 	// The console records each refusal on the token the JWT names, in
 	// holos.console.v1.ProvisioningToken.refusals, so the project's owners see

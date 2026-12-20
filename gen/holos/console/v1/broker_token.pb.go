@@ -113,8 +113,9 @@ func (BrokerToken_State) EnumDescriptor() ([]byte, []int) {
 // user of the cluster's previous broker, if it had one.
 //
 // The server keeps every token, the 20 newest refusals of each, and a count
-// of all its refusals. It keeps what it needs to check the token, never the
-// token itself.
+// of all its refusals. It keeps what it needs to check the token. It keeps
+// the token itself only sealed under a key that the install URI alone
+// gives, until the install URI is fetched.
 //
 // A token belongs to a cluster and is named under it, such as
 // `organizations/acme/clusters/dev-east/brokerTokens/0f8b...`.
@@ -164,6 +165,9 @@ type BrokerToken struct {
 	// The number of refusals of mints with the token, all of them. It can be
 	// more than refusals holds.
 	RefusalCount int32 `protobuf:"varint,15,opt,name=refusal_count,json=refusalCount,proto3" json:"refusal_count,omitempty"`
+	// Deprecated: CreateBrokerToken returns install_uri instead, and a console
+	// that serves install_uri leaves this unset.
+	//
 	// The token, as a Kubernetes `v1` Secret in YAML, named
 	// `holos-broker-provisioning`, with no namespace, of type `Opaque`, whose
 	// `stringData` holds:
@@ -176,9 +180,36 @@ type BrokerToken struct {
 	// ListBrokerTokens never return it, and the console does not keep it. It
 	// is a secret: keep it in a secret store, and apply it to the broker's
 	// namespace before the broker starts.
-	Secret        string `protobuf:"bytes,16,opt,name=secret,proto3" json:"secret,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	//
+	// Deprecated: Marked as deprecated in holos/console/v1/broker_token.proto.
+	Secret string `protobuf:"bytes,16,opt,name=secret,proto3" json:"secret,omitempty"`
+	// The one-time install URI of the token, on the host of the cluster's
+	// organization, such as
+	// `https://my-org.holos.build/broker-install/hbi_...`. It is set only in
+	// the response of CreateBrokerToken. GetBrokerToken and ListBrokerTokens
+	// never return it.
+	//
+	// The URI is a secret: its last part is a random handle, not the token.
+	// It needs no sign-in. The first GET, before expire_time, answers 200 with
+	// a Kubernetes `v1` Secret in YAML, `Content-Type: application/yaml`,
+	// named `holos-broker-provisioning`, with no namespace, of type `Opaque`,
+	// whose `stringData` holds `token`, `token-id` and `cluster`, as secret
+	// describes them. So `kubectl apply -n <namespace> -f <install_uri>`
+	// fills the Secret the broker's package makes empty, and the token never
+	// passes through the caller. Every later GET, and any GET after
+	// expire_time, or once the token is cancelled or bound, answers 410 Gone
+	// with one line of text that says to issue a new token. Only GET is
+	// served.
+	//
+	// The console keeps the token only sealed under a key that the install
+	// URI alone gives, until the install URI is fetched.
+	InstallUri string `protobuf:"bytes,17,opt,name=install_uri,json=installUri,proto3" json:"install_uri,omitempty"`
+	// When the install URI was fetched, its one use. Unset until then, and for
+	// a token made without one. A token fetched but never bound means the
+	// apply or the broker's enrollment failed: issue a new token.
+	InstallFetchTime *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=install_fetch_time,json=installFetchTime,proto3" json:"install_fetch_time,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *BrokerToken) Reset() {
@@ -316,11 +347,26 @@ func (x *BrokerToken) GetRefusalCount() int32 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in holos/console/v1/broker_token.proto.
 func (x *BrokerToken) GetSecret() string {
 	if x != nil {
 		return x.Secret
 	}
 	return ""
+}
+
+func (x *BrokerToken) GetInstallUri() string {
+	if x != nil {
+		return x.InstallUri
+	}
+	return ""
+}
+
+func (x *BrokerToken) GetInstallFetchTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.InstallFetchTime
+	}
+	return nil
 }
 
 // The request of BrokerTokenService.GetBrokerToken.
@@ -512,7 +558,7 @@ type CreateBrokerTokenRequest struct {
 	//
 	// An ID the cluster already used is refused with ALREADY_EXISTS. The
 	// caller should then create a new token, since only the response of the
-	// first Create held its secret.
+	// first Create held its install_uri.
 	BrokerTokenId string `protobuf:"bytes,3,opt,name=broker_token_id,json=brokerTokenId,proto3" json:"broker_token_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -619,7 +665,7 @@ var File_holos_console_v1_broker_token_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_broker_token_proto_rawDesc = "" +
 	"\n" +
-	"#holos/console/v1/broker_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)holos/console/v1/provisioning_token.proto\"\xb2\b\n" +
+	"#holos/console/v1/broker_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)holos/console/v1/provisioning_token.proto\"\xab\t\n" +
 	"\vBrokerToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12?\n" +
@@ -641,8 +687,11 @@ const file_holos_console_v1_broker_token_proto_rawDesc = "" +
 	"publicNkey\x12/\n" +
 	"\x10cluster_identity\x18\r \x01(\tB\x04\xe2A\x01\x03R\x0fclusterIdentity\x12G\n" +
 	"\brefusals\x18\x0e \x03(\v2%.holos.console.v1.ProvisioningRefusalB\x04\xe2A\x01\x03R\brefusals\x12)\n" +
-	"\rrefusal_count\x18\x0f \x01(\x05B\x04\xe2A\x01\x03R\frefusalCount\x12\x1c\n" +
-	"\x06secret\x18\x10 \x01(\tB\x04\xe2A\x01\x03R\x06secret\"z\n" +
+	"\rrefusal_count\x18\x0f \x01(\x05B\x04\xe2A\x01\x03R\frefusalCount\x12\x1e\n" +
+	"\x06secret\x18\x10 \x01(\tB\x06\xe2A\x01\x03\x18\x01R\x06secret\x12%\n" +
+	"\vinstall_uri\x18\x11 \x01(\tB\x04\xe2A\x01\x03R\n" +
+	"installUri\x12N\n" +
+	"\x12install_fetch_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10installFetchTime\"z\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x0f\n" +
@@ -709,21 +758,22 @@ var file_holos_console_v1_broker_token_proto_depIdxs = []int32{
 	7,  // 4: holos.console.v1.BrokerToken.spend_time:type_name -> google.protobuf.Timestamp
 	7,  // 5: holos.console.v1.BrokerToken.cancel_time:type_name -> google.protobuf.Timestamp
 	8,  // 6: holos.console.v1.BrokerToken.refusals:type_name -> holos.console.v1.ProvisioningRefusal
-	1,  // 7: holos.console.v1.ListBrokerTokensResponse.broker_tokens:type_name -> holos.console.v1.BrokerToken
-	1,  // 8: holos.console.v1.CreateBrokerTokenRequest.broker_token:type_name -> holos.console.v1.BrokerToken
-	2,  // 9: holos.console.v1.BrokerTokenService.GetBrokerToken:input_type -> holos.console.v1.GetBrokerTokenRequest
-	3,  // 10: holos.console.v1.BrokerTokenService.ListBrokerTokens:input_type -> holos.console.v1.ListBrokerTokensRequest
-	5,  // 11: holos.console.v1.BrokerTokenService.CreateBrokerToken:input_type -> holos.console.v1.CreateBrokerTokenRequest
-	6,  // 12: holos.console.v1.BrokerTokenService.CancelBrokerToken:input_type -> holos.console.v1.CancelBrokerTokenRequest
-	1,  // 13: holos.console.v1.BrokerTokenService.GetBrokerToken:output_type -> holos.console.v1.BrokerToken
-	4,  // 14: holos.console.v1.BrokerTokenService.ListBrokerTokens:output_type -> holos.console.v1.ListBrokerTokensResponse
-	1,  // 15: holos.console.v1.BrokerTokenService.CreateBrokerToken:output_type -> holos.console.v1.BrokerToken
-	1,  // 16: holos.console.v1.BrokerTokenService.CancelBrokerToken:output_type -> holos.console.v1.BrokerToken
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	7,  // 7: holos.console.v1.BrokerToken.install_fetch_time:type_name -> google.protobuf.Timestamp
+	1,  // 8: holos.console.v1.ListBrokerTokensResponse.broker_tokens:type_name -> holos.console.v1.BrokerToken
+	1,  // 9: holos.console.v1.CreateBrokerTokenRequest.broker_token:type_name -> holos.console.v1.BrokerToken
+	2,  // 10: holos.console.v1.BrokerTokenService.GetBrokerToken:input_type -> holos.console.v1.GetBrokerTokenRequest
+	3,  // 11: holos.console.v1.BrokerTokenService.ListBrokerTokens:input_type -> holos.console.v1.ListBrokerTokensRequest
+	5,  // 12: holos.console.v1.BrokerTokenService.CreateBrokerToken:input_type -> holos.console.v1.CreateBrokerTokenRequest
+	6,  // 13: holos.console.v1.BrokerTokenService.CancelBrokerToken:input_type -> holos.console.v1.CancelBrokerTokenRequest
+	1,  // 14: holos.console.v1.BrokerTokenService.GetBrokerToken:output_type -> holos.console.v1.BrokerToken
+	4,  // 15: holos.console.v1.BrokerTokenService.ListBrokerTokens:output_type -> holos.console.v1.ListBrokerTokensResponse
+	1,  // 16: holos.console.v1.BrokerTokenService.CreateBrokerToken:output_type -> holos.console.v1.BrokerToken
+	1,  // 17: holos.console.v1.BrokerTokenService.CancelBrokerToken:output_type -> holos.console.v1.BrokerToken
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_broker_token_proto_init() }

@@ -13,6 +13,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
@@ -311,6 +312,131 @@ func (x *Cluster) GetBrokerLastSeenTime() *timestamppb.Timestamp {
 	return nil
 }
 
+// ClaimPolicy is who may claim a project on a managed cluster, and how
+// many projects, as the cluster's broker reports it. The platform team
+// commits the policy to git, and the broker enforces it whatever the
+// console says. The console only shows it: every field is output only. It
+// is a singleton of its cluster, such as
+// `organizations/my-organization/clusters/dev-east/claimPolicy`.
+//
+// The broker sends the policy, encoded as protobuf JSON, as a Machine Room
+// submission with the subject `holos.console.broker.claimpolicy`, when it
+// starts and whenever the policy changes. The console takes the cluster
+// from the subject, never the payload, and ignores the name the payload
+// holds.
+//
+// A claim passes the policy when the verified email address of the person
+// who claims is listed in allowed_emails, or its domain is listed in
+// allowed_domains, and neither cap is reached. A policy that lists no
+// domain and no address allows nobody. A claim that fails it is refused
+// with a Placement.Reason that names the rule.
+type ClaimPolicy struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the claim policy, such as
+	// `organizations/my-organization/clusters/dev-east/claimPolicy`.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The email domains whose addresses may claim, in lower case, such as
+	// `example.com`. A domain matches only itself, not its subdomains.
+	AllowedDomains []string `protobuf:"bytes,2,rep,name=allowed_domains,json=allowedDomains,proto3" json:"allowed_domains,omitempty"`
+	// The email addresses that may claim, in lower case, whatever their
+	// domain.
+	AllowedEmails []string `protobuf:"bytes,3,rep,name=allowed_emails,json=allowedEmails,proto3" json:"allowed_emails,omitempty"`
+	// The most projects one person may hold on the cluster, counted by the
+	// person who claimed each. 0 means no cap.
+	MaxProjectsPerPerson int32 `protobuf:"varint,4,opt,name=max_projects_per_person,json=maxProjectsPerPerson,proto3" json:"max_projects_per_person,omitempty"`
+	// The most projects the cluster may hold. 0 means no cap.
+	MaxProjects int32 `protobuf:"varint,5,opt,name=max_projects,json=maxProjects,proto3" json:"max_projects,omitempty"`
+	// How long a released project's namespace is kept before the broker
+	// deletes it, 30 days unless the platform sets another. A claim before
+	// the hold ends restores the project.
+	HoldDuration *durationpb.Duration `protobuf:"bytes,6,opt,name=hold_duration,json=holdDuration,proto3" json:"hold_duration,omitempty"`
+	// When the broker reported the policy, by the broker's clock. Unset when
+	// no broker has reported one, and then every other field is empty too:
+	// the console does not know the policy.
+	ReportTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimPolicy) Reset() {
+	*x = ClaimPolicy{}
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimPolicy) ProtoMessage() {}
+
+func (x *ClaimPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimPolicy.ProtoReflect.Descriptor instead.
+func (*ClaimPolicy) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ClaimPolicy) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ClaimPolicy) GetAllowedDomains() []string {
+	if x != nil {
+		return x.AllowedDomains
+	}
+	return nil
+}
+
+func (x *ClaimPolicy) GetAllowedEmails() []string {
+	if x != nil {
+		return x.AllowedEmails
+	}
+	return nil
+}
+
+func (x *ClaimPolicy) GetMaxProjectsPerPerson() int32 {
+	if x != nil {
+		return x.MaxProjectsPerPerson
+	}
+	return 0
+}
+
+func (x *ClaimPolicy) GetMaxProjects() int32 {
+	if x != nil {
+		return x.MaxProjects
+	}
+	return 0
+}
+
+func (x *ClaimPolicy) GetHoldDuration() *durationpb.Duration {
+	if x != nil {
+		return x.HoldDuration
+	}
+	return nil
+}
+
+func (x *ClaimPolicy) GetReportTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReportTime
+	}
+	return nil
+}
+
 // The request of ClusterService.GetCluster.
 type GetClusterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -323,7 +449,7 @@ type GetClusterRequest struct {
 
 func (x *GetClusterRequest) Reset() {
 	*x = GetClusterRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -335,7 +461,7 @@ func (x *GetClusterRequest) String() string {
 func (*GetClusterRequest) ProtoMessage() {}
 
 func (x *GetClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -348,7 +474,7 @@ func (x *GetClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetClusterRequest.ProtoReflect.Descriptor instead.
 func (*GetClusterRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{1}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetClusterRequest) GetName() string {
@@ -381,7 +507,7 @@ type ListClustersRequest struct {
 
 func (x *ListClustersRequest) Reset() {
 	*x = ListClustersRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -393,7 +519,7 @@ func (x *ListClustersRequest) String() string {
 func (*ListClustersRequest) ProtoMessage() {}
 
 func (x *ListClustersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -406,7 +532,7 @@ func (x *ListClustersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListClustersRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListClustersRequest) GetParent() string {
@@ -450,7 +576,7 @@ type ListClustersResponse struct {
 
 func (x *ListClustersResponse) Reset() {
 	*x = ListClustersResponse{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -462,7 +588,7 @@ func (x *ListClustersResponse) String() string {
 func (*ListClustersResponse) ProtoMessage() {}
 
 func (x *ListClustersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -475,7 +601,7 @@ func (x *ListClustersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListClustersResponse.ProtoReflect.Descriptor instead.
 func (*ListClustersResponse) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListClustersResponse) GetClusters() []*Cluster {
@@ -513,7 +639,7 @@ type CreateClusterRequest struct {
 
 func (x *CreateClusterRequest) Reset() {
 	*x = CreateClusterRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -525,7 +651,7 @@ func (x *CreateClusterRequest) String() string {
 func (*CreateClusterRequest) ProtoMessage() {}
 
 func (x *CreateClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -538,7 +664,7 @@ func (x *CreateClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateClusterRequest.ProtoReflect.Descriptor instead.
 func (*CreateClusterRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateClusterRequest) GetParent() string {
@@ -562,7 +688,117 @@ func (x *CreateClusterRequest) GetClusterId() string {
 	return ""
 }
 
+// The request of ClusterService.UnmanageCluster.
+type UnmanageClusterRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the cluster, such as
+	// `organizations/my-organization/clusters/dev-east`.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The cluster's broker_identity as the caller saw it, the UID of the
+	// cluster's `kube-system` namespace that its broker reported.
+	ClusterIdentity string `protobuf:"bytes,2,opt,name=cluster_identity,json=clusterIdentity,proto3" json:"cluster_identity,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UnmanageClusterRequest) Reset() {
+	*x = UnmanageClusterRequest{}
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnmanageClusterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnmanageClusterRequest) ProtoMessage() {}
+
+func (x *UnmanageClusterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnmanageClusterRequest.ProtoReflect.Descriptor instead.
+func (*UnmanageClusterRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *UnmanageClusterRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UnmanageClusterRequest) GetClusterIdentity() string {
+	if x != nil {
+		return x.ClusterIdentity
+	}
+	return ""
+}
+
+// The request of ClusterService.GetClaimPolicy.
+type GetClaimPolicyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the claim policy, such as
+	// `organizations/my-organization/clusters/dev-east/claimPolicy`.
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetClaimPolicyRequest) Reset() {
+	*x = GetClaimPolicyRequest{}
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetClaimPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetClaimPolicyRequest) ProtoMessage() {}
+
+func (x *GetClaimPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetClaimPolicyRequest.ProtoReflect.Descriptor instead.
+func (*GetClaimPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetClaimPolicyRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 // The request of ClusterService.DeleteCluster.
+//
+// (-- api-linter: core::0135::force-field=disabled
+// aip.dev/not-precedent: A cluster's one child that a delete could meet is
+// its claim policy, a singleton the broker reports, which goes with the
+// cluster. Its placements are a project's children, and a placement that
+// is not released or deleted refuses the delete. --)
 type DeleteClusterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the cluster, such as
@@ -574,7 +810,7 @@ type DeleteClusterRequest struct {
 
 func (x *DeleteClusterRequest) Reset() {
 	*x = DeleteClusterRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +822,7 @@ func (x *DeleteClusterRequest) String() string {
 func (*DeleteClusterRequest) ProtoMessage() {}
 
 func (x *DeleteClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +835,7 @@ func (x *DeleteClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteClusterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteClusterRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DeleteClusterRequest) GetName() string {
@@ -613,7 +849,7 @@ var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc3\b\n" +
+	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc3\b\n" +
 	"\aCluster\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -640,7 +876,17 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	" BROKER_CONNECTION_STATE_NOT_SEEN\x10\x02\x12%\n" +
 	"!BROKER_CONNECTION_STATE_CONNECTED\x10\x03\x12!\n" +
 	"\x1dBROKER_CONNECTION_STATE_STALE\x10\x04:b\xeaA_\n" +
-	"\x19console.holos.run/Cluster\x12/organizations/{organization}/clusters/{cluster}*\bclusters2\acluster\"K\n" +
+	"\x19console.holos.run/Cluster\x12/organizations/{organization}/clusters/{cluster}*\bclusters2\acluster\"\xef\x03\n" +
+	"\vClaimPolicy\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
+	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
+	"\x0eallowed_emails\x18\x03 \x03(\tB\x04\xe2A\x01\x03R\rallowedEmails\x12;\n" +
+	"\x17max_projects_per_person\x18\x04 \x01(\x05B\x04\xe2A\x01\x03R\x14maxProjectsPerPerson\x12'\n" +
+	"\fmax_projects\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\vmaxProjects\x12D\n" +
+	"\rhold_duration\x18\x06 \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\fholdDuration\x12A\n" +
+	"\vreport_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"reportTime:{\xeaAx\n" +
+	"\x1dconsole.holos.run/ClaimPolicy\x12;organizations/{organization}/clusters/{cluster}/claimPolicy*\rclaimPolicies2\vclaimPolicy\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ClusterR\x04name\"\xb7\x01\n" +
@@ -657,16 +903,25 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x06parent\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\x12\x19console.holos.run/ClusterR\x06parent\x129\n" +
 	"\acluster\x18\x02 \x01(\v2\x19.holos.console.v1.ClusterB\x04\xe2A\x01\x02R\acluster\x12#\n" +
 	"\n" +
-	"cluster_id\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\tclusterId\"N\n" +
+	"cluster_id\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\tclusterId\"\x81\x01\n" +
+	"\x16UnmanageClusterRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19console.holos.run/ClusterR\x04name\x12/\n" +
+	"\x10cluster_identity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x0fclusterIdentity\"S\n" +
+	"\x15GetClaimPolicyRequest\x12:\n" +
+	"\x04name\x18\x01 \x01(\tB&\xe2A\x01\x02\xfaA\x1f\n" +
+	"\x1dconsole.holos.run/ClaimPolicyR\x04name\"N\n" +
 	"\x14DeleteClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\x04name2\xf6\x04\n" +
+	"\x19console.holos.run/ClusterR\x04name2\xbf\a\n" +
 	"\x0eClusterService\x12\x82\x01\n" +
 	"\n" +
 	"GetCluster\x12#.holos.console.v1.GetClusterRequest\x1a\x19.holos.console.v1.Cluster\"4\xdaA\x04name\x82\xd3\xe4\x93\x02'\x12%/v1/{name=organizations/*/clusters/*}\x12\x95\x01\n" +
 	"\fListClusters\x12%.holos.console.v1.ListClustersRequest\x1a&.holos.console.v1.ListClustersResponse\"6\xdaA\x06parent\x82\xd3\xe4\x93\x02'\x12%/v1/{parent=organizations/*}/clusters\x12\xa6\x01\n" +
 	"\rCreateCluster\x12&.holos.console.v1.CreateClusterRequest\x1a\x19.holos.console.v1.Cluster\"R\xdaA\x19parent,cluster,cluster_id\x82\xd3\xe4\x93\x020:\acluster\"%/v1/{parent=organizations/*}/clusters\x12\x85\x01\n" +
-	"\rDeleteCluster\x12&.holos.console.v1.DeleteClusterRequest\x1a\x16.google.protobuf.Empty\"4\xdaA\x04name\x82\xd3\xe4\x93\x02'*%/v1/{name=organizations/*/clusters/*}\x1a\x16\xcaA\x13console.holos.buildB_\n" +
+	"\rDeleteCluster\x12&.holos.console.v1.DeleteClusterRequest\x1a\x16.google.protobuf.Empty\"4\xdaA\x04name\x82\xd3\xe4\x93\x02'*%/v1/{name=organizations/*/clusters/*}\x12\xa9\x01\n" +
+	"\x0fUnmanageCluster\x12(.holos.console.v1.UnmanageClusterRequest\x1a\x19.holos.console.v1.Cluster\"Q\xdaA\x15name,cluster_identity\x82\xd3\xe4\x93\x023:\x01*\"./v1/{name=organizations/*/clusters/*}:unmanage\x12\x9a\x01\n" +
+	"\x0eGetClaimPolicy\x12'.holos.console.v1.GetClaimPolicyRequest\x1a\x1d.holos.console.v1.ClaimPolicy\"@\xdaA\x04name\x82\xd3\xe4\x93\x023\x121/v1/{name=organizations/*/clusters/*/claimPolicy}\x1a\x16\xcaA\x13console.holos.buildB_\n" +
 	"\x14run.holos.console.v1B\fClusterProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
@@ -682,41 +937,51 @@ func file_holos_console_v1_cluster_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_console_v1_cluster_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_holos_console_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_holos_console_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_holos_console_v1_cluster_proto_goTypes = []any{
 	(Cluster_State)(0),                 // 0: holos.console.v1.Cluster.State
 	(Cluster_BrokerConnectionState)(0), // 1: holos.console.v1.Cluster.BrokerConnectionState
 	(*Cluster)(nil),                    // 2: holos.console.v1.Cluster
-	(*GetClusterRequest)(nil),          // 3: holos.console.v1.GetClusterRequest
-	(*ListClustersRequest)(nil),        // 4: holos.console.v1.ListClustersRequest
-	(*ListClustersResponse)(nil),       // 5: holos.console.v1.ListClustersResponse
-	(*CreateClusterRequest)(nil),       // 6: holos.console.v1.CreateClusterRequest
-	(*DeleteClusterRequest)(nil),       // 7: holos.console.v1.DeleteClusterRequest
-	(*timestamppb.Timestamp)(nil),      // 8: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),              // 9: google.protobuf.Empty
+	(*ClaimPolicy)(nil),                // 3: holos.console.v1.ClaimPolicy
+	(*GetClusterRequest)(nil),          // 4: holos.console.v1.GetClusterRequest
+	(*ListClustersRequest)(nil),        // 5: holos.console.v1.ListClustersRequest
+	(*ListClustersResponse)(nil),       // 6: holos.console.v1.ListClustersResponse
+	(*CreateClusterRequest)(nil),       // 7: holos.console.v1.CreateClusterRequest
+	(*UnmanageClusterRequest)(nil),     // 8: holos.console.v1.UnmanageClusterRequest
+	(*GetClaimPolicyRequest)(nil),      // 9: holos.console.v1.GetClaimPolicyRequest
+	(*DeleteClusterRequest)(nil),       // 10: holos.console.v1.DeleteClusterRequest
+	(*timestamppb.Timestamp)(nil),      // 11: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),        // 12: google.protobuf.Duration
+	(*emptypb.Empty)(nil),              // 13: google.protobuf.Empty
 }
 var file_holos_console_v1_cluster_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Cluster.state:type_name -> holos.console.v1.Cluster.State
-	8,  // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
-	8,  // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
+	11, // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
+	11, // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
 	1,  // 3: holos.console.v1.Cluster.broker_connection_state:type_name -> holos.console.v1.Cluster.BrokerConnectionState
-	8,  // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
-	8,  // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
-	2,  // 6: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
-	2,  // 7: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
-	3,  // 8: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
-	4,  // 9: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
-	6,  // 10: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
-	7,  // 11: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
-	2,  // 12: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
-	5,  // 13: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
-	2,  // 14: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
-	9,  // 15: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
-	12, // [12:16] is the sub-list for method output_type
-	8,  // [8:12] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	11, // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
+	11, // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
+	12, // 6: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
+	11, // 7: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
+	2,  // 8: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
+	2,  // 9: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
+	4,  // 10: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
+	5,  // 11: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
+	7,  // 12: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
+	10, // 13: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
+	8,  // 14: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
+	9,  // 15: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
+	2,  // 16: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
+	6,  // 17: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
+	2,  // 18: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
+	13, // 19: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
+	2,  // 20: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
+	3,  // 21: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
+	16, // [16:22] is the sub-list for method output_type
+	10, // [10:16] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_proto_init() }
@@ -730,7 +995,7 @@ func file_holos_console_v1_cluster_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_cluster_proto_rawDesc), len(file_holos_console_v1_cluster_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   6,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -95,8 +95,8 @@ type ProjectServiceClient interface {
 	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
 	// deleted project is refused with NOT_FOUND.
 	//
-	// A project with a placement that is not released is refused with
-	// FAILED_PRECONDITION: release it from its clusters with ReleaseProject
+	// A project with a placement that is not released or deleted is refused
+	// with FAILED_PRECONDITION: release it from its clusters with ReleaseProject
 	// first. A release revokes the placement's agents and cancels its
 	// provisioning tokens, so a project the delete accepts has no active
 	// agent and no ACTIVE or BOUND token. Usage snapshots and revoked agents
@@ -118,9 +118,12 @@ type ProjectServiceClient interface {
 	// Claims a project on clusters. It makes the project when it does not
 	// exist, and places it on each named cluster it is not placed on yet. It
 	// never removes a cluster: ReleaseProject does. On a cluster the project
-	// is placed on already, a claim revives a RELEASED placement and retries
-	// a REFUSED one, and leaves a placement in any other state as it is, so a
-	// repeated claim changes nothing. A claim does not revive the placements
+	// is placed on already, a claim revives a RELEASED placement, retries a
+	// REFUSED one and starts a DELETED one afresh, and leaves a placement in
+	// any other state as it is, so a repeated claim changes nothing. Reviving
+	// a RELEASED placement on a managed cluster restores its namespace, which
+	// the broker keeps until the hold ends; a DELETED placement's namespace
+	// is gone, and nothing of it is restored. A claim does not revive the placements
 	// of a deleted cluster whose ID was registered again: it makes a fresh
 	// one.
 	//
@@ -174,9 +177,17 @@ type ProjectServiceClient interface {
 	// placement is how an owner declines its hand over to the broker. The
 	// project itself stays.
 	//
+	// On a managed cluster the broker cuts access when it releases: it
+	// removes the owners' bindings and stops the seeded agent, and the
+	// placement becomes RELEASED with purge_time, the end of the platform's
+	// hold. The namespace and its workloads stay until then, and a claim
+	// before then restores them. When the hold ends, the broker deletes the
+	// namespace and the placement becomes DELETED.
+	//
 	// It is all or nothing: when any named cluster is refused, no placement
 	// changes. A cluster the project is not placed on is refused with
-	// FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+	// FAILED_PRECONDITION. Releasing a RELEASED or DELETED placement changes
+	// nothing.
 	// Releasing a RELEASING placement whose request the console no longer
 	// holds open asks the broker again.
 	//
@@ -332,8 +343,8 @@ type ProjectServiceHandler interface {
 	// to a deleted project is refused with FAILED_PRECONDITION. Deleting a
 	// deleted project is refused with NOT_FOUND.
 	//
-	// A project with a placement that is not released is refused with
-	// FAILED_PRECONDITION: release it from its clusters with ReleaseProject
+	// A project with a placement that is not released or deleted is refused
+	// with FAILED_PRECONDITION: release it from its clusters with ReleaseProject
 	// first. A release revokes the placement's agents and cancels its
 	// provisioning tokens, so a project the delete accepts has no active
 	// agent and no ACTIVE or BOUND token. Usage snapshots and revoked agents
@@ -355,9 +366,12 @@ type ProjectServiceHandler interface {
 	// Claims a project on clusters. It makes the project when it does not
 	// exist, and places it on each named cluster it is not placed on yet. It
 	// never removes a cluster: ReleaseProject does. On a cluster the project
-	// is placed on already, a claim revives a RELEASED placement and retries
-	// a REFUSED one, and leaves a placement in any other state as it is, so a
-	// repeated claim changes nothing. A claim does not revive the placements
+	// is placed on already, a claim revives a RELEASED placement, retries a
+	// REFUSED one and starts a DELETED one afresh, and leaves a placement in
+	// any other state as it is, so a repeated claim changes nothing. Reviving
+	// a RELEASED placement on a managed cluster restores its namespace, which
+	// the broker keeps until the hold ends; a DELETED placement's namespace
+	// is gone, and nothing of it is restored. A claim does not revive the placements
 	// of a deleted cluster whose ID was registered again: it makes a fresh
 	// one.
 	//
@@ -411,9 +425,17 @@ type ProjectServiceHandler interface {
 	// placement is how an owner declines its hand over to the broker. The
 	// project itself stays.
 	//
+	// On a managed cluster the broker cuts access when it releases: it
+	// removes the owners' bindings and stops the seeded agent, and the
+	// placement becomes RELEASED with purge_time, the end of the platform's
+	// hold. The namespace and its workloads stay until then, and a claim
+	// before then restores them. When the hold ends, the broker deletes the
+	// namespace and the placement becomes DELETED.
+	//
 	// It is all or nothing: when any named cluster is refused, no placement
 	// changes. A cluster the project is not placed on is refused with
-	// FAILED_PRECONDITION. Releasing a RELEASED placement changes nothing.
+	// FAILED_PRECONDITION. Releasing a RELEASED or DELETED placement changes
+	// nothing.
 	// Releasing a RELEASING placement whose request the console no longer
 	// holds open asks the broker again.
 	//

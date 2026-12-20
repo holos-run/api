@@ -46,6 +46,8 @@ const (
 	ClaimExpiry           = "exp"
 	ClaimOwners           = "holos_owners"
 	ClaimOwnersGeneration = "holos_owners_generation"
+	// ClaimPlacementGeneration is the counter of a claim or a release.
+	ClaimPlacementGeneration = "holos_placement_generation"
 )
 
 const (
@@ -77,10 +79,25 @@ const (
 	// PurposeContractDelete: an owner of the project deletes one contract
 	// instance. Its one group is the project's owner group.
 	PurposeContractDelete Purpose = "contract-delete"
+	// PurposeClaim: a person claimed the project on the cluster, with a
+	// placement counter that only grows. It names no object and carries no
+	// group.
+	PurposeClaim Purpose = "claim"
+	// PurposeRelease: the project is released from the cluster, with the
+	// next placement counter. It names no object, carries no group and may
+	// name no person.
+	PurposeRelease Purpose = "release"
 )
 
 // Purposes lists every purpose.
-var Purposes = []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeOwnerChange, PurposeContractDelete}
+var Purposes = []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeOwnerChange, PurposeContractDelete, PurposeClaim, PurposeRelease}
+
+// namesObject reports whether a record of the purpose names one object and
+// carries one group. An owner change, a claim and a release name only the
+// project and the placement.
+func (p Purpose) namesObject() bool {
+	return p == PurposeContractWrite || p == PurposeFirstWrite || p == PurposeContractDelete
+}
 
 // Valid reports whether p is one of Purposes.
 func (p Purpose) Valid() bool { return slices.Contains(Purposes, p) }
@@ -142,7 +159,7 @@ var (
 	ErrWrongAudience   = errors.New("delegation record has the wrong audience")
 	ErrPurposeMismatch = errors.New("delegation record has another purpose")
 	ErrObjectMismatch  = errors.New("object does not match the delegation record")
-	ErrCounterStale    = errors.New("owner change is older than the one held")
+	ErrCounterStale    = errors.New("record is older than the one held")
 )
 
 // ObjectRef names the single object a record is for: one Kubernetes object
@@ -204,6 +221,10 @@ type Claims struct {
 	// OwnersGeneration is, in an owner change only, a counter of 1 or more
 	// that only grows.
 	OwnersGeneration int64 `json:"holos_owners_generation,omitempty"`
+	// PlacementGeneration is, in a claim or a release only, a counter of 1
+	// or more that only grows. A claim and a release of one placement share
+	// it.
+	PlacementGeneration int64 `json:"holos_placement_generation,omitempty"`
 }
 
 // SetIssueTime sets IssuedAt to t, in whole seconds, and Expiry to
@@ -327,10 +348,12 @@ func (c Claims) validateShape() error {
 	if !c.Purpose.Valid() {
 		return fmt.Errorf("purpose %q is not known", c.Purpose)
 	}
-	// An owner change may name no person: a removal, or an owner of the
-	// organization who left it, has nobody behind it. One that names a
-	// person names them as every other record does.
-	if c.Purpose != PurposeOwnerChange || c.Subject != "" || c.Email != "" || c.EmailVerified {
+	// An owner change and a release may name no person: a removal, an
+	// owner of the organization who left it, or a cluster returned to
+	// unmanaged, has nobody behind it. One that names a person names them
+	// as every other record does.
+	mayNameNobody := c.Purpose == PurposeOwnerChange || c.Purpose == PurposeRelease
+	if !mayNameNobody || c.Subject != "" || c.Email != "" || c.EmailVerified {
 		if !subjectPattern.MatchString(c.Subject) {
 			return fmt.Errorf("subject %q is not a WorkOS user id", c.Subject)
 		}
@@ -354,8 +377,14 @@ func (c Claims) validateShape() error {
 		return fmt.Errorf("exp is %ds after iat, not %ds", c.Expiry-c.IssuedAt, int64(Lifetime/time.Second))
 	}
 
-	if c.Purpose == PurposeOwnerChange {
-		return c.validateOwnerChange()
+	if !c.Purpose.namesObject() {
+		if err := c.validateProjectOnly(); err != nil {
+			return err
+		}
+		if c.Purpose == PurposeOwnerChange {
+			return c.validateOwnerChange()
+		}
+		return c.validatePlacementChange()
 	}
 
 	if err := c.ObjectRef.Validate(); err != nil {
@@ -371,10 +400,15 @@ func (c Claims) validateShape() error {
 	if len(c.Owners) != 0 || c.OwnersGeneration != 0 {
 		return fmt.Errorf("a %s record carries no owners", c.Purpose)
 	}
+	if c.PlacementGeneration != 0 {
+		return fmt.Errorf("a %s record carries no placement generation", c.Purpose)
+	}
 	return nil
 }
 
-func (c Claims) validateOwnerChange() error {
+// validateProjectOnly checks a record that names only the project and the
+// placement: an owner change, a claim or a release.
+func (c Claims) validateProjectOnly() error {
 	if err := ValidID(c.Project); err != nil {
 		return fmt.Errorf("project: %w", err)
 	}
@@ -382,10 +416,27 @@ func (c Claims) validateOwnerChange() error {
 		return fmt.Errorf("placement: %w", err)
 	}
 	if c.APIGroup != "" || c.Kind != "" || c.Name != "" {
-		return errors.New("an owner-change record names no object")
+		return fmt.Errorf("a %s record names no object", c.Purpose)
 	}
 	if len(c.Groups) != 0 {
-		return fmt.Errorf("groups %q: an owner-change record holds none", c.Groups)
+		return fmt.Errorf("groups %q: a %s record holds none", c.Groups, c.Purpose)
+	}
+	return nil
+}
+
+func (c Claims) validatePlacementChange() error {
+	if len(c.Owners) != 0 || c.OwnersGeneration != 0 {
+		return fmt.Errorf("a %s record carries no owners", c.Purpose)
+	}
+	if c.PlacementGeneration < 1 {
+		return fmt.Errorf("placement generation %d is not 1 or more", c.PlacementGeneration)
+	}
+	return nil
+}
+
+func (c Claims) validateOwnerChange() error {
+	if c.PlacementGeneration != 0 {
+		return errors.New("an owner-change record carries no placement generation")
 	}
 	if len(c.Owners) == 0 {
 		return errors.New("an owner-change record lists at least one owner")
@@ -451,4 +502,52 @@ func (c Claims) CheckOwnerChange(heldGeneration int64, held []string) (apply boo
 		return false, nil
 	}
 	return false, fmt.Errorf("%w: generation %d, and the broker holds %d", ErrCounterStale, c.OwnersGeneration, heldGeneration)
+}
+
+// CheckPlacementChange reports whether a broker that holds the placement
+// generation heldGeneration, from a record of the purpose heldPurpose,
+// applies the claim or release c. It applies one of a higher generation.
+// One of the same generation and the same purpose is the record it already
+// applied, replayed or signed again: apply is false and the error nil. Any
+// other, an older one or one of the same generation with the other
+// purpose, wraps ErrCounterStale, so a replayed release cannot release a
+// project claimed again, and a replayed claim cannot revive a released
+// one. A broker that holds none passes 0 and an empty purpose. c must be a
+// claim or a release that Verify returned.
+func (c Claims) CheckPlacementChange(heldGeneration int64, heldPurpose Purpose) (apply bool, err error) {
+	if c.Purpose != PurposeClaim && c.Purpose != PurposeRelease {
+		return false, fmt.Errorf("%w: %s is not %s or %s", ErrPurposeMismatch, c.Purpose, PurposeClaim, PurposeRelease)
+	}
+	switch {
+	case c.PlacementGeneration > heldGeneration:
+		return true, nil
+	case c.PlacementGeneration == heldGeneration && c.Purpose == heldPurpose:
+		return false, nil
+	}
+	return false, fmt.Errorf("%w: %s generation %d, and the broker holds %s generation %d",
+		ErrCounterStale, c.Purpose, c.PlacementGeneration, heldPurpose, heldGeneration)
+}
+
+// CheckClaim checks that firstWrite is the first-write record a claim c
+// carries: a first write for the same issuer, audience, project and
+// placement, by the same person. A record of another purpose wraps
+// ErrPurposeMismatch, and any other difference ErrObjectMismatch. Both
+// must be records that Verify returned.
+func (c Claims) CheckClaim(firstWrite Claims) error {
+	if c.Purpose != PurposeClaim {
+		return fmt.Errorf("%w: %s is not %s", ErrPurposeMismatch, c.Purpose, PurposeClaim)
+	}
+	if firstWrite.Purpose != PurposeFirstWrite {
+		return fmt.Errorf("%w: the claim carries a %s record, not %s", ErrPurposeMismatch, firstWrite.Purpose, PurposeFirstWrite)
+	}
+	switch {
+	case firstWrite.Issuer != c.Issuer, firstWrite.Audience != c.Audience:
+		return fmt.Errorf("%w: the first write has another issuer or audience than the claim", ErrObjectMismatch)
+	case firstWrite.Project != c.Project, firstWrite.Placement != c.Placement:
+		return fmt.Errorf("%w: the first write is for %s on %s, the claim for %s on %s", ErrObjectMismatch,
+			firstWrite.Project, firstWrite.Placement, c.Project, c.Placement)
+	case firstWrite.Subject != c.Subject, firstWrite.Email != c.Email:
+		return fmt.Errorf("%w: the first write names another person than the claim", ErrObjectMismatch)
+	}
+	return nil
 }

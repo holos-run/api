@@ -20,9 +20,10 @@ option java_package = "run.holos.console.v1";
 
 // BrokerTokenService issues the tokens with which a cluster's broker
 // enrolls. A Cluster Admin issues a token for a cluster in the web pages.
-// No MCP tool issues one. The response holds the token once, as a
-// Kubernetes Secret, so the platform team can keep it in their secret store
-// and install the broker from it with GitOps. The broker enrolls with it
+// No MCP tool issues one. The response holds the token's one-time
+// install_uri, and the Cluster Admin applies it to the broker's namespace
+// with one `kubectl apply`. The platform's GitOps owns the Secret empty and
+// ignores its data, so the token never enters git. The broker enrolls with it
 // through Choria Provisioner at `enroll.holos.build`, as a placement's site
 // does with a ProvisioningToken. A helper beside Provisioner asks the
 // console for the broker's NATS user with
@@ -76,8 +77,10 @@ service BrokerTokenService {
   }
 
   // Creates a broker token. A broker must bind it within 7 days, before its
-  // expire_time. The response holds the token in secret. It is the only
-  // response that does: the console does not keep the token.
+  // expire_time. The response holds the token's one-time install_uri. It is
+  // the only response that does. No response holds the token itself: the
+  // install URI serves it, once. A console that serves no install URI yet
+  // returns the token in secret instead.
   //
   // In the same change, it cancels the cluster's ACTIVE or BOUND token, if
   // there is one, as CancelBrokerToken does.
@@ -131,8 +134,9 @@ service BrokerTokenService {
 // user of the cluster's previous broker, if it had one.
 //
 // The server keeps every token, the 20 newest refusals of each, and a count
-// of all its refusals. It keeps what it needs to check the token, never the
-// token itself.
+// of all its refusals. It keeps what it needs to check the token. It keeps
+// the token itself only sealed under a key that the install URI alone
+// gives, until the install URI is fetched.
 //
 // A token belongs to a cluster and is named under it, such as
 // `organizations/acme/clusters/dev-east/brokerTokens/0f8b...`.
@@ -229,6 +233,9 @@ message BrokerToken {
   // more than refusals holds.
   int32 refusal_count = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 
+  // Deprecated: CreateBrokerToken returns install_uri instead, and a console
+  // that serves install_uri leaves this unset.
+  //
   // The token, as a Kubernetes `v1` Secret in YAML, named
   // `holos-broker-provisioning`, with no namespace, of type `Opaque`, whose
   // `stringData` holds:
@@ -241,7 +248,37 @@ message BrokerToken {
   // ListBrokerTokens never return it, and the console does not keep it. It
   // is a secret: keep it in a secret store, and apply it to the broker's
   // namespace before the broker starts.
-  string secret = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string secret = 16 [
+    deprecated = true,
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // The one-time install URI of the token, on the host of the cluster's
+  // organization, such as
+  // `https://my-org.holos.build/broker-install/hbi_...`. It is set only in
+  // the response of CreateBrokerToken. GetBrokerToken and ListBrokerTokens
+  // never return it.
+  //
+  // The URI is a secret: its last part is a random handle, not the token.
+  // It needs no sign-in. The first GET, before expire_time, answers 200 with
+  // a Kubernetes `v1` Secret in YAML, `Content-Type: application/yaml`,
+  // named `holos-broker-provisioning`, with no namespace, of type `Opaque`,
+  // whose `stringData` holds `token`, `token-id` and `cluster`, as secret
+  // describes them. So `kubectl apply -n <namespace> -f <install_uri>`
+  // fills the Secret the broker's package makes empty, and the token never
+  // passes through the caller. Every later GET, and any GET after
+  // expire_time, or once the token is cancelled or bound, answers 410 Gone
+  // with one line of text that says to issue a new token. Only GET is
+  // served.
+  //
+  // The console keeps the token only sealed under a key that the install
+  // URI alone gives, until the install URI is fetched.
+  string install_uri = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the install URI was fetched, its one use. Unset until then, and for
+  // a token made without one. A token fetched but never bound means the
+  // apply or the broker's enrollment failed: issue a new token.
+  google.protobuf.Timestamp install_fetch_time = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of BrokerTokenService.GetBrokerToken.
@@ -305,7 +342,7 @@ message CreateBrokerTokenRequest {
   //
   // An ID the cluster already used is refused with ALREADY_EXISTS. The
   // caller should then create a new token, since only the response of the
-  // first Create held its secret.
+  // first Create held its install_uri.
   string broker_token_id = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 

@@ -58,15 +58,26 @@ const (
 	// project on the cluster again retries.
 	Placement_STATE_REFUSED Placement_State = 5
 	// The project was released from a managed cluster. The console asked
-	// the cluster's broker to delete the project's ProjectRoot, and waits
+	// the cluster's broker to release the project's ProjectRoot, and waits
 	// for it to answer. The placement's agents are cut off already. When
-	// the broker deletes it, the placement is released. When the broker
-	// refuses, the placement is ready again, with reason BROKER_REFUSED.
-	// When the console could not ask, message says why, and releasing the
-	// project from the cluster again asks again.
+	// the broker reports the release, the placement is RELEASED. When the
+	// broker refuses, the placement is ready again, with reason
+	// BROKER_REFUSED. When the console could not ask, message says why, and
+	// releasing the project from the cluster again asks again.
 	Placement_STATE_RELEASING Placement_State = 6
 	// The project was released from the cluster. Its agents are cut off.
+	// On a managed cluster the broker has cut access as well: it removed
+	// the owners' bindings, stopped the seeded agent and stamped the delete
+	// time on the root. The namespace and its workloads stay until
+	// purge_time, the end of the hold, and claiming the project on the
+	// cluster again before then restores it.
 	Placement_STATE_RELEASED Placement_State = 7
+	// The hold of a released placement ended, and the cluster's broker
+	// deleted the project's ProjectRoot and its namespace, with everything
+	// in it. Claiming the project on the cluster again starts the placement
+	// afresh and restores nothing. Only a placement on a managed cluster is
+	// deleted.
+	Placement_STATE_DELETED Placement_State = 8
 )
 
 // Enum value maps for Placement_State.
@@ -80,6 +91,7 @@ var (
 		5: "STATE_REFUSED",
 		6: "STATE_RELEASING",
 		7: "STATE_RELEASED",
+		8: "STATE_DELETED",
 	}
 	Placement_State_value = map[string]int32{
 		"STATE_UNSPECIFIED":       0,
@@ -90,6 +102,7 @@ var (
 		"STATE_REFUSED":           5,
 		"STATE_RELEASING":         6,
 		"STATE_RELEASED":          7,
+		"STATE_DELETED":           8,
 	}
 )
 
@@ -130,7 +143,8 @@ const (
 	// platform reserves it on its own, beyond the prefixes every platform
 	// reserves.
 	Placement_REASON_NAME_RESERVED Placement_Reason = 1
-	// The cluster's broker refused the claim for another reason.
+	// The cluster's broker refused the claim for a reason no other value
+	// names. message has the broker's words.
 	Placement_REASON_BROKER_REFUSED Placement_Reason = 2
 	// A broker enrolled on the cluster after the placement was made, and
 	// the project's owners have not confirmed the hand over.
@@ -138,23 +152,71 @@ const (
 	// A person released the project from the cluster with
 	// ProjectService.ReleaseProject.
 	Placement_REASON_RELEASED_BY_USER Placement_Reason = 4
+	// The cluster's claim policy refused the claim: the email address of
+	// the person who claimed is neither of a domain the policy allows nor
+	// an address it lists.
+	Placement_REASON_POLICY_DOMAIN Placement_Reason = 5
+	// The cluster's claim policy refused the claim: the policy allows no
+	// domain, and the email address of the person who claimed is not an
+	// address it lists.
+	Placement_REASON_POLICY_ADDRESS Placement_Reason = 6
+	// The cluster's claim policy refused the claim: the person who claimed
+	// holds as many projects on the cluster as the policy allows one
+	// person.
+	Placement_REASON_POLICY_CAP_PER_PERSON Placement_Reason = 7
+	// The cluster's claim policy refused the claim: the cluster holds as
+	// many projects as the policy allows.
+	Placement_REASON_POLICY_CAP_PER_CLUSTER Placement_Reason = 8
+	// A namespace named for the project exists on the cluster, and the
+	// broker may not adopt it: it is reserved, belongs to the platform, is
+	// tracked by Argo CD or is owned by kro.
+	Placement_REASON_NAMESPACE_NOT_ADOPTABLE Placement_Reason = 9
+	// A namespace named for the project exists on the cluster and could be
+	// adopted, but it holds no marker object naming the placement, which
+	// only an admin of the namespace can write. message names the object
+	// to make.
+	Placement_REASON_ADOPTION_PROOF_MISSING Placement_Reason = 10
+	// The broker created the project's ProjectRoot, and it is not ready
+	// yet, such as when kro has not made the namespace or the root's
+	// definition is missing. The placement stays PENDING_BROKER, and
+	// message has the broker's words.
+	Placement_REASON_ROOT_NOT_READY Placement_Reason = 11
+	// A Cluster Admin returned the cluster to unmanaged with
+	// ClusterService.UnmanageCluster, which settled the placement.
+	Placement_REASON_CLUSTER_UNMANAGED Placement_Reason = 12
 )
 
 // Enum value maps for Placement_Reason.
 var (
 	Placement_Reason_name = map[int32]string{
-		0: "REASON_UNSPECIFIED",
-		1: "REASON_NAME_RESERVED",
-		2: "REASON_BROKER_REFUSED",
-		3: "REASON_BROKER_ENROLLED",
-		4: "REASON_RELEASED_BY_USER",
+		0:  "REASON_UNSPECIFIED",
+		1:  "REASON_NAME_RESERVED",
+		2:  "REASON_BROKER_REFUSED",
+		3:  "REASON_BROKER_ENROLLED",
+		4:  "REASON_RELEASED_BY_USER",
+		5:  "REASON_POLICY_DOMAIN",
+		6:  "REASON_POLICY_ADDRESS",
+		7:  "REASON_POLICY_CAP_PER_PERSON",
+		8:  "REASON_POLICY_CAP_PER_CLUSTER",
+		9:  "REASON_NAMESPACE_NOT_ADOPTABLE",
+		10: "REASON_ADOPTION_PROOF_MISSING",
+		11: "REASON_ROOT_NOT_READY",
+		12: "REASON_CLUSTER_UNMANAGED",
 	}
 	Placement_Reason_value = map[string]int32{
-		"REASON_UNSPECIFIED":      0,
-		"REASON_NAME_RESERVED":    1,
-		"REASON_BROKER_REFUSED":   2,
-		"REASON_BROKER_ENROLLED":  3,
-		"REASON_RELEASED_BY_USER": 4,
+		"REASON_UNSPECIFIED":             0,
+		"REASON_NAME_RESERVED":           1,
+		"REASON_BROKER_REFUSED":          2,
+		"REASON_BROKER_ENROLLED":         3,
+		"REASON_RELEASED_BY_USER":        4,
+		"REASON_POLICY_DOMAIN":           5,
+		"REASON_POLICY_ADDRESS":          6,
+		"REASON_POLICY_CAP_PER_PERSON":   7,
+		"REASON_POLICY_CAP_PER_CLUSTER":  8,
+		"REASON_NAMESPACE_NOT_ADOPTABLE": 9,
+		"REASON_ADOPTION_PROOF_MISSING":  10,
+		"REASON_ROOT_NOT_READY":          11,
+		"REASON_CLUSTER_UNMANAGED":       12,
 	}
 )
 
@@ -196,8 +258,13 @@ func (Placement_Reason) EnumDescriptor() ([]byte, []int) {
 //
 // A released placement is kept, with release_time set, and its agents are
 // cut off. Claiming the project on the cluster again revives it, and
-// retries a refused one. A claim leaves a placement in any other state as
-// it is. When the cluster is deleted, its released placements stay as
+// retries a refused one. On a managed cluster a released placement's
+// namespace stays until purge_time, the end of the hold the platform sets,
+// and then the broker deletes it and the placement is DELETED. Claiming
+// the project again revives only a RELEASED placement, which restores its
+// namespace. A claim of a DELETED placement starts it afresh, as a first
+// claim, and restores nothing. A claim leaves a placement in any other
+// state as it is. When the cluster is deleted, its released placements stay as
 // history: a cluster registered later with the same ID starts fresh
 // placements, and a claim does not revive the old ones.
 type Placement struct {
@@ -228,7 +295,13 @@ type Placement struct {
 	// The broker's own words from its last answer about the placement, or
 	// the console's when it could not hand the placement to the broker.
 	// Empty when there is nothing to say.
-	Message       string `protobuf:"bytes,10,opt,name=message,proto3" json:"message,omitempty"`
+	Message string `protobuf:"bytes,10,opt,name=message,proto3" json:"message,omitempty"`
+	// When the cluster's broker deletes the placement's namespace, as it
+	// reported: the end of the hold of a RELEASED placement on a managed
+	// cluster, or when it deleted the namespace of a DELETED one. Unset
+	// otherwise, and cleared when the cluster becomes unmanaged, since no
+	// broker deletes it then.
+	PurgeTime     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=purge_time,json=purgeTime,proto3" json:"purge_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -331,6 +404,13 @@ func (x *Placement) GetMessage() string {
 		return x.Message
 	}
 	return ""
+}
+
+func (x *Placement) GetPurgeTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PurgeTime
+	}
+	return nil
 }
 
 // The request of PlacementService.GetPlacement.
@@ -505,6 +585,112 @@ func (x *ConfirmPlacementRequest) GetClusterIdentity() string {
 	return ""
 }
 
+// The request of PlacementService.MintSeedToken.
+type MintSeedTokenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the placement whose agent the broker seeds, such
+	// as `projects/checkout/placements/dev-east`.
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MintSeedTokenRequest) Reset() {
+	*x = MintSeedTokenRequest{}
+	mi := &file_holos_console_v1_placement_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MintSeedTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MintSeedTokenRequest) ProtoMessage() {}
+
+func (x *MintSeedTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_placement_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MintSeedTokenRequest.ProtoReflect.Descriptor instead.
+func (*MintSeedTokenRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_placement_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *MintSeedTokenRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// The response of PlacementService.MintSeedToken.
+type MintSeedTokenResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The provisioning token the console minted, ACTIVE, with namespace set
+	// to the placement's namespace. The ID, the last part of its name, goes
+	// in the Secret's `token-id`.
+	ProvisioningToken *ProvisioningToken `protobuf:"bytes,1,opt,name=provisioning_token,json=provisioningToken,proto3" json:"provisioning_token,omitempty"`
+	// The Choria provisioning JWT the seeded agent enrolls with, which goes
+	// in the Secret's `token`. It is a secret, and this response is the only
+	// place it is served.
+	Token         string `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MintSeedTokenResponse) Reset() {
+	*x = MintSeedTokenResponse{}
+	mi := &file_holos_console_v1_placement_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MintSeedTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MintSeedTokenResponse) ProtoMessage() {}
+
+func (x *MintSeedTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_placement_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MintSeedTokenResponse.ProtoReflect.Descriptor instead.
+func (*MintSeedTokenResponse) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_placement_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *MintSeedTokenResponse) GetProvisioningToken() *ProvisioningToken {
+	if x != nil {
+		return x.ProvisioningToken
+	}
+	return nil
+}
+
+func (x *MintSeedTokenResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
 // The response of PlacementService.ListPlacements.
 type ListPlacementsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -518,7 +704,7 @@ type ListPlacementsResponse struct {
 
 func (x *ListPlacementsResponse) Reset() {
 	*x = ListPlacementsResponse{}
-	mi := &file_holos_console_v1_placement_proto_msgTypes[4]
+	mi := &file_holos_console_v1_placement_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +716,7 @@ func (x *ListPlacementsResponse) String() string {
 func (*ListPlacementsResponse) ProtoMessage() {}
 
 func (x *ListPlacementsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_placement_proto_msgTypes[4]
+	mi := &file_holos_console_v1_placement_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +729,7 @@ func (x *ListPlacementsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlacementsResponse.ProtoReflect.Descriptor instead.
 func (*ListPlacementsResponse) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_placement_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_placement_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListPlacementsResponse) GetPlacements() []*Placement {
@@ -564,7 +750,8 @@ var File_holos_console_v1_placement_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"\n" +
-	" holos/console/v1/placement.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\a\n" +
+	" holos/console/v1/placement.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)holos/console/v1/provisioning_token.proto\"\xb5\n" +
+	"\n" +
 	"\tPlacement\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12<\n" +
@@ -580,7 +767,9 @@ const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"ready_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\treadyTime\x12C\n" +
 	"\frelease_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vreleaseTime\x12\x1e\n" +
 	"\amessage\x18\n" +
-	" \x01(\tB\x04\xe2A\x01\x03R\amessage\"\xbf\x01\n" +
+	" \x01(\tB\x04\xe2A\x01\x03R\amessage\x12?\n" +
+	"\n" +
+	"purge_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tpurgeTime\"\xd2\x01\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17STATE_WAITING_FOR_AGENT\x10\x01\x12\x18\n" +
@@ -589,13 +778,23 @@ const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"\vSTATE_READY\x10\x04\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x05\x12\x13\n" +
 	"\x0fSTATE_RELEASING\x10\x06\x12\x12\n" +
-	"\x0eSTATE_RELEASED\x10\a\"\x8e\x01\n" +
+	"\x0eSTATE_RELEASED\x10\a\x12\x11\n" +
+	"\rSTATE_DELETED\x10\b\"\x88\x03\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REASON_NAME_RESERVED\x10\x01\x12\x19\n" +
 	"\x15REASON_BROKER_REFUSED\x10\x02\x12\x1a\n" +
 	"\x16REASON_BROKER_ENROLLED\x10\x03\x12\x1b\n" +
-	"\x17REASON_RELEASED_BY_USER\x10\x04:b\xeaA_\n" +
+	"\x17REASON_RELEASED_BY_USER\x10\x04\x12\x18\n" +
+	"\x14REASON_POLICY_DOMAIN\x10\x05\x12\x19\n" +
+	"\x15REASON_POLICY_ADDRESS\x10\x06\x12 \n" +
+	"\x1cREASON_POLICY_CAP_PER_PERSON\x10\a\x12!\n" +
+	"\x1dREASON_POLICY_CAP_PER_CLUSTER\x10\b\x12\"\n" +
+	"\x1eREASON_NAMESPACE_NOT_ADOPTABLE\x10\t\x12!\n" +
+	"\x1dREASON_ADOPTION_PROOF_MISSING\x10\n" +
+	"\x12\x19\n" +
+	"\x15REASON_ROOT_NOT_READY\x10\v\x12\x1c\n" +
+	"\x18REASON_CLUSTER_UNMANAGED\x10\f:b\xeaA_\n" +
 	"\x1bconsole.holos.run/Placement\x12)projects/{project}/placements/{placement}*\n" +
 	"placements2\tplacement\"O\n" +
 	"\x13GetPlacementRequest\x128\n" +
@@ -609,16 +808,23 @@ const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"\x17ConfirmPlacementRequest\x128\n" +
 	"\x04name\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bconsole.holos.run/PlacementR\x04name\x12/\n" +
-	"\x10cluster_identity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x0fclusterIdentity\"}\n" +
+	"\x10cluster_identity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x0fclusterIdentity\"P\n" +
+	"\x14MintSeedTokenRequest\x128\n" +
+	"\x04name\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
+	"\x1bconsole.holos.run/PlacementR\x04name\"\x81\x01\n" +
+	"\x15MintSeedTokenResponse\x12R\n" +
+	"\x12provisioning_token\x18\x01 \x01(\v2#.holos.console.v1.ProvisioningTokenR\x11provisioningToken\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\"}\n" +
 	"\x16ListPlacementsResponse\x12;\n" +
 	"\n" +
 	"placements\x18\x01 \x03(\v2\x1b.holos.console.v1.PlacementR\n" +
 	"placements\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xf9\x03\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xa0\x05\n" +
 	"\x10PlacementService\x12\x85\x01\n" +
 	"\fGetPlacement\x12%.holos.console.v1.GetPlacementRequest\x1a\x1b.holos.console.v1.Placement\"1\xdaA\x04name\x82\xd3\xe4\x93\x02$\x12\"/v1/{name=projects/*/placements/*}\x12\x98\x01\n" +
 	"\x0eListPlacements\x12'.holos.console.v1.ListPlacementsRequest\x1a(.holos.console.v1.ListPlacementsResponse\"3\xdaA\x06parent\x82\xd3\xe4\x93\x02$\x12\"/v1/{parent=projects/*}/placements\x12\xa9\x01\n" +
-	"\x10ConfirmPlacement\x12).holos.console.v1.ConfirmPlacementRequest\x1a\x1b.holos.console.v1.Placement\"M\xdaA\x15name,cluster_identity\x82\xd3\xe4\x93\x02/:\x01*\"*/v1/{name=projects/*/placements/*}:confirm\x1a\x16\xcaA\x13console.holos.buildBa\n" +
+	"\x10ConfirmPlacement\x12).holos.console.v1.ConfirmPlacementRequest\x1a\x1b.holos.console.v1.Placement\"M\xdaA\x15name,cluster_identity\x82\xd3\xe4\x93\x02/:\x01*\"*/v1/{name=projects/*/placements/*}:confirm\x12\xa4\x01\n" +
+	"\rMintSeedToken\x12&.holos.console.v1.MintSeedTokenRequest\x1a'.holos.console.v1.MintSeedTokenResponse\"B\xdaA\x04name\x82\xd3\xe4\x93\x025:\x01*\"0/v1/{name=projects/*/placements/*}:mintSeedToken\x1a\x16\xcaA\x13console.holos.buildBa\n" +
 	"\x14run.holos.console.v1B\x0ePlacementProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
@@ -634,7 +840,7 @@ func file_holos_console_v1_placement_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_console_v1_placement_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_holos_console_v1_placement_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_holos_console_v1_placement_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_holos_console_v1_placement_proto_goTypes = []any{
 	(Placement_State)(0),            // 0: holos.console.v1.Placement.State
 	(Placement_Reason)(0),           // 1: holos.console.v1.Placement.Reason
@@ -642,28 +848,35 @@ var file_holos_console_v1_placement_proto_goTypes = []any{
 	(*GetPlacementRequest)(nil),     // 3: holos.console.v1.GetPlacementRequest
 	(*ListPlacementsRequest)(nil),   // 4: holos.console.v1.ListPlacementsRequest
 	(*ConfirmPlacementRequest)(nil), // 5: holos.console.v1.ConfirmPlacementRequest
-	(*ListPlacementsResponse)(nil),  // 6: holos.console.v1.ListPlacementsResponse
-	(*timestamppb.Timestamp)(nil),   // 7: google.protobuf.Timestamp
+	(*MintSeedTokenRequest)(nil),    // 6: holos.console.v1.MintSeedTokenRequest
+	(*MintSeedTokenResponse)(nil),   // 7: holos.console.v1.MintSeedTokenResponse
+	(*ListPlacementsResponse)(nil),  // 8: holos.console.v1.ListPlacementsResponse
+	(*timestamppb.Timestamp)(nil),   // 9: google.protobuf.Timestamp
+	(*ProvisioningToken)(nil),       // 10: holos.console.v1.ProvisioningToken
 }
 var file_holos_console_v1_placement_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Placement.state:type_name -> holos.console.v1.Placement.State
 	1,  // 1: holos.console.v1.Placement.reason:type_name -> holos.console.v1.Placement.Reason
-	7,  // 2: holos.console.v1.Placement.create_time:type_name -> google.protobuf.Timestamp
-	7,  // 3: holos.console.v1.Placement.update_time:type_name -> google.protobuf.Timestamp
-	7,  // 4: holos.console.v1.Placement.ready_time:type_name -> google.protobuf.Timestamp
-	7,  // 5: holos.console.v1.Placement.release_time:type_name -> google.protobuf.Timestamp
-	2,  // 6: holos.console.v1.ListPlacementsResponse.placements:type_name -> holos.console.v1.Placement
-	3,  // 7: holos.console.v1.PlacementService.GetPlacement:input_type -> holos.console.v1.GetPlacementRequest
-	4,  // 8: holos.console.v1.PlacementService.ListPlacements:input_type -> holos.console.v1.ListPlacementsRequest
-	5,  // 9: holos.console.v1.PlacementService.ConfirmPlacement:input_type -> holos.console.v1.ConfirmPlacementRequest
-	2,  // 10: holos.console.v1.PlacementService.GetPlacement:output_type -> holos.console.v1.Placement
-	6,  // 11: holos.console.v1.PlacementService.ListPlacements:output_type -> holos.console.v1.ListPlacementsResponse
-	2,  // 12: holos.console.v1.PlacementService.ConfirmPlacement:output_type -> holos.console.v1.Placement
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	9,  // 2: holos.console.v1.Placement.create_time:type_name -> google.protobuf.Timestamp
+	9,  // 3: holos.console.v1.Placement.update_time:type_name -> google.protobuf.Timestamp
+	9,  // 4: holos.console.v1.Placement.ready_time:type_name -> google.protobuf.Timestamp
+	9,  // 5: holos.console.v1.Placement.release_time:type_name -> google.protobuf.Timestamp
+	9,  // 6: holos.console.v1.Placement.purge_time:type_name -> google.protobuf.Timestamp
+	10, // 7: holos.console.v1.MintSeedTokenResponse.provisioning_token:type_name -> holos.console.v1.ProvisioningToken
+	2,  // 8: holos.console.v1.ListPlacementsResponse.placements:type_name -> holos.console.v1.Placement
+	3,  // 9: holos.console.v1.PlacementService.GetPlacement:input_type -> holos.console.v1.GetPlacementRequest
+	4,  // 10: holos.console.v1.PlacementService.ListPlacements:input_type -> holos.console.v1.ListPlacementsRequest
+	5,  // 11: holos.console.v1.PlacementService.ConfirmPlacement:input_type -> holos.console.v1.ConfirmPlacementRequest
+	6,  // 12: holos.console.v1.PlacementService.MintSeedToken:input_type -> holos.console.v1.MintSeedTokenRequest
+	2,  // 13: holos.console.v1.PlacementService.GetPlacement:output_type -> holos.console.v1.Placement
+	8,  // 14: holos.console.v1.PlacementService.ListPlacements:output_type -> holos.console.v1.ListPlacementsResponse
+	2,  // 15: holos.console.v1.PlacementService.ConfirmPlacement:output_type -> holos.console.v1.Placement
+	7,  // 16: holos.console.v1.PlacementService.MintSeedToken:output_type -> holos.console.v1.MintSeedTokenResponse
+	13, // [13:17] is the sub-list for method output_type
+	9,  // [9:13] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_placement_proto_init() }
@@ -671,13 +884,14 @@ func file_holos_console_v1_placement_proto_init() {
 	if File_holos_console_v1_placement_proto != nil {
 		return
 	}
+	file_holos_console_v1_provisioning_token_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_placement_proto_rawDesc), len(file_holos_console_v1_placement_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

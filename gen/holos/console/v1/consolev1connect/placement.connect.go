@@ -45,6 +45,9 @@ const (
 	// PlacementServiceConfirmPlacementProcedure is the fully-qualified name of the PlacementService's
 	// ConfirmPlacement RPC.
 	PlacementServiceConfirmPlacementProcedure = "/holos.console.v1.PlacementService/ConfirmPlacement"
+	// PlacementServiceMintSeedTokenProcedure is the fully-qualified name of the PlacementService's
+	// MintSeedToken RPC.
+	PlacementServiceMintSeedTokenProcedure = "/holos.console.v1.PlacementService/MintSeedToken"
 )
 
 // PlacementServiceClient is a client for the holos.console.v1.PlacementService service.
@@ -76,6 +79,45 @@ type PlacementServiceClient interface {
 	// ProjectService.ReleaseProject. A WAITING_FOR_OWNER placement is
 	// released at once, and nothing is handed to the broker.
 	ConfirmPlacement(context.Context, *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error)
+	// Mints a provisioning token for the project agent a cluster's broker
+	// seeds in a placement's namespace. The broker calls it over HTTPS when it
+	// seeds, and writes the token into the Secret `holos-agent-provisioning`
+	// of the namespace itself, with `token` and `token-id` as the install URI
+	// of a ProvisioningToken serves them. The token is in the response and
+	// nowhere else: it never rests in a bucket.
+	//
+	// The token is a ProvisioningToken of the placement, with namespace set
+	// to the placement's namespace, the project's ID. Its provisioning JWT
+	// names that namespace, and ProvisioningService.MintAgentUser refuses a
+	// site that reports another one, or none, with
+	// REASON_NAMESPACE_MISMATCH. It has no install_uri and no creator. A site
+	// must bind it within 10 minutes, as any provisioning token.
+	//
+	// Only the broker of the placement's cluster may call it. It
+	// authenticates with a request signed with its site key, the NATS key of
+	// the cluster's current broker. A request signed by any other key, and
+	// every other caller, owners and Holos staff included, is refused with
+	// PERMISSION_DENIED. The console does not ask who the person is: the
+	// broker seeds every placement it makes, since a managed placement always
+	// gets a project agent.
+	//
+	// The server checks, after the caller:
+	//
+	//  1. The placement's cluster is managed, and the placement is
+	//     PENDING_BROKER or READY. Any other is refused with
+	//     FAILED_PRECONDITION.
+	//  2. The placement has no agent that is not revoked. A namespace whose
+	//     agent already enrolled is never seeded, since an agent that finds an
+	//     unused token enrolls again as a new site. Refused with
+	//     FAILED_PRECONDITION.
+	//  3. The placement has no ACTIVE or BOUND token that an owner created.
+	//     An owner's own token blocks the broker's until it is spent,
+	//     cancelled or expired. Refused with FAILED_PRECONDITION.
+	//
+	// An ACTIVE token that an earlier MintSeedToken minted is cancelled in
+	// the same change, so a broker that lost a response calls again. A BOUND
+	// one refuses the call with FAILED_PRECONDITION: its site is enrolling.
+	MintSeedToken(context.Context, *connect.Request[v1.MintSeedTokenRequest]) (*connect.Response[v1.MintSeedTokenResponse], error)
 }
 
 // NewPlacementServiceClient constructs a client for the holos.console.v1.PlacementService service.
@@ -107,6 +149,12 @@ func NewPlacementServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(placementServiceMethods.ByName("ConfirmPlacement")),
 			connect.WithClientOptions(opts...),
 		),
+		mintSeedToken: connect.NewClient[v1.MintSeedTokenRequest, v1.MintSeedTokenResponse](
+			httpClient,
+			baseURL+PlacementServiceMintSeedTokenProcedure,
+			connect.WithSchema(placementServiceMethods.ByName("MintSeedToken")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -115,6 +163,7 @@ type placementServiceClient struct {
 	getPlacement     *connect.Client[v1.GetPlacementRequest, v1.Placement]
 	listPlacements   *connect.Client[v1.ListPlacementsRequest, v1.ListPlacementsResponse]
 	confirmPlacement *connect.Client[v1.ConfirmPlacementRequest, v1.Placement]
+	mintSeedToken    *connect.Client[v1.MintSeedTokenRequest, v1.MintSeedTokenResponse]
 }
 
 // GetPlacement calls holos.console.v1.PlacementService.GetPlacement.
@@ -130,6 +179,11 @@ func (c *placementServiceClient) ListPlacements(ctx context.Context, req *connec
 // ConfirmPlacement calls holos.console.v1.PlacementService.ConfirmPlacement.
 func (c *placementServiceClient) ConfirmPlacement(ctx context.Context, req *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error) {
 	return c.confirmPlacement.CallUnary(ctx, req)
+}
+
+// MintSeedToken calls holos.console.v1.PlacementService.MintSeedToken.
+func (c *placementServiceClient) MintSeedToken(ctx context.Context, req *connect.Request[v1.MintSeedTokenRequest]) (*connect.Response[v1.MintSeedTokenResponse], error) {
+	return c.mintSeedToken.CallUnary(ctx, req)
 }
 
 // PlacementServiceHandler is an implementation of the holos.console.v1.PlacementService service.
@@ -161,6 +215,45 @@ type PlacementServiceHandler interface {
 	// ProjectService.ReleaseProject. A WAITING_FOR_OWNER placement is
 	// released at once, and nothing is handed to the broker.
 	ConfirmPlacement(context.Context, *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error)
+	// Mints a provisioning token for the project agent a cluster's broker
+	// seeds in a placement's namespace. The broker calls it over HTTPS when it
+	// seeds, and writes the token into the Secret `holos-agent-provisioning`
+	// of the namespace itself, with `token` and `token-id` as the install URI
+	// of a ProvisioningToken serves them. The token is in the response and
+	// nowhere else: it never rests in a bucket.
+	//
+	// The token is a ProvisioningToken of the placement, with namespace set
+	// to the placement's namespace, the project's ID. Its provisioning JWT
+	// names that namespace, and ProvisioningService.MintAgentUser refuses a
+	// site that reports another one, or none, with
+	// REASON_NAMESPACE_MISMATCH. It has no install_uri and no creator. A site
+	// must bind it within 10 minutes, as any provisioning token.
+	//
+	// Only the broker of the placement's cluster may call it. It
+	// authenticates with a request signed with its site key, the NATS key of
+	// the cluster's current broker. A request signed by any other key, and
+	// every other caller, owners and Holos staff included, is refused with
+	// PERMISSION_DENIED. The console does not ask who the person is: the
+	// broker seeds every placement it makes, since a managed placement always
+	// gets a project agent.
+	//
+	// The server checks, after the caller:
+	//
+	//  1. The placement's cluster is managed, and the placement is
+	//     PENDING_BROKER or READY. Any other is refused with
+	//     FAILED_PRECONDITION.
+	//  2. The placement has no agent that is not revoked. A namespace whose
+	//     agent already enrolled is never seeded, since an agent that finds an
+	//     unused token enrolls again as a new site. Refused with
+	//     FAILED_PRECONDITION.
+	//  3. The placement has no ACTIVE or BOUND token that an owner created.
+	//     An owner's own token blocks the broker's until it is spent,
+	//     cancelled or expired. Refused with FAILED_PRECONDITION.
+	//
+	// An ACTIVE token that an earlier MintSeedToken minted is cancelled in
+	// the same change, so a broker that lost a response calls again. A BOUND
+	// one refuses the call with FAILED_PRECONDITION: its site is enrolling.
+	MintSeedToken(context.Context, *connect.Request[v1.MintSeedTokenRequest]) (*connect.Response[v1.MintSeedTokenResponse], error)
 }
 
 // NewPlacementServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -188,6 +281,12 @@ func NewPlacementServiceHandler(svc PlacementServiceHandler, opts ...connect.Han
 		connect.WithSchema(placementServiceMethods.ByName("ConfirmPlacement")),
 		connect.WithHandlerOptions(opts...),
 	)
+	placementServiceMintSeedTokenHandler := connect.NewUnaryHandler(
+		PlacementServiceMintSeedTokenProcedure,
+		svc.MintSeedToken,
+		connect.WithSchema(placementServiceMethods.ByName("MintSeedToken")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/holos.console.v1.PlacementService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PlacementServiceGetPlacementProcedure:
@@ -196,6 +295,8 @@ func NewPlacementServiceHandler(svc PlacementServiceHandler, opts ...connect.Han
 			placementServiceListPlacementsHandler.ServeHTTP(w, r)
 		case PlacementServiceConfirmPlacementProcedure:
 			placementServiceConfirmPlacementHandler.ServeHTTP(w, r)
+		case PlacementServiceMintSeedTokenProcedure:
+			placementServiceMintSeedTokenHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -215,4 +316,8 @@ func (UnimplementedPlacementServiceHandler) ListPlacements(context.Context, *con
 
 func (UnimplementedPlacementServiceHandler) ConfirmPlacement(context.Context, *connect.Request[v1.ConfirmPlacementRequest]) (*connect.Response[v1.Placement], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.PlacementService.ConfirmPlacement is not implemented"))
+}
+
+func (UnimplementedPlacementServiceHandler) MintSeedToken(context.Context, *connect.Request[v1.MintSeedTokenRequest]) (*connect.Response[v1.MintSeedTokenResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.PlacementService.MintSeedToken is not implemented"))
 }
