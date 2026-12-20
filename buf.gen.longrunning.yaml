@@ -1,0 +1,11 @@
+# The Connect code of google.longrunning.Operations, the service a client
+# polls for the long-running operations that holos.api.v1 and
+# holos.console.v1 return (AIP-151). Its messages are Google's own Go
+# package, cloud.google.com/go/longrunning/autogen/longrunningpb, so only
+# protoc-gen-connect-go runs. `make generate` runs it with the googleapis
+# dependency of buf.yaml as the input.
+version: v2
+plugins:
+  - local: protoc-gen-connect-go
+    out: gen
+    opt: paths=source_relative
