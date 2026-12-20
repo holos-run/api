@@ -98,17 +98,20 @@ message Claims {
 
   // The WorkOS user id of the person who asked, such as
   // `user_01HXYZ...`. In an owner change, the person whose change made the
-  // new list. JWT claim `sub`.
-  string subject = 3 [(google.api.field_behavior) = REQUIRED];
+  // new list, or empty when nobody did, such as a removal or an owner of
+  // the organization who left it. Required in every other record. JWT
+  // claim `sub`.
+  string subject = 3 [(google.api.field_behavior) = OPTIONAL];
 
   // The person's email address, in lower case. The authenticator makes the
-  // Kubernetes user name from it. JWT claim `email`.
-  string email = 4 [(google.api.field_behavior) = REQUIRED];
+  // Kubernetes user name from it. Empty in an owner change that names no
+  // person, and required in every other record. JWT claim `email`.
+  string email = 4 [(google.api.field_behavior) = OPTIONAL];
 
-  // Whether the email address is verified. Always true: a record with an
-  // unverified email address is refused. JWT claim `email_verified`, a JSON
-  // boolean.
-  bool email_verified = 5 [(google.api.field_behavior) = REQUIRED];
+  // Whether the email address is verified. True: a record with an
+  // unverified email address is refused. False only in an owner change
+  // that names no person. JWT claim `email_verified`, a JSON boolean.
+  bool email_verified = 5 [(google.api.field_behavior) = OPTIONAL];
 
   // The groups of the person, exactly one entry: the project's owner group
   // `/projects/{project}/roles/owner` for a contract write or delete, or the

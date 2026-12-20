@@ -142,6 +142,7 @@ var (
 	ErrWrongAudience   = errors.New("delegation record has the wrong audience")
 	ErrPurposeMismatch = errors.New("delegation record has another purpose")
 	ErrObjectMismatch  = errors.New("object does not match the delegation record")
+	ErrCounterStale    = errors.New("owner change is older than the one held")
 )
 
 // ObjectRef names the single object a record is for: one Kubernetes object
@@ -173,11 +174,14 @@ type Claims struct {
 	// Audience is the cluster identifier the console issues and the
 	// platform team sets in site values. One string, never a list.
 	Audience string `json:"aud"`
-	// Subject is the person's WorkOS user id.
+	// Subject is the person's WorkOS user id. Empty in an owner change
+	// that names no person.
 	Subject string `json:"sub"`
-	// Email is the person's email address, in lower case.
+	// Email is the person's email address, in lower case. Empty in an
+	// owner change that names no person.
 	Email string `json:"email"`
-	// EmailVerified is always true.
+	// EmailVerified is true, but in an owner change that names no person,
+	// where it is false.
 	EmailVerified bool `json:"email_verified"`
 	// Groups holds exactly one group, except in an owner change, which
 	// holds none.
@@ -320,17 +324,22 @@ func (c Claims) validateShape() error {
 	if err := validToken("audience", c.Audience); err != nil {
 		return err
 	}
-	if !subjectPattern.MatchString(c.Subject) {
-		return fmt.Errorf("subject %q is not a WorkOS user id", c.Subject)
-	}
-	if err := validEmail(c.Email); err != nil {
-		return err
-	}
-	if !c.EmailVerified {
-		return errors.New("email is not verified")
-	}
 	if !c.Purpose.Valid() {
 		return fmt.Errorf("purpose %q is not known", c.Purpose)
+	}
+	// An owner change may name no person: a removal, or an owner of the
+	// organization who left it, has nobody behind it. One that names a
+	// person names them as every other record does.
+	if c.Purpose != PurposeOwnerChange || c.Subject != "" || c.Email != "" || c.EmailVerified {
+		if !subjectPattern.MatchString(c.Subject) {
+			return fmt.Errorf("subject %q is not a WorkOS user id", c.Subject)
+		}
+		if err := validEmail(c.Email); err != nil {
+			return err
+		}
+		if !c.EmailVerified {
+			return errors.New("email is not verified")
+		}
 	}
 	if err := ValidRequestID(c.RequestID); err != nil {
 		return fmt.Errorf("request id: %w", err)
@@ -421,4 +430,25 @@ func SortOwners(owners []string) []string {
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
+}
+
+// CheckOwnerChange reports whether a broker that holds the owners held,
+// at the generation heldGeneration, applies the owner change c. It applies
+// one of a higher generation. One of the same generation and the same
+// owners is the change it already applied, replayed: apply is false and
+// the error nil. Any other, an older one or one of the same generation
+// with other owners, wraps ErrCounterStale, so a replayed older list never
+// brings a removed owner back. A broker that holds none passes 0. c must be
+// an owner change that Verify returned.
+func (c Claims) CheckOwnerChange(heldGeneration int64, held []string) (apply bool, err error) {
+	if c.Purpose != PurposeOwnerChange {
+		return false, fmt.Errorf("%w: %s is not %s", ErrPurposeMismatch, c.Purpose, PurposeOwnerChange)
+	}
+	switch {
+	case c.OwnersGeneration > heldGeneration:
+		return true, nil
+	case c.OwnersGeneration == heldGeneration && slices.Equal(c.Owners, SortOwners(held)):
+		return false, nil
+	}
+	return false, fmt.Errorf("%w: generation %d, and the broker holds %d", ErrCounterStale, c.OwnersGeneration, heldGeneration)
 }

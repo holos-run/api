@@ -231,6 +231,11 @@ func TestBadShapes(t *testing.T) {
 		{"repeated owner", PurposeOwnerChange, func(c *Claims) { c.Owners = []string{"jane@example.com", "jane@example.com"} }},
 		{"uppercase owner", PurposeOwnerChange, func(c *Claims) { c.Owners = []string{"Jane@example.com"} }},
 		{"no owners", PurposeOwnerChange, func(c *Claims) { c.Owners = nil }},
+		{"no person on a contract write", PurposeContractWrite, func(c *Claims) { c.Subject, c.Email, c.EmailVerified = "", "", false }},
+		{"an owner change with an email and no subject", PurposeOwnerChange, func(c *Claims) { c.Subject = "" }},
+		{"an owner change with a subject and no email", PurposeOwnerChange, func(c *Claims) { c.Email, c.EmailVerified = "", false }},
+		{"an owner change with no person but verified", PurposeOwnerChange, func(c *Claims) { c.Subject, c.Email = "", "" }},
+		{"an owner change of a person not verified", PurposeOwnerChange, func(c *Claims) { c.EmailVerified = false }},
 	}
 	key := newKey(t, "console-1", jose.EdDSA)
 	for _, tt := range tests {
@@ -644,5 +649,57 @@ func TestProtoEdges(t *testing.T) {
 	m := Claims{}.Proto()
 	if m.GetIssueTime() != nil || m.GetExpireTime() != nil {
 		t.Error("zero times are not nil")
+	}
+}
+
+// TestOwnerChangeWithNoPerson checks that an owner change may name no
+// person, as a removal has nobody behind it, and still round-trips.
+func TestOwnerChangeWithNoPerson(t *testing.T) {
+	key := newKey(t, "console", jose.EdDSA)
+	want := claimsFor(PurposeOwnerChange)
+	want.Subject, want.Email, want.EmailVerified = "", "", false
+	token, err := Sign(want, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Verify(token, keySet(key), opts(PurposeOwnerChange))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !jsonEqual(t, got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+// TestCheckOwnerChange checks the broker's rule for an owner change: a
+// higher generation applies, the same change again does nothing, and an
+// older one, or one of the same generation with other owners, is stale.
+func TestCheckOwnerChange(t *testing.T) {
+	c := claimsFor(PurposeOwnerChange) // generation 7, jane and joe
+	for _, tt := range []struct {
+		name       string
+		generation int64
+		held       []string
+		apply      bool
+		stale      bool
+	}{
+		{"a broker that holds none", 0, nil, true, false},
+		{"a higher generation", 6, []string{"jane@example.com"}, true, false},
+		{"the same change again", 7, []string{"Joe@example.com", "jane@example.com"}, false, false},
+		{"the same generation with other owners", 7, []string{"jane@example.com"}, false, true},
+		{"an older change", 8, []string{"jane@example.com"}, false, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			apply, err := c.CheckOwnerChange(tt.generation, tt.held)
+			if apply != tt.apply || errors.Is(err, ErrCounterStale) != tt.stale || (err != nil) != tt.stale {
+				t.Fatalf("apply %v, err %v; want apply %v, stale %v", apply, err, tt.apply, tt.stale)
+			}
+			if tt.stale && Reason(err) != delegationv1.Answer_REASON_COUNTER_STALE {
+				t.Fatalf("reason %v, want COUNTER_STALE", Reason(err))
+			}
+		})
+	}
+	if _, err := claimsFor(PurposeContractWrite).CheckOwnerChange(0, nil); !errors.Is(err, ErrPurposeMismatch) {
+		t.Fatalf("a contract write as an owner change: %v", err)
 	}
 }

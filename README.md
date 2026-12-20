@@ -267,9 +267,9 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 |---|---|---|
 | `iss` | string | The console's issuer URL, matched byte for byte. |
 | `aud` | string | The cluster identifier the console issues and the platform team sets in site values. Not the `kube-system` UID. One string, never a list. |
-| `sub` | string | The person's WorkOS user id. |
-| `email` | string | The person's email address, in lower case. |
-| `email_verified` | boolean | Always true. |
+| `sub` | string | The person's WorkOS user id. Empty in an owner change that names no person. |
+| `email` | string | The person's email address, in lower case. Empty in an owner change that names no person. |
+| `email_verified` | boolean | True; false only in an owner change that names no person. |
 | `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/claimers` for a first write. None for an owner change. |
 | `holos_purpose` | string | `contract-write`, `first-write`, `owner-change` or `contract-delete`. |
 | `holos_project` | string | The project's ID, the object's namespace. |
@@ -315,7 +315,7 @@ which Machine Room copies down to the site:
 | Key | Holds |
 |---|---|
 | `holos.console.delegations.{project}.{api_group}.{kind}.{name}` | The record for one object, with every `.` of the API group and the name written as `_`. A contract delete replaces the write's envelope, so the bucket's replay does not apply the instance again. |
-| `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The broker refuses a counter lower than the one it holds. |
+| `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The broker applies it with `CheckOwnerChange`: a higher counter than the one it holds applies, the same change again does nothing, and anything else is `REASON_COUNTER_STALE`. |
 
 A write, a first write and a delete of an object share its key, so the
 broker tells them apart by the instance: an envelope with one is a write or
