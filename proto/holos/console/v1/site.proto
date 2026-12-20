@@ -1,0 +1,330 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/longrunning/operations.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "SiteProto";
+option java_package = "run.holos.console.v1";
+
+// SiteService reads the site the console runs as, staging or production,
+// and resets it to a known state: blank, or blank with the known good test
+// data. The admin panel, a script and Claude all call it the same way, and
+// the site tells each caller whether it may reset and why not, so no
+// client holds a rule of its own.
+//
+// Only one person may reset a site: the user whose email the console's
+// `CONSOLE_RESET_USER` names, signed in as themselves with a verified
+// email. Staff acting as staff and impersonated sessions may not.
+service SiteService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets the site. Any signed-in caller may call it. reset_allowed and
+  // reset_disabled_reason answer for the caller.
+  rpc GetSite(GetSiteRequest) returns (Site) {
+    option (google.api.http) = {get: "/v1/{name=site}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Resets the site. Only the reset user may call it. Other callers are
+  // refused with PERMISSION_DENIED.
+  //
+  // The reset runs in this order, and the operation's metadata names the
+  // step it is on:
+  //
+  // 1. The console takes an on-demand backup of its database. When the
+  //    backup fails the operation fails with UNAVAILABLE, and nothing has
+  //    been deleted.
+  // 2. It writes a ResetRecord, which no reset deletes.
+  // 3. It revokes and deletes every NATS account and stream it made, so
+  //    that agents disconnect. It keeps the operator, SYS and its own
+  //    account.
+  // 4. It deletes every WorkOS organization and user but the staff
+  //    organization and its members.
+  // 5. It deletes every organization, user, project, cluster, placement,
+  //    agent, token and usage record of its database.
+  // 6. In RESET_MODE_TEST_DATA, it seeds the known good test data.
+  //
+  // The call is refused with FAILED_PRECONDITION when confirm_environment
+  // does not name the site's environment, or when a reset is already in
+  // progress. The operation's response is the Site.
+  rpc ResetSite(ResetSiteRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{name=site}:reset"
+      body: "*"
+    };
+    option (google.longrunning.operation_info) = {
+      response_type: "Site"
+      metadata_type: "ResetSiteMetadata"
+    };
+  }
+
+  // Gets a reset record. Only Holos staff may call it. Other callers are
+  // refused with PERMISSION_DENIED.
+  rpc GetResetRecord(GetResetRecordRequest) returns (ResetRecord) {
+    option (google.api.http) = {get: "/v1/{name=resetRecords/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the reset records, the newest first. Only Holos staff may call
+  // it. Other callers are refused with PERMISSION_DENIED.
+  rpc ListResetRecords(ListResetRecordsRequest) returns (ListResetRecordsResponse) {
+    option (google.api.http) = {get: "/v1/resetRecords"};
+    option (google.api.method_signature) = "";
+  }
+}
+
+// Site is the site the console runs as. It is a singleton: its name is
+// always `site`.
+message Site {
+  option (google.api.resource) = {
+    type: "console.holos.run/Site"
+    pattern: "site"
+    singular: "site"
+    plural: "sites"
+  };
+
+  // The resource name, always `site`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The site's environment, as `CONSOLE_ENVIRONMENT` sets it. A client
+  // shows a banner on any site that is not ENVIRONMENT_PRODUCTION.
+  Environment environment = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The domain under which the site's hosts live, as
+  // `CONSOLE_BASE_DOMAIN` sets it, such as `holos.build` or
+  // `stage.holos.run`.
+  string base_domain = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the caller may reset the site now: the caller is the reset
+  // user, the environment is set, and no reset is in progress. A client
+  // enables its reset control on this field alone.
+  bool reset_allowed = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the caller may not reset the site, as one sentence to show the
+  // caller, such as `Only the named reset user may reset this site.`
+  // Empty when reset_allowed is true.
+  string reset_disabled_reason = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The name of the operation of the reset in progress, such as
+  // `operations/reset-0f8b...`, for a client to follow with
+  // google.longrunning.Operations.GetOperation. Empty when no reset is in
+  // progress.
+  string reset_operation = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The newest reset record, such as `resetRecords/0f8b...`. Empty when the
+  // site has never been reset.
+  string last_reset_record = 7 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/ResetRecord"
+  ];
+}
+
+// ResetRecord is the audit entry of one reset. The console writes it once
+// the backup is taken, before it deletes anything, and updates it when the
+// reset ends. No reset deletes a reset record. The console writes each to
+// its log too.
+message ResetRecord {
+  option (google.api.resource) = {
+    type: "console.holos.run/ResetRecord"
+    pattern: "resetRecords/{reset_record}"
+    singular: "resetRecord"
+    plural: "resetRecords"
+  };
+
+  // State is where the reset is.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The reset is in progress.
+    STATE_RUNNING = 1;
+    // Every step of the reset is done.
+    STATE_SUCCEEDED = 2;
+    // A step failed. error_message says which and why. The backup in
+    // backup_id holds the site as it was before the reset.
+    STATE_FAILED = 3;
+  }
+
+  // The resource name, such as `resetRecords/0f8b...`. The ID is made by
+  // the server.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The id of the WorkOS user who reset the site, such as
+  // `user_01HXYZ...`.
+  string resetter = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The resetter's verified email when they reset the site, such as
+  // `jeff@holos.run`.
+  string resetter_email = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The mode of the reset.
+  ResetMode mode = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The environment of the site that was reset.
+  Environment environment = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The ID of the database backup taken before the reset, from which the
+  // site as it was can be restored.
+  string backup_id = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Where the reset is.
+  State state = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The last step the reset began: RESET_STEP_DONE once it succeeded, and
+  // the step that failed when it failed.
+  ResetStep step = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the reset failed, in plain words. Empty unless state is
+  // STATE_FAILED.
+  string error_message = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The name of the reset's operation, such as `operations/reset-0f8b...`.
+  string operation = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the reset started.
+  google.protobuf.Timestamp create_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the reset ended. Unset while it runs.
+  google.protobuf.Timestamp end_time = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of SiteService.GetSite.
+message GetSiteRequest {
+  // The resource name of the site, `site`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Site"
+  ];
+}
+
+// The request of SiteService.ResetSite.
+message ResetSiteRequest {
+  // The resource name of the site, `site`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Site"
+  ];
+
+  // What the reset leaves behind.
+  ResetMode mode = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The site's environment as the person typed it to confirm, `staging` or
+  // `production`: the value of the site's `CONSOLE_ENVIRONMENT`. A value
+  // that does not match is refused with FAILED_PRECONDITION.
+  string confirm_environment = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ResetSiteMetadata is the metadata of the operation of SiteService.ResetSite.
+message ResetSiteMetadata {
+  // The step the reset is on.
+  ResetStep step = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The mode of the reset.
+  ResetMode mode = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The ID of the database backup taken before the reset. Empty until the
+  // backup is taken.
+  string backup_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The reset's record. Empty until the backup is taken.
+  string reset_record = 4 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/ResetRecord"
+  ];
+
+  // What the step is doing, in plain words, such as `deleted 3 of 12
+  // NATS accounts`.
+  string status_message = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the reset started.
+  google.protobuf.Timestamp create_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the reset ended. Unset while it runs.
+  google.protobuf.Timestamp end_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of SiteService.GetResetRecord.
+message GetResetRecordRequest {
+  // The resource name of the reset record, such as `resetRecords/0f8b...`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/ResetRecord"
+  ];
+}
+
+// The request of SiteService.ListResetRecords.
+message ListResetRecordsRequest {
+  // The most reset records to return in one page. The server may return
+  // fewer. Unset or 0 means a default of 50; values above 1000 are read as
+  // 1000. A negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of SiteService.ListResetRecords.
+message ListResetRecordsResponse {
+  // The reset records of this page, the newest first.
+  repeated ResetRecord reset_records = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// Environment is the kind of site a console runs as, as its
+// `CONSOLE_ENVIRONMENT` sets it.
+enum Environment {
+  // The console sets no environment. It may not be reset.
+  ENVIRONMENT_UNSPECIFIED = 0;
+  // A staging site, where development, milestones and demos run, such as
+  // `console.stage.holos.run`. `CONSOLE_ENVIRONMENT=staging`.
+  ENVIRONMENT_STAGING = 1;
+  // The production site, which serves customers, `console.holos.build`.
+  // `CONSOLE_ENVIRONMENT=production`.
+  ENVIRONMENT_PRODUCTION = 2;
+}
+
+// ResetMode is what a reset leaves behind.
+enum ResetMode {
+  // The mode is not set. ResetSite refuses it with INVALID_ARGUMENT.
+  RESET_MODE_UNSPECIFIED = 0;
+  // Every organization, user, project, cluster, placement, agent, token
+  // and usage record is deleted, and every NATS account and stream the
+  // console made. The staff organization and its members are kept.
+  RESET_MODE_BLANK = 1;
+  // RESET_MODE_BLANK, then the known good test data is seeded: the
+  // fixture built into the console's image.
+  RESET_MODE_TEST_DATA = 2;
+}
+
+// ResetStep is a step of a reset, in the order a reset takes them.
+enum ResetStep {
+  // The step is not set.
+  RESET_STEP_UNSPECIFIED = 0;
+  // Taking the on-demand backup of the database.
+  RESET_STEP_BACKUP = 1;
+  // Revoking and deleting the NATS accounts and streams the console made.
+  RESET_STEP_NATS = 2;
+  // Deleting the WorkOS organizations and users, but the staff
+  // organization and its members.
+  RESET_STEP_WORKOS = 3;
+  // Deleting the rows of the database.
+  RESET_STEP_ROWS = 4;
+  // Seeding the known good test data. Only in RESET_MODE_TEST_DATA.
+  RESET_STEP_SEED = 5;
+  // Every step is done.
+  RESET_STEP_DONE = 6;
+}

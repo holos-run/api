@@ -67,12 +67,33 @@ Create, Update and Delete of layers, stacks and data services return a
 | ProvisioningToken | `projects/{project}/placements/{placement}/provisioningTokens/{provisioning_token}` | Get, List, Create, CancelProvisioningToken |
 | BrokerToken | `organizations/{organization}/clusters/{cluster}/brokerTokens/{broker_token}` | Get, List, Create, CancelBrokerToken |
 | HubHealth | `hubHealth`, a singleton | Get (staff) |
+| Site | `site`, a singleton | Get, ResetSite (reset user) |
+| ResetRecord | `resetRecords/{reset_record}` | Get (staff), List (staff) |
 
 Organizations, projects and billing accounts are top-level, as in Google
 Cloud. A project names its parent organization and the billing account it is
 billed to. A cluster sits under its organization, and its ID is unique
 within that organization only. Methods marked staff are for Holos staff
 only.
+
+`site` is the site the console runs as: its `environment`, staging or
+production as `CONSOLE_ENVIRONMENT` sets it, and its `base_domain`. It also
+says whether the caller may reset the site, in `reset_allowed`, and why not,
+in `reset_disabled_reason`, so the admin panel, a script and Claude draw the
+same answer from the server. Only the person whose email
+`CONSOLE_RESET_USER` names, signed in as themselves with a verified email,
+may call `ResetSite`, and they type the environment's name to confirm it in
+`confirm_environment`. A reset takes a database backup first and stops with
+UNAVAILABLE when the backup fails, before anything is deleted. It leaves the
+site blank, or blank with the known good test data, and returns a
+`google.longrunning.Operation` whose metadata, `ResetSiteMetadata`, names
+the step in progress and the backup. Each reset leaves a `ResetRecord`, the
+audit entry no reset deletes.
+
+A client follows an operation with `google.longrunning.Operations`, whose
+Connect code is in `gen/google/longrunning/longrunningpbconnect`. Its
+messages are Google's own package,
+`cloud.google.com/go/longrunning/autogen/longrunningpb`.
 
 A cluster is unmanaged, only a label, until a Cluster Admin enrolls a broker
 on it, and managed after; the identity its broker reported for the cluster

@@ -6,6 +6,10 @@ PROTOC_GEN_GO_VERSION ?= v1.36.11
 PROTOC_GEN_CONNECT_GO_VERSION ?= v1.19.1
 API_LINTER_VERSION ?= v1.72.0
 
+# The googleapis module at the commit buf.lock pins, the input of the Connect
+# code of google.longrunning.Operations.
+GOOGLEAPIS ?= buf.build/googleapis/googleapis:$(shell awk '/commit:/ {print $$2}' buf.lock)
+
 # The git ref that `make breaking` compares the protos against.
 BREAKING_AGAINST ?= .git\#branch=main
 
@@ -23,6 +27,7 @@ tools: ## Install buf, the code generators and api-linter into GOBIN.
 generate: ## Generate the Go and Connect code in gen/.
 	buf format -w
 	buf generate
+	buf generate --template buf.gen.longrunning.yaml '$(GOOGLEAPIS)' --path google/longrunning/operations.proto
 
 .PHONY: lint
 lint: ## Run buf lint and Google's api-linter.

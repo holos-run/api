@@ -45,7 +45,7 @@ jobs:
 
       - name: Check that gen/ is up to date
         run: |
-          buf generate
+          make generate
           git add -N .
           git diff --exit-code
 
