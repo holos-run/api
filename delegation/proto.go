@@ -96,6 +96,7 @@ func (c Claims) Proto() *delegationv1.Claims {
 		Owners:              slices.Clone(c.Owners),
 		OwnersGeneration:    c.OwnersGeneration,
 		PlacementGeneration: c.PlacementGeneration,
+		Adopt:               c.Adopt,
 	}
 }
 
@@ -123,6 +124,7 @@ func ClaimsFromProto(m *delegationv1.Claims) (Claims, error) {
 		Owners:              slices.Clone(m.GetOwners()),
 		OwnersGeneration:    m.GetOwnersGeneration(),
 		PlacementGeneration: m.GetPlacementGeneration(),
+		Adopt:               m.GetAdopt(),
 	}
 	return c, nil
 }

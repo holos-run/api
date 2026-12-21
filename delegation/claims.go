@@ -48,6 +48,8 @@ const (
 	ClaimOwnersGeneration = "holos_owners_generation"
 	// ClaimPlacementGeneration is the counter of a claim or a release.
 	ClaimPlacementGeneration = "holos_placement_generation"
+	// ClaimAdopt marks a claim whose namespace the broker may adopt.
+	ClaimAdopt = "holos_adopt"
 )
 
 const (
@@ -234,6 +236,11 @@ type Claims struct {
 	// or more that only grows. A claim and a release of one placement share
 	// it.
 	PlacementGeneration int64 `json:"holos_placement_generation,omitempty"`
+	// Adopt is, in a claim only, true when an owner confirmed that the
+	// project's placement is handed to the broker with the namespace it
+	// has: the broker may adopt a namespace of the project's name that a
+	// person made, when it holds the adoption marker. Absent when false.
+	Adopt bool `json:"holos_adopt,omitempty"`
 }
 
 // SetIssueTime sets IssuedAt to t, in whole seconds, and Expiry to
@@ -410,6 +417,9 @@ func (c Claims) validateShape() error {
 	if c.PlacementGeneration != 0 {
 		return fmt.Errorf("a %s record carries no placement generation", c.Purpose)
 	}
+	if c.Adopt {
+		return fmt.Errorf("a %s record adopts no namespace", c.Purpose)
+	}
 	return nil
 }
 
@@ -438,12 +448,18 @@ func (c Claims) validatePlacementChange() error {
 	if c.PlacementGeneration < 1 {
 		return fmt.Errorf("placement generation %d is not 1 or more", c.PlacementGeneration)
 	}
+	if c.Adopt && c.Purpose != PurposeClaim {
+		return fmt.Errorf("a %s record adopts no namespace", c.Purpose)
+	}
 	return nil
 }
 
 func (c Claims) validateOwnerChange() error {
 	if c.PlacementGeneration != 0 {
 		return errors.New("an owner-change record carries no placement generation")
+	}
+	if c.Adopt {
+		return errors.New("an owner-change record adopts no namespace")
 	}
 	if len(c.Owners) == 0 {
 		return errors.New("an owner-change record lists at least one owner")

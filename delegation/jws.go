@@ -186,7 +186,7 @@ var claimNames = map[string]bool{
 	ClaimEmailVerified: true, ClaimGroups: true, ClaimPurpose: true, ClaimProject: true,
 	ClaimPlacement: true, ClaimAPIGroup: true, ClaimKind: true, ClaimName: true,
 	ClaimRequestID: true, ClaimJWTID: true, ClaimIssuedAt: true, ClaimExpiry: true,
-	ClaimOwners: true, ClaimOwnersGeneration: true, ClaimPlacementGeneration: true,
+	ClaimOwners: true, ClaimOwnersGeneration: true, ClaimPlacementGeneration: true, ClaimAdopt: true,
 }
 
 // checkClaimKeys refuses a payload that is not one JSON object, or whose

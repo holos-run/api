@@ -86,7 +86,8 @@ message ObjectRef {
 //   - owner change: no group, the project and placement only, and the
 //     owners and owners_generation claims.
 //   - claim: no group, the project and placement only, the person who
-//     claimed, and the placement_generation claim.
+//     claimed, the placement_generation claim and, when the claim hands
+//     over a namespace a person made, the adopt claim.
 //   - release: no group, the project and placement only, the person who
 //     released, and the placement_generation claim.
 message Claims {
@@ -171,6 +172,15 @@ message Claims {
   // again, and a replayed claim cannot revive a released one. 0 in any
   // other record. JWT claim `holos_placement_generation`, a JSON number.
   int64 placement_generation = 14 [(google.api.field_behavior) = OPTIONAL];
+
+  // In a claim only: an owner confirmed that the placement is handed to the
+  // broker with the namespace it has, so the broker may adopt a namespace
+  // of the project's name that a person made. The broker adopts it only
+  // when it holds the marker, the ConfigMap `holos-project-adoption` whose
+  // key `placement` holds the placement's resource name. False in any
+  // other record. JWT claim `holos_adopt`, a JSON boolean, absent when
+  // false.
+  bool adopt = 15 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Envelope carries a delegation record, with the contract instance it is
