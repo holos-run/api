@@ -263,10 +263,14 @@ message EmergencyUpdate {
 // other payloadType, or whose payload differs from update, so a signature
 // the release key made for anything else cannot pass as a directive. Only
 // then does it decode update. It patches
-// the image of its own Deployment to image@image_digest when its version
+// the image of its own StatefulSet to image@image_digest when its version
 // is in replaces_versions and the update has not expired, and logs every
 // use. A platform that opts out renders the broker's package without the
-// right to patch its image, and the broker ignores every directive.
+// right to patch its image, and the broker reports the directive as
+// declined.
+//
+// The bucket holds it as protobuf JSON, as it holds every record. The Go
+// package brokerupdate signs and verifies it.
 message EmergencyUpdateDirective {
   // The EmergencyUpdate, in the protobuf binary encoding. These are the
   // bytes the signature covers: the payload of the bundle's DSSE

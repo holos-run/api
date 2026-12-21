@@ -476,6 +476,9 @@ broker seeds one for every claim.
 - `brokerauth/` holds the Go package `github.com/holos-run/api/brokerauth`,
   which signs and verifies a broker's request to the console. It depends
   on `github.com/nats-io/nkeys`.
+- `brokerupdate/` holds the Go package
+  `github.com/holos-run/api/brokerupdate`, which signs and verifies the
+  emergency update of a broker. It uses the standard library's ed25519.
 
 The generated code is checked in, so a consumer needs only:
 
@@ -499,6 +502,21 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.31.0
+
+The emergency update of a cluster's broker. Every change is additive. This
+adds:
+
+- In `holos.console.v1`, `BrokerEmergencyUpdate`, and
+  `Cluster.broker_emergency_update`: the update staff delivered to the
+  cluster's broker, its image digest and expiry, and what the broker did
+  with it.
+- The Go package `brokerupdate`: `Sign`, `Verify`, `Read`, `Check`,
+  `Expired`, `KeyID` and `ParsePublicKey`.
+
+The broker patches its own StatefulSet, not a Deployment, and reports a
+directive as declined where the platform opted out. The comments now say so.
 
 ### v0.30.0
 

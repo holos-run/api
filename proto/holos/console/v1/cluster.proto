@@ -236,6 +236,77 @@ message Cluster {
   // cleared with broker_identity. The console shows it so a platform team
   // sees that an emergency update is in effect on the cluster.
   string broker_emergency_update_id = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The emergency update Holos staff last delivered to the cluster's
+  // broker, and what became of it there. Unset when none was delivered,
+  // which is the ordinary case, and once staff withdrew one the broker
+  // does not run.
+  BrokerEmergencyUpdate broker_emergency_update = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// BrokerEmergencyUpdate is the EmergencyUpdate the console delivered to a
+// cluster's broker, for the platform team to see: which image it names,
+// until when, and what the broker did with it. The console reads the fields
+// from the directive it delivered, whose signature it does not vouch for:
+// the broker verifies it. The state is the broker's.
+message BrokerEmergencyUpdate {
+  // State is what became of the update on the cluster.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The console delivered it, and the broker has not said what it did
+    // with it.
+    STATE_DELIVERED = 1;
+    // The broker runs the update's image.
+    STATE_RUNNING = 2;
+    // The platform opted out: the broker holds no right to change its own
+    // image, so it runs git's pin.
+    STATE_DECLINED = 3;
+    // The broker did not accept the update: its signature does not verify
+    // with the release key the broker trusts, it expired before the broker
+    // read it, or the cluster refused the change. The broker's condition
+    // `ImagePinned` says which.
+    STATE_REFUSED = 4;
+    // The update is not for this broker: it does not replace the version
+    // the broker runs, or git already pins a version it does not replace.
+    STATE_NOT_NEEDED = 5;
+  }
+
+  // The UUID of the update.
+  string update_id = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_info).format = UUID4
+  ];
+
+  // What became of the update, as the broker's last registration reports
+  // it in the facts `emergency_update_seen_id` and
+  // `emergency_update_state` of `machine_room.additional_facts`.
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The image repository of the broker the update runs.
+  string image = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The digest of the image, such as `sha256:0f8b...`.
+  string image_digest = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The broker version of the image, such as `v0.7.2`.
+  string version = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The broker versions the update replaces.
+  repeated string replaces_versions = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When Holos signed the update.
+  google.protobuf.Timestamp issue_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the update stops being applied. A broker that runs its image
+  // already stays on it until git pins a version it does not replace.
+  google.protobuf.Timestamp expire_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why Holos sent the update.
+  string reason = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the console delivered it.
+  google.protobuf.Timestamp deliver_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ClaimPolicy is who may claim a project on a managed cluster, and how
