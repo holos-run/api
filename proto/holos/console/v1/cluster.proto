@@ -242,6 +242,15 @@ message Cluster {
   // which is the ordinary case, and once staff withdrew one the broker
   // does not run.
   BrokerEmergencyUpdate broker_emergency_update = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the identity of the cluster's current broker expires, as its last
+  // Machine Room registration reports it in the fact
+  // `machine_room.additional_facts.identity_expire_time`. At that time the
+  // broker stops, and no claim on the cluster is acted on, until a Cluster
+  // Admin enrolls it again with a new broker token. Unset until the broker
+  // registers, when it reports none, as one before v0.12.0 does, and when
+  // its identity does not expire.
+  google.protobuf.Timestamp broker_identity_expire_time = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // BrokerEmergencyUpdate is the EmergencyUpdate the console delivered to a

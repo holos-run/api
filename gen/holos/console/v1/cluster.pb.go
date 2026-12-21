@@ -282,8 +282,16 @@ type Cluster struct {
 	// which is the ordinary case, and once staff withdrew one the broker
 	// does not run.
 	BrokerEmergencyUpdate *BrokerEmergencyUpdate `protobuf:"bytes,15,opt,name=broker_emergency_update,json=brokerEmergencyUpdate,proto3" json:"broker_emergency_update,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// When the identity of the cluster's current broker expires, as its last
+	// Machine Room registration reports it in the fact
+	// `machine_room.additional_facts.identity_expire_time`. At that time the
+	// broker stops, and no claim on the cluster is acted on, until a Cluster
+	// Admin enrolls it again with a new broker token. Unset until the broker
+	// registers, when it reports none, as one before v0.12.0 does, and when
+	// its identity does not expire.
+	BrokerIdentityExpireTime *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=broker_identity_expire_time,json=brokerIdentityExpireTime,proto3" json:"broker_identity_expire_time,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *Cluster) Reset() {
@@ -417,6 +425,13 @@ func (x *Cluster) GetBrokerEmergencyUpdateId() string {
 func (x *Cluster) GetBrokerEmergencyUpdate() *BrokerEmergencyUpdate {
 	if x != nil {
 		return x.BrokerEmergencyUpdate
+	}
+	return nil
+}
+
+func (x *Cluster) GetBrokerIdentityExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BrokerIdentityExpireTime
 	}
 	return nil
 }
@@ -1095,7 +1110,7 @@ var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9a\n" +
+	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfb\n" +
 	"\n" +
 	"\aCluster\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
@@ -1115,7 +1130,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x15broker_last_seen_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x12brokerLastSeenTime\x12+\n" +
 	"\x0ebroker_version\x18\r \x01(\tB\x04\xe2A\x01\x03R\rbrokerVersion\x12A\n" +
 	"\x1abroker_emergency_update_id\x18\x0e \x01(\tB\x04\xe2A\x01\x03R\x17brokerEmergencyUpdateId\x12e\n" +
-	"\x17broker_emergency_update\x18\x0f \x01(\v2'.holos.console.v1.BrokerEmergencyUpdateB\x04\xe2A\x01\x03R\x15brokerEmergencyUpdate\"F\n" +
+	"\x17broker_emergency_update\x18\x0f \x01(\v2'.holos.console.v1.BrokerEmergencyUpdateB\x04\xe2A\x01\x03R\x15brokerEmergencyUpdate\x12_\n" +
+	"\x1bbroker_identity_expire_time\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x18brokerIdentityExpireTime\"F\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSTATE_UNMANAGED\x10\x01\x12\x11\n" +
@@ -1235,31 +1251,32 @@ var file_holos_console_v1_cluster_proto_depIdxs = []int32{
 	13, // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
 	13, // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
 	4,  // 6: holos.console.v1.Cluster.broker_emergency_update:type_name -> holos.console.v1.BrokerEmergencyUpdate
-	2,  // 7: holos.console.v1.BrokerEmergencyUpdate.state:type_name -> holos.console.v1.BrokerEmergencyUpdate.State
-	13, // 8: holos.console.v1.BrokerEmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
-	13, // 9: holos.console.v1.BrokerEmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
-	13, // 10: holos.console.v1.BrokerEmergencyUpdate.deliver_time:type_name -> google.protobuf.Timestamp
-	14, // 11: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
-	13, // 12: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
-	3,  // 13: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
-	3,  // 14: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
-	6,  // 15: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
-	7,  // 16: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
-	9,  // 17: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
-	12, // 18: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
-	10, // 19: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
-	11, // 20: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
-	3,  // 21: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
-	8,  // 22: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
-	3,  // 23: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
-	15, // 24: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
-	3,  // 25: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
-	5,  // 26: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
-	21, // [21:27] is the sub-list for method output_type
-	15, // [15:21] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	13, // 7: holos.console.v1.Cluster.broker_identity_expire_time:type_name -> google.protobuf.Timestamp
+	2,  // 8: holos.console.v1.BrokerEmergencyUpdate.state:type_name -> holos.console.v1.BrokerEmergencyUpdate.State
+	13, // 9: holos.console.v1.BrokerEmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
+	13, // 10: holos.console.v1.BrokerEmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
+	13, // 11: holos.console.v1.BrokerEmergencyUpdate.deliver_time:type_name -> google.protobuf.Timestamp
+	14, // 12: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
+	13, // 13: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
+	3,  // 14: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
+	3,  // 15: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
+	6,  // 16: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
+	7,  // 17: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
+	9,  // 18: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
+	12, // 19: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
+	10, // 20: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
+	11, // 21: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
+	3,  // 22: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
+	8,  // 23: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
+	3,  // 24: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
+	15, // 25: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
+	3,  // 26: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
+	5,  // 27: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
+	22, // [22:28] is the sub-list for method output_type
+	16, // [16:22] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_proto_init() }
