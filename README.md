@@ -31,6 +31,7 @@ against them.
 | Kind | `projects/{project}/kinds/{kind}` | Get, List |
 | Layer | `projects/{project}/layers/{layer}` | Get, List, Create, Delete, StreamLayerLogs |
 | Stack | `projects/{project}/stacks/{stack}` | Get, List, Create, Update, Delete, StreamStackLogs |
+| StaticSite | `projects/{project}/staticSites/{static_site}` | Get, List, Create, Update, Delete, AddStaticSiteViewer, RemoveStaticSiteViewer |
 | PostgresInstance | `projects/{project}/postgresInstances/{postgres_instance}` | Get, List, Create, Delete |
 | ValkeyInstance | `projects/{project}/valkeyInstances/{valkey_instance}` | Get, List, Create, Delete |
 | Bucket | `projects/{project}/buckets/{bucket}` | Get, List, Create, Delete |
@@ -49,6 +50,21 @@ depends on cannot be deleted.
 
 Create, Update and Delete of layers, stacks and data services return a
 `google.longrunning.Operation` whose metadata is `OperationMetadata`.
+
+A static site is one HTML page of at most 1 MiB, served at a private address
+to the project's members and to the people in its `viewers`. The page is a
+field of the create and update requests alone: it is not part of
+`StaticSite`, and no method returns it. So Create and Update of a static site
+hold the call until the page is live and stored, and return the `StaticSite`
+and not an operation, since the page is kept nowhere to finish the publish
+from later. A client whose call was cut off reads the site with
+`GetStaticSite`. Create on a taken name is ALREADY_EXISTS, except with the
+page the site already has or on a site that never had one. Update has no
+`update_mask`, since the page is all it changes, and viewers are added and
+removed one at a time.
+
+The comments of `static_site.proto` are also the tool descriptions an MCP
+client reads.
 
 ## holos.console.v1 resources
 
@@ -483,6 +499,13 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.30.0
+
+Static sites. Every change is additive. This adds `static_site.proto` to
+`holos.api.v1`, with the resource `StaticSite` and `StaticSiteService`:
+`GetStaticSite`, `ListStaticSites`, `CreateStaticSite`, `UpdateStaticSite`,
+`DeleteStaticSite`, `AddStaticSiteViewer` and `RemoveStaticSiteViewer`.
 
 ### v0.29.0
 
