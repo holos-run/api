@@ -325,7 +325,16 @@ type ProvisioningToken struct {
 	// binding narrows where an honest site uses the token; it does not stop
 	// whoever holds the token from reporting the namespace. Empty for a token
 	// an owner created, which a site in any namespace may bind.
-	Namespace     string `protobuf:"bytes,19,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Namespace string `protobuf:"bytes,19,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	// The agent the token renews, for a renewal token an owner creates, such
+	// as `projects/my-project/placements/dev-east/agents/0f8b...`. It must be
+	// an ACTIVE agent of the token's placement. The console renews a connected
+	// agent by itself; this is for one whose identity expired while it was
+	// off. The site enrolls again as the same agent, and keeps its usage
+	// history. Only the agent's own site can use the token: the console
+	// refuses any other NATS key with REASON_KEY_MISMATCH. Its first mint
+	// spends the token. Empty for a token that enrolls a new agent.
+	RenewAgent    string `protobuf:"bytes,20,opt,name=renew_agent,json=renewAgent,proto3" json:"renew_agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -490,6 +499,13 @@ func (x *ProvisioningToken) GetInstallFetchTime() *timestamppb.Timestamp {
 func (x *ProvisioningToken) GetNamespace() string {
 	if x != nil {
 		return x.Namespace
+	}
+	return ""
+}
+
+func (x *ProvisioningToken) GetRenewAgent() string {
+	if x != nil {
+		return x.RenewAgent
 	}
 	return ""
 }
@@ -883,7 +899,8 @@ var File_holos_console_v1_provisioning_token_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\n" +
-	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf8\t\n" +
+	")holos/console/v1/provisioning_token.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\n" +
+	"\n" +
 	"\x11ProvisioningToken\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12E\n" +
@@ -911,7 +928,10 @@ const file_holos_console_v1_provisioning_token_proto_rawDesc = "" +
 	"\vinstall_uri\x18\x11 \x01(\tB\x04\xe2A\x01\x03R\n" +
 	"installUri\x12N\n" +
 	"\x12install_fetch_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10installFetchTime\x12\"\n" +
-	"\tnamespace\x18\x13 \x01(\tB\x04\xe2A\x01\x03R\tnamespace\"z\n" +
+	"\tnamespace\x18\x13 \x01(\tB\x04\xe2A\x01\x03R\tnamespace\x12B\n" +
+	"\vrenew_agent\x18\x14 \x01(\tB!\xe2A\x02\x01\x05\xfaA\x19\n" +
+	"\x17console.holos.run/AgentR\n" +
+	"renewAgent\"z\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x0f\n" +

@@ -62,6 +62,15 @@ const (
 type ProvisioningServiceClient interface {
 	// Mints the NATS user of a site that enrolls with a provisioning token.
 	//
+	// A provisioning JWT whose extension `renewal` is `true` renews the
+	// identity of an agent that enrolled before: the console wrote it to the
+	// agent's site, or an owner created it with
+	// ProvisioningToken.renew_agent. The console then accepts it for that
+	// agent's NATS key and Choria identity alone, creates and revokes no
+	// agent, and answers with the same agent and a new user JWT of the same
+	// key. The first mint spends the token. The same site may mint with it
+	// again for 10 minutes, for Provisioner's retries.
+	//
 	// The console checks the raw provisioning JWT itself. It does not trust
 	// the claims Provisioner parsed, so the service token alone cannot mint a
 	// user. It checks, in this order:
@@ -269,6 +278,15 @@ func (c *provisioningServiceClient) MintBrokerUser(ctx context.Context, req *con
 // holos.console.provisioning.v1.ProvisioningService service.
 type ProvisioningServiceHandler interface {
 	// Mints the NATS user of a site that enrolls with a provisioning token.
+	//
+	// A provisioning JWT whose extension `renewal` is `true` renews the
+	// identity of an agent that enrolled before: the console wrote it to the
+	// agent's site, or an owner created it with
+	// ProvisioningToken.renew_agent. The console then accepts it for that
+	// agent's NATS key and Choria identity alone, creates and revokes no
+	// agent, and answers with the same agent and a new user JWT of the same
+	// key. The first mint spends the token. The same site may mint with it
+	// again for 10 minutes, for Provisioner's retries.
 	//
 	// The console checks the raw provisioning JWT itself. It does not trust
 	// the claims Provisioner parsed, so the service token alone cannot mint a

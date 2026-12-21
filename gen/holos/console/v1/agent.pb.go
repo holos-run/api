@@ -485,9 +485,16 @@ type Agent struct {
 	// The server does not name a staff member to a customer: when it is
 	// true, revoker and revoker_email are empty, and a client shows
 	// `Holos staff`.
-	StaffRevoker  bool `protobuf:"varint,25,opt,name=staff_revoker,json=staffRevoker,proto3" json:"staff_revoker,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	StaffRevoker bool `protobuf:"varint,25,opt,name=staff_revoker,json=staffRevoker,proto3" json:"staff_revoker,omitempty"`
+	// When the agent's identity expires, as its site's last Machine Room
+	// registration reports it in the fact
+	// `machine_room.additional_facts.identity_expire_time`. The agent stops
+	// then, unless it is renewed first. Unset until the site reports one.
+	IdentityExpireTime *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=identity_expire_time,json=identityExpireTime,proto3" json:"identity_expire_time,omitempty"`
+	// How the renewal of that identity goes. Unset while none is under way.
+	IdentityRenewal *IdentityRenewal `protobuf:"bytes,27,opt,name=identity_renewal,json=identityRenewal,proto3" json:"identity_renewal,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Agent) Reset() {
@@ -672,6 +679,20 @@ func (x *Agent) GetStaffRevoker() bool {
 		return x.StaffRevoker
 	}
 	return false
+}
+
+func (x *Agent) GetIdentityExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.IdentityExpireTime
+	}
+	return nil
+}
+
+func (x *Agent) GetIdentityRenewal() *IdentityRenewal {
+	if x != nil {
+		return x.IdentityRenewal
+	}
+	return nil
 }
 
 // UsageSnapshot is what an agent counted at one moment.
@@ -1058,7 +1079,7 @@ var File_holos_console_v1_agent_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x99\x12\n" +
+	"\x1cholos/console/v1/agent.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a'holos/console/v1/identity_renewal.proto\"\xc1\x13\n" +
 	"\x05Agent\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x129\n" +
@@ -1086,7 +1107,9 @@ const file_holos_console_v1_agent_proto_rawDesc = "" +
 	"\rrevoke_reason\x18\x16 \x01(\x0e2$.holos.console.v1.Agent.RevokeReasonB\x04\xe2A\x01\x03R\frevokeReason\x12\x1e\n" +
 	"\arevoker\x18\x17 \x01(\tB\x04\xe2A\x01\x03R\arevoker\x12)\n" +
 	"\rrevoker_email\x18\x18 \x01(\tB\x04\xe2A\x01\x03R\frevokerEmail\x12)\n" +
-	"\rstaff_revoker\x18\x19 \x01(\bB\x04\xe2A\x01\x03R\fstaffRevoker\"C\n" +
+	"\rstaff_revoker\x18\x19 \x01(\bB\x04\xe2A\x01\x03R\fstaffRevoker\x12R\n" +
+	"\x14identity_expire_time\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x12identityExpireTime\x12R\n" +
+	"\x10identity_renewal\x18\x1b \x01(\v2!.holos.console.v1.IdentityRenewalB\x04\xe2A\x01\x03R\x0fidentityRenewal\"C\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x11\n" +
@@ -1184,7 +1207,8 @@ var file_holos_console_v1_agent_proto_goTypes = []any{
 	(*RevokeAgentRequest)(nil),    // 12: holos.console.v1.RevokeAgentRequest
 	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 	(*durationpb.Duration)(nil),   // 14: google.protobuf.Duration
-	(*fieldmaskpb.FieldMask)(nil), // 15: google.protobuf.FieldMask
+	(*IdentityRenewal)(nil),       // 15: holos.console.v1.IdentityRenewal
+	(*fieldmaskpb.FieldMask)(nil), // 16: google.protobuf.FieldMask
 }
 var file_holos_console_v1_agent_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Agent.state:type_name -> holos.console.v1.Agent.State
@@ -1199,24 +1223,26 @@ var file_holos_console_v1_agent_proto_depIdxs = []int32{
 	3,  // 9: holos.console.v1.Agent.connection_state:type_name -> holos.console.v1.Agent.ConnectionState
 	4,  // 10: holos.console.v1.Agent.delivery_mode:type_name -> holos.console.v1.Agent.DeliveryMode
 	5,  // 11: holos.console.v1.Agent.revoke_reason:type_name -> holos.console.v1.Agent.RevokeReason
-	13, // 12: holos.console.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
-	13, // 13: holos.console.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
-	6,  // 14: holos.console.v1.ListAgentsResponse.agents:type_name -> holos.console.v1.Agent
-	6,  // 15: holos.console.v1.UpdateAgentRequest.agent:type_name -> holos.console.v1.Agent
-	15, // 16: holos.console.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
-	8,  // 17: holos.console.v1.AgentService.GetAgent:input_type -> holos.console.v1.GetAgentRequest
-	9,  // 18: holos.console.v1.AgentService.ListAgents:input_type -> holos.console.v1.ListAgentsRequest
-	11, // 19: holos.console.v1.AgentService.UpdateAgent:input_type -> holos.console.v1.UpdateAgentRequest
-	12, // 20: holos.console.v1.AgentService.RevokeAgent:input_type -> holos.console.v1.RevokeAgentRequest
-	6,  // 21: holos.console.v1.AgentService.GetAgent:output_type -> holos.console.v1.Agent
-	10, // 22: holos.console.v1.AgentService.ListAgents:output_type -> holos.console.v1.ListAgentsResponse
-	6,  // 23: holos.console.v1.AgentService.UpdateAgent:output_type -> holos.console.v1.Agent
-	6,  // 24: holos.console.v1.AgentService.RevokeAgent:output_type -> holos.console.v1.Agent
-	21, // [21:25] is the sub-list for method output_type
-	17, // [17:21] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	13, // 12: holos.console.v1.Agent.identity_expire_time:type_name -> google.protobuf.Timestamp
+	15, // 13: holos.console.v1.Agent.identity_renewal:type_name -> holos.console.v1.IdentityRenewal
+	13, // 14: holos.console.v1.UsageSnapshot.observe_time:type_name -> google.protobuf.Timestamp
+	13, // 15: holos.console.v1.UsageSnapshot.receive_time:type_name -> google.protobuf.Timestamp
+	6,  // 16: holos.console.v1.ListAgentsResponse.agents:type_name -> holos.console.v1.Agent
+	6,  // 17: holos.console.v1.UpdateAgentRequest.agent:type_name -> holos.console.v1.Agent
+	16, // 18: holos.console.v1.UpdateAgentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	8,  // 19: holos.console.v1.AgentService.GetAgent:input_type -> holos.console.v1.GetAgentRequest
+	9,  // 20: holos.console.v1.AgentService.ListAgents:input_type -> holos.console.v1.ListAgentsRequest
+	11, // 21: holos.console.v1.AgentService.UpdateAgent:input_type -> holos.console.v1.UpdateAgentRequest
+	12, // 22: holos.console.v1.AgentService.RevokeAgent:input_type -> holos.console.v1.RevokeAgentRequest
+	6,  // 23: holos.console.v1.AgentService.GetAgent:output_type -> holos.console.v1.Agent
+	10, // 24: holos.console.v1.AgentService.ListAgents:output_type -> holos.console.v1.ListAgentsResponse
+	6,  // 25: holos.console.v1.AgentService.UpdateAgent:output_type -> holos.console.v1.Agent
+	6,  // 26: holos.console.v1.AgentService.RevokeAgent:output_type -> holos.console.v1.Agent
+	23, // [23:27] is the sub-list for method output_type
+	19, // [19:23] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_agent_proto_init() }
@@ -1224,6 +1250,7 @@ func file_holos_console_v1_agent_proto_init() {
 	if File_holos_console_v1_agent_proto != nil {
 		return
 	}
+	file_holos_console_v1_identity_renewal_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -29,10 +29,21 @@ const (
 	// EmergencyUpdateKey is the CONFIG bucket key of the
 	// holos.console.v1.EmergencyUpdateDirective, in every broker's bucket.
 	EmergencyUpdateKey = "holos.console.broker.update"
+	// BrokerRenewalKey is the CONFIG bucket key of the
+	// holos.console.v1.IdentityRenewalDirective of a broker, in its own
+	// bucket.
+	BrokerRenewalKey = "holos.console.broker.renewal"
 	// AnswerSubject is the Machine Room submission subject of the broker's
 	// Answer.
 	AnswerSubject = "holos.console.delegation.answer"
 )
+
+// AgentRenewalKey is the CONFIG bucket key of the
+// holos.console.v1.IdentityRenewalDirective of the agent whose ID, the last
+// part of its name, is agentID, in its placement's bucket.
+func AgentRenewalKey(agentID string) string {
+	return "holos.console.agents." + agentID + ".renewal"
+}
 
 // EnvelopeKey returns the CONFIG bucket key of the envelope of a record for
 // the object o: `holos.console.delegations.{project}.{api_group}.{kind}.{name}`,
