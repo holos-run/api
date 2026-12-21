@@ -503,6 +503,11 @@ and fails if `gen/` is not up to date.
 
 ## Changes
 
+### v0.32.0
+
+`Cluster.broker_identity_expire_time`: when the identity of a cluster's
+broker expires, as the broker reports it. The change is additive.
+
 ### v0.31.0
 
 The emergency update of a cluster's broker. Every change is additive. This
