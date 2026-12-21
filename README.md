@@ -150,6 +150,15 @@ WAITING_FOR_OWNER. Their agents keep working. An owner sees the cluster's
 `broker_identity` and confirms the hand over with `ConfirmPlacement`, naming
 that identity, or declines it by releasing the project from the cluster.
 
+The broker then adopts the namespace of the project's name, when one
+exists: a release deletes it, with everything in it, after the hold. It
+adopts one only when the namespace holds the marker, the ConfigMap
+`holos-project-adoption` whose key `placement` names the placement, such as
+`projects/checkout/placements/dev-east`. Without it the placement is
+REFUSED with `REASON_ADOPTION_PROOF_MISSING`, and an owner makes the marker
+and confirms again. The claim's record says that an owner confirmed, in the
+claim `holos_adopt`, so a plain claim never takes over a namespace.
+
 A project ID and a cluster ID match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, are 2
 to 54 characters long, and do not start with `kube-` or `project-`, the
 prefixes every platform reserves, so that a project ID can name its
@@ -364,6 +373,7 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
 | `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
+| `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
 The object and the purpose are top-level string claims, so the
 authenticator can map each to an `Impersonate-Extra-` header and an
@@ -473,6 +483,20 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.29.0
+
+The adoption of a namespace a person made, when a placement is handed to a
+cluster's broker. Every change is additive. This adds:
+
+- In `holos.console.delegation.v1`, `Claims.adopt`, the JWT claim
+  `holos_adopt`, on a claim alone. A broker built from an earlier version
+  refuses a claim that carries it, with `REASON_INVALID_RECORD`.
+- In the Go package `delegation`: `Claims.Adopt`, `ClaimAdopt`,
+  `AdoptionConfigMap`, `AdoptionPlacementKey`, `AdoptionPlacement` and
+  `AdoptionCommand`.
+- `ConfirmPlacement` may confirm a REFUSED placement that an owner
+  confirmed before.
 
 ### v0.27.0
 

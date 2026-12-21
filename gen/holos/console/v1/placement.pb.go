@@ -172,7 +172,8 @@ const (
 	// tracked by Argo CD or is owned by kro.
 	Placement_REASON_NAMESPACE_NOT_ADOPTABLE Placement_Reason = 9
 	// A namespace named for the project exists on the cluster and could be
-	// adopted, but it holds no marker object naming the placement, which
+	// adopted, but it holds no marker, the ConfigMap
+	// `holos-project-adoption` that names the placement, which
 	// only an admin of the namespace can write. message names the object
 	// to make.
 	Placement_REASON_ADOPTION_PROOF_MISSING Placement_Reason = 10

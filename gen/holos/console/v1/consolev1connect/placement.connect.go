@@ -62,8 +62,22 @@ type PlacementServiceClient interface {
 	// placement becomes PENDING_BROKER until the broker answers. Its agent
 	// keeps working until then.
 	//
-	// Only a WAITING_FOR_OWNER placement may be confirmed. Any other is
-	// refused with FAILED_PRECONDITION. cluster_identity must be the
+	// The broker adopts the namespace of the project's name, when one exists
+	// on the cluster: from then on a release deletes the namespace, with
+	// everything in it, after the hold the platform sets. It adopts one only
+	// when it holds the marker, made by a person who may write in the
+	// namespace: the ConfigMap `holos-project-adoption` whose key `placement` holds
+	// the placement's name. Without it the placement becomes REFUSED with
+	// reason ADOPTION_PROOF_MISSING, nothing on the cluster changed, and an
+	// owner makes the marker and confirms again:
+	//
+	//	kubectl create configmap holos-project-adoption -n {project}
+	//	  --from-literal=placement=projects/{project}/placements/{placement}
+	//
+	// Only a WAITING_FOR_OWNER placement may be confirmed, or a REFUSED one
+	// that an owner confirmed before. Any other is refused with
+	// FAILED_PRECONDITION. Claiming the project on the cluster again retries
+	// a refused hand over as well. cluster_identity must be the
 	// cluster's broker_identity that the caller saw. When the cluster's
 	// identity is another one now, the call is refused with
 	// FAILED_PRECONDITION, so an owner never confirms an identity they did
@@ -222,8 +236,22 @@ type PlacementServiceHandler interface {
 	// placement becomes PENDING_BROKER until the broker answers. Its agent
 	// keeps working until then.
 	//
-	// Only a WAITING_FOR_OWNER placement may be confirmed. Any other is
-	// refused with FAILED_PRECONDITION. cluster_identity must be the
+	// The broker adopts the namespace of the project's name, when one exists
+	// on the cluster: from then on a release deletes the namespace, with
+	// everything in it, after the hold the platform sets. It adopts one only
+	// when it holds the marker, made by a person who may write in the
+	// namespace: the ConfigMap `holos-project-adoption` whose key `placement` holds
+	// the placement's name. Without it the placement becomes REFUSED with
+	// reason ADOPTION_PROOF_MISSING, nothing on the cluster changed, and an
+	// owner makes the marker and confirms again:
+	//
+	//	kubectl create configmap holos-project-adoption -n {project}
+	//	  --from-literal=placement=projects/{project}/placements/{placement}
+	//
+	// Only a WAITING_FOR_OWNER placement may be confirmed, or a REFUSED one
+	// that an owner confirmed before. Any other is refused with
+	// FAILED_PRECONDITION. Claiming the project on the cluster again retries
+	// a refused hand over as well. cluster_identity must be the
 	// cluster's broker_identity that the caller saw. When the cluster's
 	// identity is another one now, the call is refused with
 	// FAILED_PRECONDITION, so an owner never confirms an identity they did

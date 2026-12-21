@@ -162,11 +162,34 @@ func (*PlacementRecord_Release) isPlacementRecord_Record() {}
 // On a placement the broker released and has not deleted, a claim with a
 // higher placement_generation restores it: the broker clears the delete
 // time on the root, restores the owners' bindings and seeds a fresh agent.
+//
+// A claim whose record carries `holos_adopt` hands over a placement made
+// while the cluster was unmanaged, after an owner confirmed it with
+// PlacementService.ConfirmPlacement. When a namespace of the project's name
+// exists, the broker adopts it: from then on it is a project root's
+// namespace like any other, and a release deletes it, with everything in
+// it, after the hold. The broker adopts it only when all of these hold,
+// and reports REFUSED otherwise, having changed nothing:
+//
+//   - The namespace's name passes the platform's reserved rules, and the
+//     namespace is not the platform's, not tracked by Argo CD and not owned
+//     by another kro instance. Otherwise the reason is
+//     NAMESPACE_NOT_ADOPTABLE.
+//   - The namespace holds the marker: the ConfigMap
+//     `holos-project-adoption` whose key `placement` holds the placement's
+//     resource name, such as `projects/checkout/placements/dev-east`.
+//     Otherwise the reason is ADOPTION_PROOF_MISSING.
+//
+// When no namespace of the name exists, the broker makes one, as for any
+// claim. The broker does not seed an agent that already enrolled, so an
+// agent a person installed keeps its site identity. The Go package's
+// AdoptionConfigMap and AdoptionPlacementKey name the marker.
 type ClaimRecord struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The claim record, a delegation JWT in JWS compact serialization with
 	// the purpose `claim`. It names the project, the placement, the person
-	// who claimed and the placement_generation of the claim.
+	// who claimed and the placement_generation of the claim, and whether the
+	// broker may adopt the project's namespace.
 	Record string `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
 	// The first-write record of the project's root, with the root as its
 	// instance: a delegation Envelope whose record has the purpose

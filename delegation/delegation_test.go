@@ -248,6 +248,10 @@ func TestBadShapes(t *testing.T) {
 		{"group on a claim", PurposeClaim, func(c *Claims) { c.Groups = []string{ClaimersGroup} }},
 		{"owners on a claim", PurposeClaim, func(c *Claims) { c.Owners = []string{"jane@example.com"} }},
 		{"owners generation on a release", PurposeRelease, func(c *Claims) { c.OwnersGeneration = 1 }},
+		{"adopt on a write", PurposeContractWrite, func(c *Claims) { c.Adopt = true }},
+		{"adopt on a first write", PurposeFirstWrite, func(c *Claims) { c.Adopt = true }},
+		{"adopt on an owner change", PurposeOwnerChange, func(c *Claims) { c.Adopt = true }},
+		{"adopt on a release", PurposeRelease, func(c *Claims) { c.Adopt = true }},
 		{"generation 0 on a claim", PurposeClaim, func(c *Claims) { c.PlacementGeneration = 0 }},
 		{"generation 0 on a release", PurposeRelease, func(c *Claims) { c.PlacementGeneration = 0 }},
 		{"no person on a claim", PurposeClaim, func(c *Claims) { c.Subject, c.Email, c.EmailVerified = "", "", false }},
@@ -782,6 +786,43 @@ func TestPlacementRoundTrip(t *testing.T) {
 		if _, err := Verify(token, keySet(key), placementKey); !errors.Is(err, ErrPurposeMismatch) {
 			t.Fatalf("%s at the placements key: %v", p, err)
 		}
+	}
+}
+
+// TestAdoptRoundTrip checks that a claim that may adopt a namespace keeps
+// the mark through a record and the proto message, that one that may not
+// holds no such claim, and what the adoption marker says.
+func TestAdoptRoundTrip(t *testing.T) {
+	key := newKey(t, "console", jose.EdDSA)
+	for _, adopt := range []bool{true, false} {
+		want := claimsFor(PurposeClaim)
+		want.Adopt = adopt
+		token, err := Sign(want, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := Verify(token, keySet(key), opts(PurposeClaim))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Adopt != adopt {
+			t.Fatalf("adopt %v, want %v", got.Adopt, adopt)
+		}
+		back, err := ClaimsFromProto(got.Proto())
+		if err != nil || back.Adopt != adopt {
+			t.Fatalf("adopt %v through the proto, %v, want %v", back.Adopt, err, adopt)
+		}
+		b, err := json.Marshal(want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), ClaimAdopt) != adopt {
+			t.Fatalf("the payload %s, want %s only when it adopts", b, ClaimAdopt)
+		}
+	}
+	const cmd = "kubectl create configmap holos-project-adoption -n checkout --from-literal=placement=projects/checkout/placements/dev-east"
+	if got := AdoptionCommand("checkout", "dev-east"); got != cmd {
+		t.Fatalf("command %q, want %q", got, cmd)
 	}
 }
 
