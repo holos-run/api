@@ -13,6 +13,7 @@ import "google/api/resource.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
+import "holos/console/v1/identity_renewal.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
@@ -307,6 +308,15 @@ message Agent {
   // true, revoker and revoker_email are empty, and a client shows
   // `Holos staff`.
   bool staff_revoker = 25 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the agent's identity expires, as its site's last Machine Room
+  // registration reports it in the fact
+  // `machine_room.additional_facts.identity_expire_time`. The agent stops
+  // then, unless it is renewed first. Unset until the site reports one.
+  google.protobuf.Timestamp identity_expire_time = 26 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How the renewal of that identity goes. Unset while none is under way.
+  IdentityRenewal identity_renewal = 27 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // UsageSnapshot is what an agent counted at one moment.

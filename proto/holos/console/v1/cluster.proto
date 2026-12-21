@@ -13,6 +13,7 @@ import "google/api/resource.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
+import "holos/console/v1/identity_renewal.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
@@ -247,10 +248,15 @@ message Cluster {
   // Machine Room registration reports it in the fact
   // `machine_room.additional_facts.identity_expire_time`. At that time the
   // broker stops, and no claim on the cluster is acted on, until a Cluster
-  // Admin enrolls it again with a new broker token. Unset until the broker
+  // Admin enrolls it again with a new broker token. A connected broker from
+  // v0.13.0 renews its identity before then: broker_identity_renewal. Unset until the broker
   // registers, when it reports none, as one before v0.12.0 does, and when
   // its identity does not expire.
   google.protobuf.Timestamp broker_identity_expire_time = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How the renewal of the broker's identity goes. Unset while none is under
+  // way.
+  IdentityRenewal broker_identity_renewal = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // BrokerEmergencyUpdate is the EmergencyUpdate the console delivered to a

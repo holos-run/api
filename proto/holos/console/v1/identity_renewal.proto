@@ -1,0 +1,88 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+// This file holds how a Machine Room site, a placement's agent or a
+// cluster's broker, renews its Choria identity before it expires. It
+// defines no service.
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/provisioning_token.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "IdentityRenewalProto";
+option java_package = "run.holos.console.v1";
+
+// IdentityRenewal is how the renewal of a site's identity goes, for a
+// person to read. A site's identity lasts 90 days. Once a connected site
+// reports less than 30 days left, the console writes a renewal token to the
+// site's bucket, and the site enrolls again by itself, with the same NATS
+// key and so as the same agent or broker. The console writes a new token for
+// as long as the site reports the same expiry.
+//
+// It is unset while no renewal of the identity the site reports is under
+// way.
+message IdentityRenewal {
+  // State is how far the newest renewal token got.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The console wrote the token, and the site has not used it yet.
+    STATE_ISSUED = 1;
+    // The site enrolled again with the token, and has not reported its new
+    // identity yet. If it does not, it runs on the identity it had, and the
+    // console writes another token.
+    STATE_MINTED = 2;
+    // The console refused the site that used the token. refusal_reason says
+    // why.
+    STATE_REFUSED = 3;
+    // The token expired before the site used it. The console writes another
+    // while the site is connected.
+    STATE_EXPIRED = 4;
+  }
+
+  // How far the newest token got.
+  State state = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the console made the newest token.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the newest token expires.
+  google.protobuf.Timestamp expire_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many tokens the console made for the identity the site reports. More
+  // than one means that a renewal failed.
+  int32 token_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the console last refused the newest token, in STATE_REFUSED.
+  ProvisioningRefusal.Reason refusal_reason = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// IdentityRenewalDirective is a renewal token as the console writes it, in
+// protobuf JSON, to the `CONFIG` bucket Machine Room copies down to the
+// site: at `holos.console.agents.{agent}.renewal` for an agent, and at
+// `holos.console.broker.renewal` for a broker.
+//
+// The bucket is copied whole at every start of the site, so a site reads one
+// directive many times. It acts on one only while the identity it runs
+// expires no later than identity_expire_time, the token has not expired, and
+// it has not tried the token before. It then sets its identity aside, keeps
+// its NATS key and its name, and enrolls with provisioning_jwt. If the uplink
+// does not accept the new identity within minutes, it puts the old one back.
+message IdentityRenewalDirective {
+  // The Choria provisioning JWT to enroll with. Its extension `renewal` is
+  // `true`. The console accepts it once, for the site's own NATS key and
+  // Choria identity alone, and answers with the same agent or broker.
+  string provisioning_jwt = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // When the identity to renew expires, as the site reported it.
+  google.protobuf.Timestamp identity_expire_time = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // When the token expires, the JWT's `exp`.
+  google.protobuf.Timestamp expire_time = 3 [(google.api.field_behavior) = REQUIRED];
+}

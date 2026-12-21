@@ -149,7 +149,8 @@ type MintAgentUserResponse struct {
 	// The time the helper sends as Choria's `server_claims.exp`, the expiry
 	// of the site's Choria server JWT. The helper sends it in seconds since
 	// the Unix epoch, an absolute time and not a duration. The console picks
-	// it, one year after the mint.
+	// it: 90 days after the mint, unless staff set another lifetime for the
+	// project.
 	ServerClaimsExpireTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=server_claims_expire_time,json=serverClaimsExpireTime,proto3" json:"server_claims_expire_time,omitempty"`
 	// The full resource name of the cluster the agent's placement is on, such
 	// as `organizations/acme/clusters/dev-east`. Its ID, the last part, is

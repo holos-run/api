@@ -262,6 +262,20 @@ message ProvisioningToken {
   // whoever holds the token from reporting the namespace. Empty for a token
   // an owner created, which a site in any namespace may bind.
   string namespace = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The agent the token renews, for a renewal token an owner creates, such
+  // as `projects/my-project/placements/dev-east/agents/0f8b...`. It must be
+  // an ACTIVE agent of the token's placement. The console renews a connected
+  // agent by itself; this is for one whose identity expired while it was
+  // off. The site enrolls again as the same agent, and keeps its usage
+  // history. Only the agent's own site can use the token: the console
+  // refuses any other NATS key with REASON_KEY_MISMATCH. Its first mint
+  // spends the token. Empty for a token that enrolls a new agent.
+  string renew_agent = 20 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference).type = "console.holos.run/Agent"
+  ];
 }
 
 // ProvisioningRefusal is one mint that the console refused. The console

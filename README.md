@@ -430,6 +430,7 @@ which Machine Room copies down to the site:
 | `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The broker applies it with `CheckOwnerChange`: a higher counter than the one it holds applies, the same change again does nothing, and anything else is `REASON_COUNTER_STALE`. |
 | `holos.console.placements.{project}` | A `holos.console.v1.PlacementRecord`, not an `Envelope`: the project's `ClaimRecord`, with the first-write record of its root, or its `ReleaseRecord`. A release replaces the claim, and a claim again the release. The broker applies it with `CheckPlacementChange`, and checks a claim's first write, and that it is for the root's kind, with `CheckClaim`. It keeps the counter in its own state, not on the root alone, and for at least `Tombstone`, 11 minutes, after it deletes the root. A missing key is never read as a release. |
 | `holos.console.broker.update` | A `holos.console.v1.EmergencyUpdateDirective`: an `EmergencyUpdate`, an image digest, the versions it replaces and an expiry, in signed bytes, with a Sigstore bundle whose DSSE envelope has the payloadType `application/vnd.holos.broker-emergency-update+protobuf`, by the offline Holos release key. The broker verifies it with no network call. The expiry stops new uses only: a broker on the image leaves it when git pins a version not in the list. |
+| `holos.console.broker.renewal` | A `holos.console.v1.IdentityRenewalDirective`: a renewal token for the broker's own identity. An agent's is at `holos.console.agents.{agent}.renewal` of its placement's bucket. |
 
 A write, a first write and a delete of an object share its key, so the
 broker tells them apart by the instance: an envelope with one is a write or
@@ -502,6 +503,23 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.33.0
+
+A site renews its own identity before it expires. Every change is additive.
+This adds:
+
+- `identity_renewal.proto` to `holos.console.v1`, with `IdentityRenewal`,
+  how a renewal goes, and `IdentityRenewalDirective`, the renewal token in a
+  site's bucket.
+- `Agent.identity_expire_time`, `Agent.identity_renewal` and
+  `Cluster.broker_identity_renewal`.
+- `ProvisioningToken.renew_agent`, with which an owner renews an agent that
+  expired while it was off.
+- In the Go package `delegation`: `AgentRenewalKey` and `BrokerRenewalKey`.
+
+`MintAgentUser` and `MintBrokerUser` accept a renewal JWT, and a site's
+identity lasts 90 days, not a year.
 
 ### v0.32.0
 
