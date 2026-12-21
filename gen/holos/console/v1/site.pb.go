@@ -145,7 +145,8 @@ type ResetStep int32
 const (
 	// The step is not set.
 	ResetStep_RESET_STEP_UNSPECIFIED ResetStep = 0
-	// Taking the on-demand backup of the database.
+	// Not used: the reset takes no backup. The value is kept so that it is
+	// never given another meaning.
 	ResetStep_RESET_STEP_BACKUP ResetStep = 1
 	// Revoking and deleting the NATS accounts and streams the console made.
 	ResetStep_RESET_STEP_NATS ResetStep = 2
@@ -219,8 +220,7 @@ const (
 	ResetRecord_STATE_RUNNING ResetRecord_State = 1
 	// Every step of the reset is done.
 	ResetRecord_STATE_SUCCEEDED ResetRecord_State = 2
-	// A step failed. error_message says which and why. The backup in
-	// backup_id holds the site as it was before the reset.
+	// A step failed. error_message says which and why.
 	ResetRecord_STATE_FAILED ResetRecord_State = 3
 )
 
@@ -379,8 +379,8 @@ func (x *Site) GetLastResetRecord() string {
 	return ""
 }
 
-// ResetRecord is the audit entry of one reset. The console writes it once
-// the backup is taken, before it deletes anything, and updates it when the
+// ResetRecord is the audit entry of one reset. The console writes it when
+// the reset starts, before it deletes anything, and updates it when the
 // reset ends. No reset deletes a reset record. The console writes each to
 // its log too.
 type ResetRecord struct {
@@ -398,8 +398,8 @@ type ResetRecord struct {
 	Mode ResetMode `protobuf:"varint,4,opt,name=mode,proto3,enum=holos.console.v1.ResetMode" json:"mode,omitempty"`
 	// The environment of the site that was reset.
 	Environment Environment `protobuf:"varint,5,opt,name=environment,proto3,enum=holos.console.v1.Environment" json:"environment,omitempty"`
-	// The ID of the database backup taken before the reset, from which the
-	// site as it was can be restored.
+	// Always empty: the reset takes no backup. The field is kept so that
+	// older clients still parse a record.
 	BackupId string `protobuf:"bytes,6,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
 	// Where the reset is.
 	State ResetRecord_State `protobuf:"varint,7,opt,name=state,proto3,enum=holos.console.v1.ResetRecord_State" json:"state,omitempty"`
@@ -652,10 +652,10 @@ type ResetSiteMetadata struct {
 	Step ResetStep `protobuf:"varint,1,opt,name=step,proto3,enum=holos.console.v1.ResetStep" json:"step,omitempty"`
 	// The mode of the reset.
 	Mode ResetMode `protobuf:"varint,2,opt,name=mode,proto3,enum=holos.console.v1.ResetMode" json:"mode,omitempty"`
-	// The ID of the database backup taken before the reset. Empty until the
-	// backup is taken.
+	// Always empty: the reset takes no backup. The field is kept so that
+	// older clients still parse the metadata.
 	BackupId string `protobuf:"bytes,3,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
-	// The reset's record. Empty until the backup is taken.
+	// The reset's record. Empty until the console has written it.
 	ResetRecord string `protobuf:"bytes,4,opt,name=reset_record,json=resetRecord,proto3" json:"reset_record,omitempty"`
 	// What the step is doing, in plain words, such as `deleted 3 of 12
 	// NATS accounts`.

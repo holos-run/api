@@ -42,18 +42,18 @@ service SiteService {
   // The reset runs in this order, and the operation's metadata names the
   // step it is on:
   //
-  // 1. The console takes an on-demand backup of its database. When the
-  //    backup fails the operation fails with UNAVAILABLE, and nothing has
-  //    been deleted.
-  // 2. It writes a ResetRecord, which no reset deletes.
-  // 3. It revokes and deletes every NATS account and stream it made, so
+  // 1. The console writes a ResetRecord, which no reset deletes.
+  // 2. It revokes and deletes every NATS account and stream it made, so
   //    that agents disconnect. It keeps the operator, SYS and its own
   //    account.
-  // 4. It deletes every WorkOS organization and user but the staff
+  // 3. It deletes every WorkOS organization and user but the staff
   //    organization and its members.
-  // 5. It deletes every organization, user, project, cluster, placement,
+  // 4. It deletes every organization, user, project, cluster, placement,
   //    agent, token and usage record of its database.
-  // 6. In RESET_MODE_TEST_DATA, it seeds the known good test data.
+  // 5. In RESET_MODE_TEST_DATA, it seeds the known good test data.
+  //
+  // The reset takes no backup of the database: the point of a reset is to
+  // reset.
   //
   // The call is refused with FAILED_PRECONDITION when confirm_environment
   // does not name the site's environment, or when a reset is already in
@@ -130,8 +130,8 @@ message Site {
   ];
 }
 
-// ResetRecord is the audit entry of one reset. The console writes it once
-// the backup is taken, before it deletes anything, and updates it when the
+// ResetRecord is the audit entry of one reset. The console writes it when
+// the reset starts, before it deletes anything, and updates it when the
 // reset ends. No reset deletes a reset record. The console writes each to
 // its log too.
 message ResetRecord {
@@ -150,8 +150,7 @@ message ResetRecord {
     STATE_RUNNING = 1;
     // Every step of the reset is done.
     STATE_SUCCEEDED = 2;
-    // A step failed. error_message says which and why. The backup in
-    // backup_id holds the site as it was before the reset.
+    // A step failed. error_message says which and why.
     STATE_FAILED = 3;
   }
 
@@ -173,8 +172,8 @@ message ResetRecord {
   // The environment of the site that was reset.
   Environment environment = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The ID of the database backup taken before the reset, from which the
-  // site as it was can be restored.
+  // Always empty: the reset takes no backup. The field is kept so that
+  // older clients still parse a record.
   string backup_id = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Where the reset is.
@@ -232,11 +231,11 @@ message ResetSiteMetadata {
   // The mode of the reset.
   ResetMode mode = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The ID of the database backup taken before the reset. Empty until the
-  // backup is taken.
+  // Always empty: the reset takes no backup. The field is kept so that
+  // older clients still parse the metadata.
   string backup_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The reset's record. Empty until the backup is taken.
+  // The reset's record. Empty until the console has written it.
   string reset_record = 4 [
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "console.holos.run/ResetRecord"
@@ -314,7 +313,8 @@ enum ResetMode {
 enum ResetStep {
   // The step is not set.
   RESET_STEP_UNSPECIFIED = 0;
-  // Taking the on-demand backup of the database.
+  // Not used: the reset takes no backup. The value is kept so that it is
+  // never given another meaning.
   RESET_STEP_BACKUP = 1;
   // Revoking and deleting the NATS accounts and streams the console made.
   RESET_STEP_NATS = 2;

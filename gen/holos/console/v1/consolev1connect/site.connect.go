@@ -60,18 +60,18 @@ type SiteServiceClient interface {
 	// The reset runs in this order, and the operation's metadata names the
 	// step it is on:
 	//
-	//  1. The console takes an on-demand backup of its database. When the
-	//     backup fails the operation fails with UNAVAILABLE, and nothing has
-	//     been deleted.
-	//  2. It writes a ResetRecord, which no reset deletes.
-	//  3. It revokes and deletes every NATS account and stream it made, so
+	//  1. The console writes a ResetRecord, which no reset deletes.
+	//  2. It revokes and deletes every NATS account and stream it made, so
 	//     that agents disconnect. It keeps the operator, SYS and its own
 	//     account.
-	//  4. It deletes every WorkOS organization and user but the staff
+	//  3. It deletes every WorkOS organization and user but the staff
 	//     organization and its members.
-	//  5. It deletes every organization, user, project, cluster, placement,
+	//  4. It deletes every organization, user, project, cluster, placement,
 	//     agent, token and usage record of its database.
-	//  6. In RESET_MODE_TEST_DATA, it seeds the known good test data.
+	//  5. In RESET_MODE_TEST_DATA, it seeds the known good test data.
+	//
+	// The reset takes no backup of the database: the point of a reset is to
+	// reset.
 	//
 	// The call is refused with FAILED_PRECONDITION when confirm_environment
 	// does not name the site's environment, or when a reset is already in
@@ -162,18 +162,18 @@ type SiteServiceHandler interface {
 	// The reset runs in this order, and the operation's metadata names the
 	// step it is on:
 	//
-	//  1. The console takes an on-demand backup of its database. When the
-	//     backup fails the operation fails with UNAVAILABLE, and nothing has
-	//     been deleted.
-	//  2. It writes a ResetRecord, which no reset deletes.
-	//  3. It revokes and deletes every NATS account and stream it made, so
+	//  1. The console writes a ResetRecord, which no reset deletes.
+	//  2. It revokes and deletes every NATS account and stream it made, so
 	//     that agents disconnect. It keeps the operator, SYS and its own
 	//     account.
-	//  4. It deletes every WorkOS organization and user but the staff
+	//  3. It deletes every WorkOS organization and user but the staff
 	//     organization and its members.
-	//  5. It deletes every organization, user, project, cluster, placement,
+	//  4. It deletes every organization, user, project, cluster, placement,
 	//     agent, token and usage record of its database.
-	//  6. In RESET_MODE_TEST_DATA, it seeds the known good test data.
+	//  5. In RESET_MODE_TEST_DATA, it seeds the known good test data.
+	//
+	// The reset takes no backup of the database: the point of a reset is to
+	// reset.
 	//
 	// The call is refused with FAILED_PRECONDITION when confirm_environment
 	// does not name the site's environment, or when a reset is already in
