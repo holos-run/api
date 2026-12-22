@@ -210,11 +210,11 @@ message PlacementReport {
 
 // CapabilityReport is one message of a set that says what a cluster offers.
 // The broker reads the Capability objects of the holos-api namespace and
-// sends the whole set when one changes and once an hour, a message for each
-// capability, so that no message nears the hub's limit of 1 MiB. A set of no
-// capabilities is one message with set_size 0 and no capability, so the
-// console can tell a cluster that offers nothing from a broker that says
-// nothing.
+// sends the whole set when anything in it changes and once an hour, a message
+// for each capability, so that no message nears the hub's limit of 1 MiB. The
+// set also changes when the broker starts or stops to manage a project that
+// a list names. A cluster that offers nothing sends one message that says so,
+// so the console can tell it from a broker that says nothing.
 //
 // The broker sends each, encoded as protobuf JSON, as a Machine Room
 // submission with the subject `holos.console.broker.capabilities`. The
@@ -222,7 +222,10 @@ message PlacementReport {
 //
 // The console replaces what it knows of the cluster only when every message
 // of a set has arrived: set_size different capability IDs with the same
-// set_number. A capability that is not in the new set is no longer offered.
+// set_number, set_size, catalog and connector. It refuses a message that
+// contradicts itself or the messages of its set that it has. It does not
+// refuse one for a field of its capability, except the ID, since one bad
+// capability would then hold back the others. A capability that is not in the new set is no longer offered.
 // It ignores a set whose number is not above that of the set it holds, and
 // drops the parts of an older set once a newer one is whole. It never orders
 // sets by report_time, since a broker's clock can be wrong.
@@ -237,11 +240,17 @@ message CapabilityReport {
   enum Catalog {
     // The catalog is not set. The console refuses the report.
     CATALOG_UNSPECIFIED = 0;
-    // The cluster serves the Capability kind.
+    // The cluster offers the capabilities of the set. set_size is 1 or more,
+    // and capability is set.
     CATALOG_SERVED = 1;
     // The cluster does not serve the Capability kind, since it does not run
-    // the Holos API. set_size is 0.
+    // the Holos API. The set is one message, with set_size 0 and no
+    // capability.
     CATALOG_NO_HOLOS_API = 2;
+    // The cluster serves the Capability kind and has no object of it. The set
+    // is one message, with set_size 0 and no capability. It is a value of its
+    // own, so a message that lost its set_size does not empty the catalog.
+    CATALOG_EMPTY = 3;
   }
 
   // ReportedCapability is one Capability object of the cluster. Its text is
@@ -263,8 +272,9 @@ message CapabilityReport {
     // Who to ask, up to 253 characters.
     string contact = 5 [(google.api.field_behavior) = OPTIONAL];
 
-    // Which projects it is available to. The console refuses a report that
-    // does not set it, and never reads the access from available_projects.
+    // Which projects it is available to. The console never reads it from
+    // available_projects. When it is unset, or a value the console does not
+    // know, the capability is available to no project.
     Capability.Access access = 6 [(google.api.field_behavior) = REQUIRED];
 
     // Whether each project it is available to has it with no step of its
@@ -277,7 +287,8 @@ message CapabilityReport {
     // Capability object, enabledByDefault. --)
     bool enabled_by_default = 7 [(google.api.field_behavior) = OPTIONAL];
 
-    // How it is used.
+    // How it is used: USE_METHOD_KUBECTL when the object has instructions, and
+    // USE_METHOD_CONNECTOR when it has none.
     Capability.UseMethod use_method = 8 [(google.api.field_behavior) = REQUIRED];
 
     // Whether the object's condition `Ready` is True.
@@ -321,17 +332,22 @@ message CapabilityReport {
   // The broker keeps it in its own state on the cluster. A broker that finds
   // none there starts at its clock's time in seconds since the epoch, which
   // is above any number counted up from 1, so the console does not take its
-  // sets for old ones. The console forgets the number it holds when another
-  // broker enrolls on the cluster.
+  // sets for old ones. The console refuses a number that is more than a day
+  // above its own clock's time in the same unit, which would block every set
+  // after it, and forgets the number it holds when another broker enrolls on
+  // the cluster.
   int64 set_number = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // How many capabilities the set has, the same in each of its messages.
+  // How many capabilities the set has, at most 200, the same in each of its
+  // messages. The broker reports the first 200 by ID, and the console refuses
+  // a larger set.
   int32 set_size = 2 [(google.api.field_behavior) = OPTIONAL];
 
   // Whether the cluster has a catalog, the same in each message of the set.
   Catalog catalog = 3 [(google.api.field_behavior) = REQUIRED];
 
-  // The capability this message reports. Unset only when set_size is 0.
+  // The capability this message reports. Set only when catalog is
+  // CATALOG_SERVED.
   ReportedCapability capability = 4 [(google.api.field_behavior) = OPTIONAL];
 
   // The cluster's connector, as the platform team set it in Git, the same in

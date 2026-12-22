@@ -147,7 +147,9 @@ func (Cluster_BrokerConnectionState) EnumDescriptor() ([]byte, []int) {
 // CatalogState says what the console knows of the capabilities a cluster
 // offers, which CapabilityService lists. Only CURRENT means that the list
 // is what the cluster offers now, and that an empty list means that it
-// offers nothing. The server computes it when it reads the cluster.
+// offers nothing. The server computes it when it reads the cluster. When
+// several values fit, the first of this order is given: NO_BROKER,
+// BROKER_TOO_OLD, SILENT, NO_HOLOS_API, WAITING, CURRENT.
 type Cluster_CatalogState int32
 
 const (
@@ -159,13 +161,15 @@ const (
 	// The cluster's broker is from before brokers reported capabilities. The
 	// platform team updates it.
 	Cluster_CATALOG_STATE_BROKER_TOO_OLD Cluster_CatalogState = 2
-	// The cluster's broker reports capabilities, and its first whole set has
-	// not arrived yet. The state becomes SILENT when none arrives in 2 hours.
+	// The console waits for the first whole set of a broker that enrolled, or
+	// was updated to a version that reports capabilities, in the last 2
+	// hours. The state becomes SILENT after them.
 	Cluster_CATALOG_STATE_WAITING Cluster_CatalogState = 3
 	// The cluster does not serve the Holos API, which a catalog needs.
 	Cluster_CATALOG_STATE_NO_HOLOS_API Cluster_CatalogState = 4
 	// No whole set arrived in the last 2 hours, twice the time between two
-	// reports. The capabilities listed are the last ones reported.
+	// reports. The capabilities listed are the last ones reported, if any
+	// were.
 	Cluster_CATALOG_STATE_SILENT Cluster_CatalogState = 5
 	// The capabilities listed are what the cluster offers.
 	Cluster_CATALOG_STATE_CURRENT Cluster_CatalogState = 6
@@ -573,13 +577,18 @@ func (x *Cluster) GetCatalogReceiveTime() *timestamppb.Timestamp {
 // sign-in service, not with their console account.
 type ClusterConnector struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The address of the connector, always https, such as
-	// `https://holos-api.dev-east.example.com/mcp`. The console ignores an
-	// address of any other scheme.
+	// The address of the connector, such as
+	// `https://holos-api.dev-east.example.com/mcp`. It is `https://`, a DNS name
+	// in lower-case ASCII letters, digits, hyphens and dots, an optional port,
+	// and an optional path of ASCII letters, digits and `-._~/`, up to 512
+	// characters in all. It has no user name, query or fragment. A person
+	// pastes it into a command and signs in there, so the console ignores any
+	// other address, the first one reported included.
 	Uri string `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
 	// Whether Claude's cloud can reach the address, so that Claude on the web
 	// and in Cowork can use the connector. The platform team sets it in Git,
-	// and the console does not check it. When it is false, use Claude Code on
+	// and the console does not check it. A change of it alone, with the same
+	// address, needs no confirmation. When it is false, use Claude Code on
 	// a network that reaches the address.
 	CloudReachable bool `protobuf:"varint,2,opt,name=cloud_reachable,json=cloudReachable,proto3" json:"cloud_reachable,omitempty"`
 	unknownFields  protoimpl.UnknownFields

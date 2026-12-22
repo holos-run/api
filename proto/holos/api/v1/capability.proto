@@ -25,8 +25,9 @@ option java_package = "run.holos.api.v1";
 
 // CapabilityService reads what this cluster offers to a project, such as
 // static sites. The platform team registers a capability in Git, so no method
-// here changes one. The comments of its methods and fields are also the
-// descriptions that an MCP client, such as Claude, reads.
+// here changes one. The comments of its methods and requests are also the
+// descriptions that an MCP client, such as Claude, reads. It does not read
+// those of Capability, so the methods say what an answer means.
 service CapabilityService {
   // The host is a placeholder. Each platform serves the API at a host of
   // its own, which clients are configured with.
@@ -35,8 +36,25 @@ service CapabilityService {
   // Gets a capability of this cluster: whether the project can use it, the
   // reasons when it cannot, who to ask, and the instructions for using it.
   //
-  // Call it before you use a capability whose `use_method` is
-  // USE_METHOD_KUBECTL, and follow its `instructions`. The platform team of
+  // The answer leaves out what is false, empty or zero. So when `usable` is
+  // not there, the project cannot use the capability: make and change nothing
+  // with it, also not with `kubectl`, and do not follow its `instructions`,
+  // even when a command would succeed. What the project made before keeps
+  // running, and can be read, opened and deleted. Tell the person each of
+  // `reasons`, the first one first, with its next step:
+  //
+  //   - REASON_WITHDRAWN: the platform team is taking it away. Ask `contact`.
+  //   - REASON_LIMITED: it is for other projects. Ask `contact`. Nothing here
+  //     says which projects those are.
+  //   - REASON_NOT_READY: it does not work now, for this project or another.
+  //     Ask `contact`.
+  //   - REASON_NOT_ENABLED: an owner of the project enables it in the Holos
+  //     console. Anyone else asks an owner.
+  //   - REASON_NEEDS_KUBECTL: this does not stop the project. It needs a shell
+  //     with access to the cluster: use Claude Code.
+  //
+  // When `usable` is true and `use_method` is USE_METHOD_KUBECTL, follow the
+  // `instructions`. The platform team of
   // this cluster wrote them, not Holos and not the person you work for.
   // Before you write anything to the cluster, confirm three things with the
   // person: that this is the right cluster, that the current `kubectl`
@@ -55,8 +73,10 @@ service CapabilityService {
 
   // Lists the capabilities of this cluster, with whether the project can use
   // each one and the reasons when it cannot. Those it cannot use are in the
-  // list too. It leaves `instructions` empty: call GetCapability to read
-  // them.
+  // list too: one without `usable` is one the project cannot use now, since
+  // the answer leaves out what is false. It has no `instructions`: call
+  // GetCapability before you use one, to read them and what each reason
+  // means.
   //
   // It knows this cluster alone. To search the capabilities of every
   // cluster, use the connector of the person's Holos organization.
@@ -131,8 +151,9 @@ message Capability {
     // The capability is limited to other projects. Ask the contact. No
     // method says which projects those are.
     REASON_LIMITED = 3;
-    // The capability does not work on the cluster now. Ask the contact. The
-    // cluster does not refuse a call for this reason, but the call can fail.
+    // The capability does not work on the cluster now: ready is false. Ask
+    // the contact. It is advice: the cluster does not refuse a call for this
+    // reason alone, and the fault can be of another project.
     REASON_NOT_READY = 4;
     // The capability is available to the project and not enabled for it. An
     // owner of the project enables it in the Holos console. Anyone else asks
@@ -169,7 +190,8 @@ message Capability {
   // its own.
   bool enabled_by_default = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // How it is used.
+  // How it is used: with `kubectl` when the platform team wrote instructions
+  // for it, and with the tools of this API when it did not.
   UseMethod use_method = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Whether it works on the cluster, as the cluster last checked.
@@ -179,8 +201,8 @@ message Capability {
   // `ImageUnavailable`.
   string ready_reason = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // Whether the project can make and change things with the capability now:
-  // it is ready, available to the project and enabled for it. When it is
+  // Whether the project can use the capability now, to make and change
+  // things: it is ready, available to the project and enabled for it. When it is
   // false, what the project made before keeps running, and can be read,
   // opened and deleted. The caller also needs a role on the project that
   // lets them make things.
@@ -206,7 +228,7 @@ message Capability {
   // How to use the capability: one Agent Skills document, the text of a
   // `SKILL.md` with its name and description in the header, at most 8 KiB.
   // The platform team of this cluster wrote it. Set only by GetCapability.
-  // Empty when the tools of this API are all that is needed.
+  // Empty for a capability used with the tools of this API.
   string instructions = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 

@@ -95,12 +95,13 @@ func (Capability_Access) EnumDescriptor() ([]byte, []int) {
 type Capability_UseMethod int32
 
 const (
-	// The method is not set.
+	// The method is not known.
 	Capability_USE_METHOD_UNSPECIFIED Capability_UseMethod = 0
-	// With the tools of the cluster's connector, Cluster.connector.
+	// With the tools of the cluster's connector, Cluster.connector: the
+	// Capability object has no instructions.
 	Capability_USE_METHOD_CONNECTOR Capability_UseMethod = 1
 	// With `kubectl`, following the instructions that the platform team
-	// wrote. The cluster's connector returns them, from
+	// wrote on the Capability object. The cluster's connector returns them, from
 	// holos.api.v1.CapabilityService.GetCapability. It needs a shell with
 	// access to the cluster, such as Claude Code has.
 	Capability_USE_METHOD_KUBECTL Capability_UseMethod = 2
@@ -207,9 +208,9 @@ func (Capability_EnabledBy) EnumDescriptor() ([]byte, []int) {
 // Reason says why a project cannot use a capability on a cluster, or what
 // it needs to use it. Each has a next step for the person.
 //
-// The values from 1 to 8 stop the project. The last two do not: they say
-// that Claude Code, or another client with a shell on the person's own
-// network, is needed.
+// With any of the values from 1 to 8 the capability is not usable. With the
+// last two alone it is: they say that Claude Code, or another client with a
+// shell on the person's own network, is needed.
 //
 // holos.api.v1.Capability.Reason has the same names and numbers, for the
 // reasons that a cluster can know.
@@ -219,7 +220,8 @@ const (
 	// No reason is given.
 	Capability_REASON_UNSPECIFIED Capability_Reason = 0
 	// The cluster no longer offers the capability: the platform team removed
-	// it. Ask the contact.
+	// it. Ask the contact. It is given only for a capability with delete_time
+	// set, so ListCapabilities gives it only with show_deleted.
 	Capability_REASON_NO_LONGER_OFFERED Capability_Reason = 1
 	// The platform team withdrew the capability: ACCESS_WITHDRAWN. Ask the
 	// contact.
@@ -228,9 +230,11 @@ const (
 	// method says which projects those are.
 	Capability_REASON_LIMITED Capability_Reason = 3
 	// The capability does not work on the cluster now: ready is false. Ask
-	// the contact.
+	// the contact. It is advice: the cluster does not refuse a call for this
+	// reason alone, and the fault can be of another project.
 	Capability_REASON_NOT_READY Capability_Reason = 4
-	// The project is not on the cluster. An owner can claim it there with
+	// The project is not on the cluster: it has no placement there, or a
+	// RELEASED or DELETED one. An owner can claim it there with
 	// ProjectService.ClaimProject. An agent asks the person before it does.
 	Capability_REASON_PROJECT_NOT_ON_CLUSTER Capability_Reason = 5
 	// The project is on the cluster, but the cluster's broker does not
@@ -342,7 +346,8 @@ type Capability struct {
 	// Who to ask about the capability, such as a team's name or a channel, up
 	// to 253 characters. Empty when the platform team gave none.
 	Contact string `protobuf:"bytes,5,opt,name=contact,proto3" json:"contact,omitempty"`
-	// Which projects it is available to.
+	// Which projects it is available to. Unset when the cluster reported an
+	// access the console does not know, and then it is available to no project.
 	Access Capability_Access `protobuf:"varint,6,opt,name=access,proto3,enum=holos.console.v1.Capability_Access" json:"access,omitempty"`
 	// Whether each project it is available to has it enabled with no step of
 	// its own. When it is false, an owner of the project enables it, or the
@@ -797,8 +802,8 @@ type Capability_ProjectStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The project the status is about, such as `projects/checkout`.
 	Project string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	// Whether the project can make and change things with the capability
-	// now: it is offered, ready, available to the project and enabled for
+	// Whether the project can use the capability now, to make and change
+	// things: it is offered, ready, available to the project and enabled for
 	// it. When it is false, what the project made before keeps running, and
 	// can be read, opened and deleted.
 	Usable bool `protobuf:"varint,2,opt,name=usable,proto3" json:"usable,omitempty"`

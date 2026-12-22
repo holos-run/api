@@ -217,8 +217,9 @@ const (
 	// The capability is limited to other projects. Ask the contact. No
 	// method says which projects those are.
 	Capability_REASON_LIMITED Capability_Reason = 3
-	// The capability does not work on the cluster now. Ask the contact. The
-	// cluster does not refuse a call for this reason, but the call can fail.
+	// The capability does not work on the cluster now: ready is false. Ask
+	// the contact. It is advice: the cluster does not refuse a call for this
+	// reason alone, and the fault can be of another project.
 	Capability_REASON_NOT_READY Capability_Reason = 4
 	// The capability is available to the project and not enabled for it. An
 	// owner of the project enables it in the Holos console. Anyone else asks
@@ -305,15 +306,16 @@ type Capability struct {
 	// Whether each project it is available to has it enabled with no step of
 	// its own.
 	EnabledByDefault bool `protobuf:"varint,7,opt,name=enabled_by_default,json=enabledByDefault,proto3" json:"enabled_by_default,omitempty"`
-	// How it is used.
+	// How it is used: with `kubectl` when the platform team wrote instructions
+	// for it, and with the tools of this API when it did not.
 	UseMethod Capability_UseMethod `protobuf:"varint,8,opt,name=use_method,json=useMethod,proto3,enum=holos.api.v1.Capability_UseMethod" json:"use_method,omitempty"`
 	// Whether it works on the cluster, as the cluster last checked.
 	Ready bool `protobuf:"varint,9,opt,name=ready,proto3" json:"ready,omitempty"`
 	// One word that says why ready is true or false, such as
 	// `ImageUnavailable`.
 	ReadyReason string `protobuf:"bytes,10,opt,name=ready_reason,json=readyReason,proto3" json:"ready_reason,omitempty"`
-	// Whether the project can make and change things with the capability now:
-	// it is ready, available to the project and enabled for it. When it is
+	// Whether the project can use the capability now, to make and change
+	// things: it is ready, available to the project and enabled for it. When it is
 	// false, what the project made before keeps running, and can be read,
 	// opened and deleted. The caller also needs a role on the project that
 	// lets them make things.
@@ -334,7 +336,7 @@ type Capability struct {
 	// How to use the capability: one Agent Skills document, the text of a
 	// `SKILL.md` with its name and description in the header, at most 8 KiB.
 	// The platform team of this cluster wrote it. Set only by GetCapability.
-	// Empty when the tools of this API are all that is needed.
+	// Empty for a capability used with the tools of this API.
 	Instructions  string `protobuf:"bytes,16,opt,name=instructions,proto3" json:"instructions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -201,7 +201,9 @@ message Cluster {
   // CatalogState says what the console knows of the capabilities a cluster
   // offers, which CapabilityService lists. Only CURRENT means that the list
   // is what the cluster offers now, and that an empty list means that it
-  // offers nothing. The server computes it when it reads the cluster.
+  // offers nothing. The server computes it when it reads the cluster. When
+  // several values fit, the first of this order is given: NO_BROKER,
+  // BROKER_TOO_OLD, SILENT, NO_HOLOS_API, WAITING, CURRENT.
   enum CatalogState {
     // The state is not set.
     CATALOG_STATE_UNSPECIFIED = 0;
@@ -211,13 +213,15 @@ message Cluster {
     // The cluster's broker is from before brokers reported capabilities. The
     // platform team updates it.
     CATALOG_STATE_BROKER_TOO_OLD = 2;
-    // The cluster's broker reports capabilities, and its first whole set has
-    // not arrived yet. The state becomes SILENT when none arrives in 2 hours.
+    // The console waits for the first whole set of a broker that enrolled, or
+    // was updated to a version that reports capabilities, in the last 2
+    // hours. The state becomes SILENT after them.
     CATALOG_STATE_WAITING = 3;
     // The cluster does not serve the Holos API, which a catalog needs.
     CATALOG_STATE_NO_HOLOS_API = 4;
     // No whole set arrived in the last 2 hours, twice the time between two
-    // reports. The capabilities listed are the last ones reported.
+    // reports. The capabilities listed are the last ones reported, if any
+    // were.
     CATALOG_STATE_SILENT = 5;
     // The capabilities listed are what the cluster offers.
     CATALOG_STATE_CURRENT = 6;
@@ -334,14 +338,19 @@ message Cluster {
 // Organization.mcp_uri, and it signs people in with the cluster's own
 // sign-in service, not with their console account.
 message ClusterConnector {
-  // The address of the connector, always https, such as
-  // `https://holos-api.dev-east.example.com/mcp`. The console ignores an
-  // address of any other scheme.
+  // The address of the connector, such as
+  // `https://holos-api.dev-east.example.com/mcp`. It is `https://`, a DNS name
+  // in lower-case ASCII letters, digits, hyphens and dots, an optional port,
+  // and an optional path of ASCII letters, digits and `-._~/`, up to 512
+  // characters in all. It has no user name, query or fragment. A person
+  // pastes it into a command and signs in there, so the console ignores any
+  // other address, the first one reported included.
   string uri = 1 [(google.api.field_behavior) = REQUIRED];
 
   // Whether Claude's cloud can reach the address, so that Claude on the web
   // and in Cowork can use the connector. The platform team sets it in Git,
-  // and the console does not check it. When it is false, use Claude Code on
+  // and the console does not check it. A change of it alone, with the same
+  // address, needs no confirmation. When it is false, use Claude Code on
   // a network that reaches the address.
   bool cloud_reachable = 2 [(google.api.field_behavior) = OPTIONAL];
 }

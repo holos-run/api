@@ -46,11 +46,17 @@ type CapabilityReport_Catalog int32
 const (
 	// The catalog is not set. The console refuses the report.
 	CapabilityReport_CATALOG_UNSPECIFIED CapabilityReport_Catalog = 0
-	// The cluster serves the Capability kind.
+	// The cluster offers the capabilities of the set. set_size is 1 or more,
+	// and capability is set.
 	CapabilityReport_CATALOG_SERVED CapabilityReport_Catalog = 1
 	// The cluster does not serve the Capability kind, since it does not run
-	// the Holos API. set_size is 0.
+	// the Holos API. The set is one message, with set_size 0 and no
+	// capability.
 	CapabilityReport_CATALOG_NO_HOLOS_API CapabilityReport_Catalog = 2
+	// The cluster serves the Capability kind and has no object of it. The set
+	// is one message, with set_size 0 and no capability. It is a value of its
+	// own, so a message that lost its set_size does not empty the catalog.
+	CapabilityReport_CATALOG_EMPTY CapabilityReport_Catalog = 3
 )
 
 // Enum value maps for CapabilityReport_Catalog.
@@ -59,11 +65,13 @@ var (
 		0: "CATALOG_UNSPECIFIED",
 		1: "CATALOG_SERVED",
 		2: "CATALOG_NO_HOLOS_API",
+		3: "CATALOG_EMPTY",
 	}
 	CapabilityReport_Catalog_value = map[string]int32{
 		"CATALOG_UNSPECIFIED":  0,
 		"CATALOG_SERVED":       1,
 		"CATALOG_NO_HOLOS_API": 2,
+		"CATALOG_EMPTY":        3,
 	}
 )
 
@@ -512,11 +520,11 @@ func (x *PlacementReport) GetPendingMembers() []string {
 
 // CapabilityReport is one message of a set that says what a cluster offers.
 // The broker reads the Capability objects of the holos-api namespace and
-// sends the whole set when one changes and once an hour, a message for each
-// capability, so that no message nears the hub's limit of 1 MiB. A set of no
-// capabilities is one message with set_size 0 and no capability, so the
-// console can tell a cluster that offers nothing from a broker that says
-// nothing.
+// sends the whole set when anything in it changes and once an hour, a message
+// for each capability, so that no message nears the hub's limit of 1 MiB. The
+// set also changes when the broker starts or stops to manage a project that
+// a list names. A cluster that offers nothing sends one message that says so,
+// so the console can tell it from a broker that says nothing.
 //
 // The broker sends each, encoded as protobuf JSON, as a Machine Room
 // submission with the subject `holos.console.broker.capabilities`. The
@@ -524,7 +532,10 @@ func (x *PlacementReport) GetPendingMembers() []string {
 //
 // The console replaces what it knows of the cluster only when every message
 // of a set has arrived: set_size different capability IDs with the same
-// set_number. A capability that is not in the new set is no longer offered.
+// set_number, set_size, catalog and connector. It refuses a message that
+// contradicts itself or the messages of its set that it has. It does not
+// refuse one for a field of its capability, except the ID, since one bad
+// capability would then hold back the others. A capability that is not in the new set is no longer offered.
 // It ignores a set whose number is not above that of the set it holds, and
 // drops the parts of an older set once a newer one is whole. It never orders
 // sets by report_time, since a broker's clock can be wrong.
@@ -541,14 +552,19 @@ type CapabilityReport struct {
 	// The broker keeps it in its own state on the cluster. A broker that finds
 	// none there starts at its clock's time in seconds since the epoch, which
 	// is above any number counted up from 1, so the console does not take its
-	// sets for old ones. The console forgets the number it holds when another
-	// broker enrolls on the cluster.
+	// sets for old ones. The console refuses a number that is more than a day
+	// above its own clock's time in the same unit, which would block every set
+	// after it, and forgets the number it holds when another broker enrolls on
+	// the cluster.
 	SetNumber int64 `protobuf:"varint,1,opt,name=set_number,json=setNumber,proto3" json:"set_number,omitempty"`
-	// How many capabilities the set has, the same in each of its messages.
+	// How many capabilities the set has, at most 200, the same in each of its
+	// messages. The broker reports the first 200 by ID, and the console refuses
+	// a larger set.
 	SetSize int32 `protobuf:"varint,2,opt,name=set_size,json=setSize,proto3" json:"set_size,omitempty"`
 	// Whether the cluster has a catalog, the same in each message of the set.
 	Catalog CapabilityReport_Catalog `protobuf:"varint,3,opt,name=catalog,proto3,enum=holos.console.v1.CapabilityReport_Catalog" json:"catalog,omitempty"`
-	// The capability this message reports. Unset only when set_size is 0.
+	// The capability this message reports. Set only when catalog is
+	// CATALOG_SERVED.
 	Capability *CapabilityReport_ReportedCapability `protobuf:"bytes,4,opt,name=capability,proto3" json:"capability,omitempty"`
 	// The cluster's connector, as the platform team set it in Git, the same in
 	// each message of the set. Unset when the cluster has none. The console
@@ -858,8 +874,9 @@ type CapabilityReport_ReportedCapability struct {
 	Category string `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
 	// Who to ask, up to 253 characters.
 	Contact string `protobuf:"bytes,5,opt,name=contact,proto3" json:"contact,omitempty"`
-	// Which projects it is available to. The console refuses a report that
-	// does not set it, and never reads the access from available_projects.
+	// Which projects it is available to. The console never reads it from
+	// available_projects. When it is unset, or a value the console does not
+	// know, the capability is available to no project.
 	Access Capability_Access `protobuf:"varint,6,opt,name=access,proto3,enum=holos.console.v1.Capability_Access" json:"access,omitempty"`
 	// Whether each project it is available to has it with no step of its
 	// own. The broker sends the setting in effect, true when the object sets
@@ -870,7 +887,8 @@ type CapabilityReport_ReportedCapability struct {
 	// aip.dev/not-precedent: It is the field's name on the cluster's
 	// Capability object, enabledByDefault. --)
 	EnabledByDefault bool `protobuf:"varint,7,opt,name=enabled_by_default,json=enabledByDefault,proto3" json:"enabled_by_default,omitempty"`
-	// How it is used.
+	// How it is used: USE_METHOD_KUBECTL when the object has instructions, and
+	// USE_METHOD_CONNECTOR when it has none.
 	UseMethod Capability_UseMethod `protobuf:"varint,8,opt,name=use_method,json=useMethod,proto3,enum=holos.console.v1.Capability_UseMethod" json:"use_method,omitempty"`
 	// Whether the object's condition `Ready` is True.
 	Ready bool `protobuf:"varint,9,opt,name=ready,proto3" json:"ready,omitempty"`
@@ -1071,7 +1089,7 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"purge_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\tpurgeTime\x12A\n" +
 	"\vreport_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
 	"reportTime\x12-\n" +
-	"\x0fpending_members\x18\b \x03(\tB\x04\xe2A\x01\x01R\x0ependingMembers\"\x89\n" +
+	"\x0fpending_members\x18\b \x03(\tB\x04\xe2A\x01\x01R\x0ependingMembers\"\x9c\n" +
 	"\n" +
 	"\x10CapabilityReport\x12#\n" +
 	"\n" +
@@ -1102,11 +1120,12 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\x12available_projects\x18\r \x03(\tB\x04\xe2A\x01\x01R\x11availableProjects\x12K\n" +
 	"\x1funknown_available_project_count\x18\x0e \x01(\x05B\x04\xe2A\x01\x01R\x1cunknownAvailableProjectCount\x12/\n" +
 	"\x10enabled_projects\x18\x0f \x03(\tB\x04\xe2A\x01\x01R\x0fenabledProjects\x12G\n" +
-	"\x1dunknown_enabled_project_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x01R\x1aunknownEnabledProjectCount\"P\n" +
+	"\x1dunknown_enabled_project_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x01R\x1aunknownEnabledProjectCount\"c\n" +
 	"\aCatalog\x12\x17\n" +
 	"\x13CATALOG_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eCATALOG_SERVED\x10\x01\x12\x18\n" +
-	"\x14CATALOG_NO_HOLOS_API\x10\x02\"\xf6\x02\n" +
+	"\x14CATALOG_NO_HOLOS_API\x10\x02\x12\x11\n" +
+	"\rCATALOG_EMPTY\x10\x03\"\xf6\x02\n" +
 	"\x0fEmergencyUpdate\x12)\n" +
 	"\tupdate_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\bupdateId\x12\x1a\n" +
 	"\x05image\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05image\x12'\n" +

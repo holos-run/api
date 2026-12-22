@@ -73,8 +73,8 @@ sites. Each says whether the project can use it, the reasons when it cannot,
 and who to ask. `GetCapability` also returns the instructions the platform
 team wrote for one that is used with `kubectl`.
 
-The comments of `static_site.proto` and `capability.proto` are also the tool
-descriptions an MCP client reads.
+The comments of the methods and requests in `static_site.proto` and
+`capability.proto` are also the tool descriptions an MCP client reads.
 
 ## holos.console.v1 resources
 
@@ -157,12 +157,12 @@ cannot use one, `reasons` says why:
 
 | Capability reason | Next step |
 |---|---|
-| `REASON_NO_LONGER_OFFERED`, `REASON_WITHDRAWN`, `REASON_LIMITED`, `REASON_NOT_READY` | Ask the capability's `contact`. |
+| `REASON_NO_LONGER_OFFERED` (with `show_deleted`), `REASON_WITHDRAWN`, `REASON_LIMITED`, `REASON_NOT_READY` | Ask the capability's `contact`. |
 | `REASON_PROJECT_NOT_ON_CLUSTER` | Claim the project on the cluster, once the person agrees. |
 | `REASON_PROJECT_NOT_MANAGED` | An owner confirms the placement in the console. |
 | `REASON_PLACEMENT_NOT_READY` | Read the placement's state, reason and message. |
 | `REASON_NOT_ENABLED` | An owner of the project enables it. |
-| `REASON_NEEDS_KUBECTL`, `REASON_CONNECTOR_NOT_REACHABLE` | Use Claude Code. These two do not stop the project. |
+| `REASON_NEEDS_KUBECTL`, `REASON_CONNECTOR_NOT_REACHABLE` | Use Claude Code. With these two alone, the capability is usable. |
 
 The cluster's own `holos.api.v1.Capability` has the same reasons, with the
 same numbers, for what a cluster can know. It knows one cluster and has the

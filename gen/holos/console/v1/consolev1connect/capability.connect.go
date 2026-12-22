@@ -51,7 +51,8 @@ const (
 // CapabilityServiceClient is a client for the holos.console.v1.CapabilityService service.
 type CapabilityServiceClient interface {
 	// Gets a capability of one cluster. It does not say whether a project can
-	// use it: ListCapabilities does, for the project it names. Holos staff and
+	// use it: ListCapabilities does, for the project it names. One that the
+	// cluster no longer offers is returned with delete_time set. Holos staff and
 	// the active members of the cluster's organization may call it.
 	GetCapability(context.Context, *connect.Request[v1.GetCapabilityRequest]) (*connect.Response[v1.Capability], error)
 	// Lists the capabilities of a cluster, or of every cluster of the
@@ -120,7 +121,8 @@ func (c *capabilityServiceClient) ListCapabilities(ctx context.Context, req *con
 // CapabilityServiceHandler is an implementation of the holos.console.v1.CapabilityService service.
 type CapabilityServiceHandler interface {
 	// Gets a capability of one cluster. It does not say whether a project can
-	// use it: ListCapabilities does, for the project it names. Holos staff and
+	// use it: ListCapabilities does, for the project it names. One that the
+	// cluster no longer offers is returned with delete_time set. Holos staff and
 	// the active members of the cluster's organization may call it.
 	GetCapability(context.Context, *connect.Request[v1.GetCapabilityRequest]) (*connect.Response[v1.Capability], error)
 	// Lists the capabilities of a cluster, or of every cluster of the

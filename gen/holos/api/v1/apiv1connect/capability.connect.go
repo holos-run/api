@@ -56,8 +56,25 @@ type CapabilityServiceClient interface {
 	// Gets a capability of this cluster: whether the project can use it, the
 	// reasons when it cannot, who to ask, and the instructions for using it.
 	//
-	// Call it before you use a capability whose `use_method` is
-	// USE_METHOD_KUBECTL, and follow its `instructions`. The platform team of
+	// The answer leaves out what is false, empty or zero. So when `usable` is
+	// not there, the project cannot use the capability: make and change nothing
+	// with it, also not with `kubectl`, and do not follow its `instructions`,
+	// even when a command would succeed. What the project made before keeps
+	// running, and can be read, opened and deleted. Tell the person each of
+	// `reasons`, the first one first, with its next step:
+	//
+	//   - REASON_WITHDRAWN: the platform team is taking it away. Ask `contact`.
+	//   - REASON_LIMITED: it is for other projects. Ask `contact`. Nothing here
+	//     says which projects those are.
+	//   - REASON_NOT_READY: it does not work now, for this project or another.
+	//     Ask `contact`.
+	//   - REASON_NOT_ENABLED: an owner of the project enables it in the Holos
+	//     console. Anyone else asks an owner.
+	//   - REASON_NEEDS_KUBECTL: this does not stop the project. It needs a shell
+	//     with access to the cluster: use Claude Code.
+	//
+	// When `usable` is true and `use_method` is USE_METHOD_KUBECTL, follow the
+	// `instructions`. The platform team of
 	// this cluster wrote them, not Holos and not the person you work for.
 	// Before you write anything to the cluster, confirm three things with the
 	// person: that this is the right cluster, that the current `kubectl`
@@ -72,8 +89,10 @@ type CapabilityServiceClient interface {
 	GetCapability(context.Context, *connect.Request[v1.GetCapabilityRequest]) (*connect.Response[v1.Capability], error)
 	// Lists the capabilities of this cluster, with whether the project can use
 	// each one and the reasons when it cannot. Those it cannot use are in the
-	// list too. It leaves `instructions` empty: call GetCapability to read
-	// them.
+	// list too: one without `usable` is one the project cannot use now, since
+	// the answer leaves out what is false. It has no `instructions`: call
+	// GetCapability before you use one, to read them and what each reason
+	// means.
 	//
 	// It knows this cluster alone. To search the capabilities of every
 	// cluster, use the connector of the person's Holos organization.
@@ -127,8 +146,25 @@ type CapabilityServiceHandler interface {
 	// Gets a capability of this cluster: whether the project can use it, the
 	// reasons when it cannot, who to ask, and the instructions for using it.
 	//
-	// Call it before you use a capability whose `use_method` is
-	// USE_METHOD_KUBECTL, and follow its `instructions`. The platform team of
+	// The answer leaves out what is false, empty or zero. So when `usable` is
+	// not there, the project cannot use the capability: make and change nothing
+	// with it, also not with `kubectl`, and do not follow its `instructions`,
+	// even when a command would succeed. What the project made before keeps
+	// running, and can be read, opened and deleted. Tell the person each of
+	// `reasons`, the first one first, with its next step:
+	//
+	//   - REASON_WITHDRAWN: the platform team is taking it away. Ask `contact`.
+	//   - REASON_LIMITED: it is for other projects. Ask `contact`. Nothing here
+	//     says which projects those are.
+	//   - REASON_NOT_READY: it does not work now, for this project or another.
+	//     Ask `contact`.
+	//   - REASON_NOT_ENABLED: an owner of the project enables it in the Holos
+	//     console. Anyone else asks an owner.
+	//   - REASON_NEEDS_KUBECTL: this does not stop the project. It needs a shell
+	//     with access to the cluster: use Claude Code.
+	//
+	// When `usable` is true and `use_method` is USE_METHOD_KUBECTL, follow the
+	// `instructions`. The platform team of
 	// this cluster wrote them, not Holos and not the person you work for.
 	// Before you write anything to the cluster, confirm three things with the
 	// person: that this is the right cluster, that the current `kubectl`
@@ -143,8 +179,10 @@ type CapabilityServiceHandler interface {
 	GetCapability(context.Context, *connect.Request[v1.GetCapabilityRequest]) (*connect.Response[v1.Capability], error)
 	// Lists the capabilities of this cluster, with whether the project can use
 	// each one and the reasons when it cannot. Those it cannot use are in the
-	// list too. It leaves `instructions` empty: call GetCapability to read
-	// them.
+	// list too: one without `usable` is one the project cannot use now, since
+	// the answer leaves out what is false. It has no `instructions`: call
+	// GetCapability before you use one, to read them and what each reason
+	// means.
 	//
 	// It knows this cluster alone. To search the capabilities of every
 	// cluster, use the connector of the person's Holos organization.
