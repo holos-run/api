@@ -14,6 +14,7 @@ import "google/protobuf/duration.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "holos/console/v1/identity_renewal.proto";
+import "holos/console/v1/project_member.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
@@ -381,6 +382,14 @@ message ClaimPolicy {
   // no broker has reported one, and then every other field is empty too:
   // the console does not know the policy.
   google.protobuf.Timestamp report_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The roles of a project, besides owner, that the broker gives people on
+  // the cluster: PROJECT_ROLE_EDITOR and PROJECT_ROLE_VIEWER. Empty for a
+  // broker that gives owners alone, such as one from before these roles.
+  // The console leaves a project's editors and viewers out of the owner
+  // change it signs for such a broker, so they have no access there until
+  // the broker is updated.
+  repeated ProjectRole project_roles = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

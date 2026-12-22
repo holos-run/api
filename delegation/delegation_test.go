@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -189,7 +190,9 @@ func TestClaimNames(t *testing.T) {
 			t.Errorf("owner change: claim %q missing from %s", name, b)
 		}
 	}
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName} {
+	// An owner change with no editor or viewer has the bytes it had before
+	// the roles, so a broker that does not know them reads it.
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -237,6 +240,19 @@ func TestBadShapes(t *testing.T) {
 		{"repeated owner", PurposeOwnerChange, func(c *Claims) { c.Owners = []string{"jane@example.com", "jane@example.com"} }},
 		{"uppercase owner", PurposeOwnerChange, func(c *Claims) { c.Owners = []string{"Jane@example.com"} }},
 		{"no owners", PurposeOwnerChange, func(c *Claims) { c.Owners = nil }},
+		{"no owners but an editor", PurposeOwnerChange, func(c *Claims) { c.Owners, c.Editors = nil, []string{"ed@example.com"} }},
+		{"unsorted editors", PurposeOwnerChange, func(c *Claims) { c.Editors = []string{"b@example.com", "a@example.com"} }},
+		{"uppercase viewer", PurposeOwnerChange, func(c *Claims) { c.Viewers = []string{"Vi@example.com"} }},
+		{"an owner who is an editor too", PurposeOwnerChange, func(c *Claims) { c.Editors = []string{"jane@example.com"} }},
+		{"an editor who is a viewer too", PurposeOwnerChange, func(c *Claims) {
+			c.Editors, c.Viewers = []string{"ed@example.com"}, []string{"ed@example.com"}
+		}},
+		{"editor group on a write", PurposeContractWrite, func(c *Claims) { c.Groups = []string{ProjectGroup("checkout", RoleEditor)} }},
+		{"viewer group on a delete", PurposeContractDelete, func(c *Claims) { c.Groups = []string{ProjectGroup("checkout", RoleViewer)} }},
+		{"editors on a write", PurposeContractWrite, func(c *Claims) { c.Editors = []string{"ed@example.com"} }},
+		{"viewers on a first write", PurposeFirstWrite, func(c *Claims) { c.Viewers = []string{"vi@example.com"} }},
+		{"viewers on a claim", PurposeClaim, func(c *Claims) { c.Viewers = []string{"vi@example.com"} }},
+		{"editors on a release", PurposeRelease, func(c *Claims) { c.Editors = []string{"ed@example.com"} }},
 		{"no person on a contract write", PurposeContractWrite, func(c *Claims) { c.Subject, c.Email, c.EmailVerified = "", "", false }},
 		{"an owner change with an email and no subject", PurposeOwnerChange, func(c *Claims) { c.Subject = "" }},
 		{"an owner change with a subject and no email", PurposeOwnerChange, func(c *Claims) { c.Email, c.EmailVerified = "", false }},
@@ -594,6 +610,40 @@ func TestProto(t *testing.T) {
 	}
 }
 
+// TestMembersRoundTrip checks that an owner change with editors and viewers
+// signs, verifies and survives the proto, and that a person in two lists
+// keeps the highest role.
+func TestMembersRoundTrip(t *testing.T) {
+	m := SortMembers(Members{
+		Owners:  []string{"Joe@example.com", "jane@example.com"},
+		Editors: []string{"ed@example.com", "JANE@example.com"},
+		Viewers: []string{"vi@example.com", "Ed@example.com", "joe@example.com"},
+	})
+	want := Members{Owners: []string{"jane@example.com", "joe@example.com"}, Editors: []string{"ed@example.com"}, Viewers: []string{"vi@example.com"}}
+	if !reflect.DeepEqual(m, want) {
+		t.Fatalf("SortMembers = %+v, want %+v", m, want)
+	}
+	c := claimsFor(PurposeOwnerChange)
+	c.Owners, c.Editors, c.Viewers = m.Owners, m.Editors, m.Viewers
+	key := newKey(t, "k1", jose.EdDSA)
+	set := keySet(key)
+	rec, err := Sign(c, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Verify(rec, set, opts(PurposeOwnerChange))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got.Members(), want) {
+		t.Fatalf("verified members = %+v", got.Members())
+	}
+	back, err := ClaimsFromProto(got.Proto())
+	if err != nil || !reflect.DeepEqual(back, got) {
+		t.Fatalf("proto round trip = %+v, %v", back, err)
+	}
+}
+
 func TestSortOwners(t *testing.T) {
 	got := SortOwners([]string{"Joe@example.com", "jane@example.com", "joe@example.com"})
 	if strings.Join(got, ",") != "jane@example.com,joe@example.com" {
@@ -721,18 +771,21 @@ func TestOwnerChangeWithNoPerson(t *testing.T) {
 // older one, or one of the same generation with other owners, is stale.
 func TestCheckOwnerChange(t *testing.T) {
 	c := claimsFor(PurposeOwnerChange) // generation 7, jane and joe
+	c.Editors, c.Viewers = []string{"ed@example.com"}, []string{"vi@example.com"}
 	for _, tt := range []struct {
 		name       string
 		generation int64
-		held       []string
+		held       Members
 		apply      bool
 		stale      bool
 	}{
-		{"a broker that holds none", 0, nil, true, false},
-		{"a higher generation", 6, []string{"jane@example.com"}, true, false},
-		{"the same change again", 7, []string{"Joe@example.com", "jane@example.com"}, false, false},
-		{"the same generation with other owners", 7, []string{"jane@example.com"}, false, true},
-		{"an older change", 8, []string{"jane@example.com"}, false, true},
+		{"a broker that holds none", 0, Members{}, true, false},
+		{"a higher generation", 6, Members{Owners: []string{"jane@example.com"}}, true, false},
+		{"the same change again", 7, Members{Owners: []string{"Joe@example.com", "jane@example.com"}, Editors: []string{"ed@example.com"}, Viewers: []string{"vi@example.com"}}, false, false},
+		{"the same generation with other owners", 7, Members{Owners: []string{"jane@example.com"}, Editors: []string{"ed@example.com"}, Viewers: []string{"vi@example.com"}}, false, true},
+		{"the same generation with the owners alone", 7, Members{Owners: []string{"jane@example.com", "joe@example.com"}}, false, true},
+		{"the same generation with the roles swapped", 7, Members{Owners: []string{"jane@example.com", "joe@example.com"}, Editors: []string{"vi@example.com"}, Viewers: []string{"ed@example.com"}}, false, true},
+		{"an older change", 8, Members{Owners: []string{"jane@example.com"}}, false, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			apply, err := c.CheckOwnerChange(tt.generation, tt.held)
@@ -744,7 +797,7 @@ func TestCheckOwnerChange(t *testing.T) {
 			}
 		})
 	}
-	if _, err := claimsFor(PurposeContractWrite).CheckOwnerChange(0, nil); !errors.Is(err, ErrPurposeMismatch) {
+	if _, err := claimsFor(PurposeContractWrite).CheckOwnerChange(0, Members{}); !errors.Is(err, ErrPurposeMismatch) {
 		t.Fatalf("a contract write as an owner change: %v", err)
 	}
 }

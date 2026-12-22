@@ -302,9 +302,16 @@ type Placement struct {
 	// cluster, or when it deleted the namespace of a DELETED one. Unset
 	// otherwise, and cleared when the cluster becomes unmanaged, since no
 	// broker deletes it then.
-	PurgeTime     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=purge_time,json=purgeTime,proto3" json:"purge_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	PurgeTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=purge_time,json=purgeTime,proto3" json:"purge_time,omitempty"`
+	// The email addresses of the project's owners, editors and viewers who
+	// have no account in the cluster's sign-in service yet, as the cluster's
+	// broker last reported them, sorted. Each gets their role on the cluster
+	// once they have an account with that verified address. They do not hold
+	// the project back. Empty when nobody waits, the broker does not say, or
+	// the caller is neither an owner of the project nor Holos staff.
+	PendingMembers []string `protobuf:"bytes,12,rep,name=pending_members,json=pendingMembers,proto3" json:"pending_members,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Placement) Reset() {
@@ -410,6 +417,13 @@ func (x *Placement) GetMessage() string {
 func (x *Placement) GetPurgeTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.PurgeTime
+	}
+	return nil
+}
+
+func (x *Placement) GetPendingMembers() []string {
+	if x != nil {
+		return x.PendingMembers
 	}
 	return nil
 }
@@ -751,7 +765,7 @@ var File_holos_console_v1_placement_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"\n" +
-	" holos/console/v1/placement.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)holos/console/v1/provisioning_token.proto\"\xb5\n" +
+	" holos/console/v1/placement.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)holos/console/v1/provisioning_token.proto\"\xe4\n" +
 	"\n" +
 	"\tPlacement\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
@@ -770,7 +784,8 @@ const file_holos_console_v1_placement_proto_rawDesc = "" +
 	"\amessage\x18\n" +
 	" \x01(\tB\x04\xe2A\x01\x03R\amessage\x12?\n" +
 	"\n" +
-	"purge_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tpurgeTime\"\xd2\x01\n" +
+	"purge_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tpurgeTime\x12-\n" +
+	"\x0fpending_members\x18\f \x03(\tB\x04\xe2A\x01\x03R\x0ependingMembers\"\xd2\x01\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17STATE_WAITING_FOR_AGENT\x10\x01\x12\x18\n" +

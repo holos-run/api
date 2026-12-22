@@ -287,8 +287,8 @@ message Project {
   // an owner of the project too, by inheritance, and is not listed here
   // unless they are also a direct owner.
   // ProjectMemberService.ListProjectMembers lists the effective grants,
-  // direct and inherited, with where each comes from; CreateProjectMember
-  // and DeleteProjectMember change the direct owners.
+  // direct and inherited, of its owners, editors and viewers, with where
+  // each comes from; its other methods change the direct ones.
   repeated ProjectOwner owners = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Field 11 was the number of the project's active agents, when a project

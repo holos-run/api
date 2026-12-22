@@ -67,9 +67,10 @@ const (
 	// project has owners there. The record's one group is the claimers group,
 	// `/projects/claimers`, never an owner group.
 	Purpose_PURPOSE_FIRST_WRITE Purpose = 2
-	// `owner-change`: the console tells the broker the project's full list of
-	// owners, with a counter that only grows. The record names no object and
-	// carries no group; its owners and generation claims carry the list.
+	// `owner-change`: the console tells the broker the project's full lists of
+	// owners, editors and viewers, with one counter that only grows. The
+	// record names no object and carries no group; its owners, editors,
+	// viewers and generation claims carry the lists.
 	Purpose_PURPOSE_OWNER_CHANGE Purpose = 3
 	// `contract-delete`: an owner of the project deletes one contract
 	// instance, the object the record names. Its envelope replaces the
@@ -141,9 +142,10 @@ func (Purpose) EnumDescriptor() ([]byte, []int) {
 }
 
 // Role is a person's role on a project, as a record's group names it:
-// `/projects/{project}/roles/{role}`. Only the owner role exists. A role
-// other than owner, or a platform role, is added here and in the Go package
-// without changing what an owner record looks like.
+// `/projects/{project}/roles/{role}`. A person holds one role. Only an owner
+// may ask a broker to write, so the one group of a contract write or delete
+// is always the owner group; the groups of the other roles are the ones the
+// cluster gives the project's editors and viewers.
 type Role int32
 
 const (
@@ -152,6 +154,14 @@ const (
 	// `owner`: an owner of the project, direct or inherited from its
 	// organization. Its group is `/projects/{project}/roles/owner`.
 	Role_ROLE_OWNER Role = 1
+	// `editor`: may change what is in the project, such as publish its static
+	// sites, and not who its members are. Its group is
+	// `/projects/{project}/roles/editor`.
+	Role_ROLE_EDITOR Role = 2
+	// `viewer`: may see what is in the project, such as open every static
+	// site of it, and change nothing. Its group is
+	// `/projects/{project}/roles/viewer`.
+	Role_ROLE_VIEWER Role = 3
 )
 
 // Enum value maps for Role.
@@ -159,10 +169,14 @@ var (
 	Role_name = map[int32]string{
 		0: "ROLE_UNSPECIFIED",
 		1: "ROLE_OWNER",
+		2: "ROLE_EDITOR",
+		3: "ROLE_VIEWER",
 	}
 	Role_value = map[string]int32{
 		"ROLE_UNSPECIFIED": 0,
 		"ROLE_OWNER":       1,
+		"ROLE_EDITOR":      2,
+		"ROLE_VIEWER":      3,
 	}
 )
 
@@ -488,8 +502,9 @@ func (x *ObjectRef) GetName() string {
 //     group, and the whole object.
 //   - first write: one group, the claimers group `/projects/claimers`, and
 //     the whole object.
-//   - owner change: no group, the project and placement only, and the
-//     owners and owners_generation claims.
+//   - owner change: no group, the project and placement only, the owners
+//     and owners_generation claims, and the editors and viewers claims when
+//     the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -550,7 +565,7 @@ type Claims struct {
 	// record. JWT claim `holos_owners`, a JSON array of strings.
 	Owners []string `protobuf:"bytes,12,rep,name=owners,proto3" json:"owners,omitempty"`
 	// In an owner change only: a counter that only grows, 1 or more, for each
-	// new owners list of the project. The broker refuses a record whose
+	// change of the project's owners, editors or viewers. The broker refuses a record whose
 	// counter is lower than the one it holds. 0 in any other record. JWT claim
 	// `holos_owners_generation`, a JSON number.
 	OwnersGeneration int64 `protobuf:"varint,13,opt,name=owners_generation,json=ownersGeneration,proto3" json:"owners_generation,omitempty"`
@@ -569,7 +584,20 @@ type Claims struct {
 	// key `placement` holds the placement's resource name. False in any
 	// other record. JWT claim `holos_adopt`, a JSON boolean, absent when
 	// false.
-	Adopt         bool `protobuf:"varint,15,opt,name=adopt,proto3" json:"adopt,omitempty"`
+	Adopt bool `protobuf:"varint,15,opt,name=adopt,proto3" json:"adopt,omitempty"`
+	// In an owner change only: the email addresses of every editor of the
+	// project, in the form of owners. An address is in one of the three
+	// lists alone, by the person's highest role. The claim is absent when the
+	// project has no editor. A broker that does not know the claim refuses
+	// the record, so the console sends it only to a broker whose
+	// holos.console.v1.ClaimPolicy names the role in project_roles, and
+	// leaves editors and viewers out for any other. JWT claim
+	// `holos_editors`, a JSON array of strings.
+	Editors []string `protobuf:"bytes,16,rep,name=editors,proto3" json:"editors,omitempty"`
+	// In an owner change only: the email addresses of every viewer of the
+	// project, as editors lists the editors. JWT claim `holos_viewers`, a
+	// JSON array of strings.
+	Viewers       []string `protobuf:"bytes,17,rep,name=viewers,proto3" json:"viewers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -707,6 +735,20 @@ func (x *Claims) GetAdopt() bool {
 		return x.Adopt
 	}
 	return false
+}
+
+func (x *Claims) GetEditors() []string {
+	if x != nil {
+		return x.Editors
+	}
+	return nil
+}
+
+func (x *Claims) GetViewers() []string {
+	if x != nil {
+		return x.Viewers
+	}
+	return nil
 }
 
 // Envelope carries a delegation record, with the contract instance it is
@@ -954,7 +996,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\tplacement\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tplacement\x12!\n" +
 	"\tapi_group\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\bapiGroup\x12\x18\n" +
 	"\x04kind\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x04kind\x12\x18\n" +
-	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xb2\x05\n" +
+	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xf2\x05\n" +
 	"\x06Claims\x12\x1c\n" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12 \n" +
 	"\baudience\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\baudience\x12\x1e\n" +
@@ -974,7 +1016,9 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x06owners\x18\f \x03(\tB\x04\xe2A\x01\x01R\x06owners\x121\n" +
 	"\x11owners_generation\x18\r \x01(\x03B\x04\xe2A\x01\x01R\x10ownersGeneration\x127\n" +
 	"\x14placement_generation\x18\x0e \x01(\x03B\x04\xe2A\x01\x01R\x13placementGeneration\x12\x1a\n" +
-	"\x05adopt\x18\x0f \x01(\bB\x04\xe2A\x01\x01R\x05adopt\"c\n" +
+	"\x05adopt\x18\x0f \x01(\bB\x04\xe2A\x01\x01R\x05adopt\x12\x1e\n" +
+	"\aeditors\x18\x10 \x03(\tB\x04\xe2A\x01\x01R\aeditors\x12\x1e\n" +
+	"\aviewers\x18\x11 \x03(\tB\x04\xe2A\x01\x01R\aviewers\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
 	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xb9\b\n" +
@@ -1020,11 +1064,13 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x14PURPOSE_OWNER_CHANGE\x10\x03\x12\x1b\n" +
 	"\x17PURPOSE_CONTRACT_DELETE\x10\x04\x12\x11\n" +
 	"\rPURPOSE_CLAIM\x10\x05\x12\x13\n" +
-	"\x0fPURPOSE_RELEASE\x10\x06*,\n" +
+	"\x0fPURPOSE_RELEASE\x10\x06*N\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
-	"ROLE_OWNER\x10\x01B{\n" +
+	"ROLE_OWNER\x10\x01\x12\x0f\n" +
+	"\vROLE_EDITOR\x10\x02\x12\x0f\n" +
+	"\vROLE_VIEWER\x10\x03B{\n" +
 	"\x1frun.holos.console.delegation.v1B\x0fDelegationProtoP\x01ZEgithub.com/holos-run/api/gen/holos/console/delegation/v1;delegationv1b\x06proto3"
 
 var (

@@ -625,7 +625,14 @@ type ClaimPolicy struct {
 	// When the broker reported the policy, by the broker's clock. Unset when
 	// no broker has reported one, and then every other field is empty too:
 	// the console does not know the policy.
-	ReportTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	ReportTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	// The roles of a project, besides owner, that the broker gives people on
+	// the cluster: PROJECT_ROLE_EDITOR and PROJECT_ROLE_VIEWER. Empty for a
+	// broker that gives owners alone, such as one from before these roles.
+	// The console leaves a project's editors and viewers out of the owner
+	// change it signs for such a broker, so they have no access there until
+	// the broker is updated.
+	ProjectRoles  []ProjectRole `protobuf:"varint,8,rep,packed,name=project_roles,json=projectRoles,proto3,enum=holos.console.v1.ProjectRole" json:"project_roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -705,6 +712,13 @@ func (x *ClaimPolicy) GetHoldDuration() *durationpb.Duration {
 func (x *ClaimPolicy) GetReportTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ReportTime
+	}
+	return nil
+}
+
+func (x *ClaimPolicy) GetProjectRoles() []ProjectRole {
+	if x != nil {
+		return x.ProjectRoles
 	}
 	return nil
 }
@@ -1121,7 +1135,7 @@ var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a'holos/console/v1/identity_renewal.proto\"\xdc\v\n" +
+	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a'holos/console/v1/identity_renewal.proto\x1a%holos/console/v1/project_member.proto\"\xdc\v\n" +
 	"\aCluster\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -1174,7 +1188,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\xef\x03\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xb9\x04\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1183,7 +1197,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\fmax_projects\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\vmaxProjects\x12D\n" +
 	"\rhold_duration\x18\x06 \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\fholdDuration\x12A\n" +
 	"\vreport_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"reportTime:{\xeaAx\n" +
+	"reportTime\x12H\n" +
+	"\rproject_roles\x18\b \x03(\x0e2\x1d.holos.console.v1.ProjectRoleB\x04\xe2A\x01\x03R\fprojectRoles:{\xeaAx\n" +
 	"\x1dconsole.holos.run/ClaimPolicy\x12;organizations/{organization}/clusters/{cluster}/claimPolicy*\rclaimPolicies2\vclaimPolicy\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
@@ -1253,7 +1268,8 @@ var file_holos_console_v1_cluster_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),      // 13: google.protobuf.Timestamp
 	(*IdentityRenewal)(nil),            // 14: holos.console.v1.IdentityRenewal
 	(*durationpb.Duration)(nil),        // 15: google.protobuf.Duration
-	(*emptypb.Empty)(nil),              // 16: google.protobuf.Empty
+	(ProjectRole)(0),                   // 16: holos.console.v1.ProjectRole
+	(*emptypb.Empty)(nil),              // 17: google.protobuf.Empty
 }
 var file_holos_console_v1_cluster_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Cluster.state:type_name -> holos.console.v1.Cluster.State
@@ -1271,25 +1287,26 @@ var file_holos_console_v1_cluster_proto_depIdxs = []int32{
 	13, // 12: holos.console.v1.BrokerEmergencyUpdate.deliver_time:type_name -> google.protobuf.Timestamp
 	15, // 13: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
 	13, // 14: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
-	3,  // 15: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
-	3,  // 16: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
-	6,  // 17: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
-	7,  // 18: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
-	9,  // 19: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
-	12, // 20: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
-	10, // 21: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
-	11, // 22: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
-	3,  // 23: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
-	8,  // 24: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
-	3,  // 25: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
-	16, // 26: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
-	3,  // 27: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
-	5,  // 28: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
-	23, // [23:29] is the sub-list for method output_type
-	17, // [17:23] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	16, // 15: holos.console.v1.ClaimPolicy.project_roles:type_name -> holos.console.v1.ProjectRole
+	3,  // 16: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
+	3,  // 17: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
+	6,  // 18: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
+	7,  // 19: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
+	9,  // 20: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
+	12, // 21: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
+	10, // 22: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
+	11, // 23: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
+	3,  // 24: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
+	8,  // 25: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
+	3,  // 26: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
+	17, // 27: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
+	3,  // 28: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
+	5,  // 29: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
+	24, // [24:30] is the sub-list for method output_type
+	18, // [18:24] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_proto_init() }
@@ -1298,6 +1315,7 @@ func file_holos_console_v1_cluster_proto_init() {
 		return
 	}
 	file_holos_console_v1_identity_renewal_proto_init()
+	file_holos_console_v1_project_member_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

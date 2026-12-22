@@ -89,8 +89,8 @@ type Project struct {
 	// an owner of the project too, by inheritance, and is not listed here
 	// unless they are also a direct owner.
 	// ProjectMemberService.ListProjectMembers lists the effective grants,
-	// direct and inherited, with where each comes from; CreateProjectMember
-	// and DeleteProjectMember change the direct owners.
+	// direct and inherited, of its owners, editors and viewers, with where
+	// each comes from; its other methods change the direct ones.
 	Owners []*ProjectOwner `protobuf:"bytes,10,rep,name=owners,proto3" json:"owners,omitempty"`
 	// A summary of each placement of the project that is not released or
 	// deleted, in order of cluster. PlacementService has the whole placements.

@@ -10,6 +10,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
@@ -17,8 +18,10 @@ option java_multiple_files = true;
 option java_outer_classname = "ProjectMemberProto";
 option java_package = "run.holos.console.v1";
 
-// ProjectMemberService grants people roles on a project, and shows where
-// each grant comes from.
+// ProjectMemberService grants people roles on a project, owner, editor or
+// viewer, and shows where each grant comes from. A person holds one direct
+// grant on a project at most, and the role of ProjectRole that is highest
+// among their grants applies.
 //
 // A person holds a role on a project in one of two ways. A direct grant is
 // made on the project itself, with CreateProjectMember, or when a member of
@@ -30,7 +33,7 @@ option java_package = "run.holos.console.v1";
 //
 // The project's owners, direct or inherited, may call every method, and so
 // may Holos staff. Other callers are refused with PERMISSION_DENIED.
-// Creating or deleting a grant on a deleted project is refused with
+// Creating, updating or deleting a grant on a deleted project is refused with
 // FAILED_PRECONDITION.
 service ProjectMemberService {
   option (google.api.default_host) = "console.holos.build";
@@ -55,16 +58,31 @@ service ProjectMemberService {
   // Grants a person a role on a project directly. The person is named by
   // email, and must be an active member of the project's organization; any
   // other person is refused with FAILED_PRECONDITION. A person who already
-  // holds a direct grant on the project is refused with ALREADY_EXISTS. An
-  // owner of the organization, who holds an inherited grant, may be given a
-  // direct grant too, so that they keep the role if they stop owning the
-  // organization.
+  // holds a direct grant on the project, of any role, is refused with
+  // ALREADY_EXISTS; UpdateProjectMember changes its role. An owner of the
+  // organization, who holds an inherited grant, may be given a direct grant
+  // as an owner too, so that they keep the role if they stop owning the
+  // organization. Giving them a lower role would change nothing, and is
+  // refused with FAILED_PRECONDITION.
   rpc CreateProjectMember(CreateProjectMemberRequest) returns (ProjectMember) {
     option (google.api.http) = {
       post: "/v1/{parent=projects/*}/members"
       body: "project_member"
     };
     option (google.api.method_signature) = "parent,project_member";
+  }
+
+  // Changes the role of a person's direct grant on a project. Only role can
+  // be changed. The same role again changes nothing. A person who holds only
+  // an inherited grant is refused with FAILED_PRECONDITION, as
+  // DeleteProjectMember refuses them, and so is a role lower than owner for
+  // an owner of the organization, since they own every project in it.
+  rpc UpdateProjectMember(UpdateProjectMemberRequest) returns (ProjectMember) {
+    option (google.api.http) = {
+      patch: "/v1/{project_member.name=projects/*/members/*}"
+      body: "project_member"
+    };
+    option (google.api.method_signature) = "project_member,update_mask";
   }
 
   // Takes away a person's direct grant on a project. A person who holds only
@@ -115,8 +133,9 @@ message ProjectMember {
     (google.api.field_behavior) = IMMUTABLE
   ];
 
-  // The role of the person on the project. On create, only
-  // PROJECT_ROLE_OWNER is allowed.
+  // The role of the person on the project: the highest among their direct
+  // and inherited grants. On create and update, the role of the direct
+  // grant.
   ProjectRole role = 4 [(google.api.field_behavior) = REQUIRED];
 
   // Where the grant comes from.
@@ -200,6 +219,17 @@ message CreateProjectMemberRequest {
   ProjectMember project_member = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
+// The request of ProjectMemberService.UpdateProjectMember.
+message UpdateProjectMemberRequest {
+  // The project member to update. Its name names it. Fields other than role
+  // are ignored unless update_mask names them.
+  ProjectMember project_member = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to change. Only `role` can be changed; any other path is
+  // refused with INVALID_ARGUMENT. Unset means `role`.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
 // The request of ProjectMemberService.DeleteProjectMember.
 message DeleteProjectMemberRequest {
   // The resource name of the project member, such as
@@ -210,11 +240,20 @@ message DeleteProjectMemberRequest {
   ];
 }
 
-// ProjectRole is a role a person holds on a project. More roles may be
-// added.
+// ProjectRole is a role a person holds on a project, highest first: an
+// owner may do what an editor may, and an editor what a viewer may. Only an
+// owner changes the project in the console and through a cluster's broker;
+// an editor and a viewer hold their role on the project's clusters. More
+// roles may be added.
 enum ProjectRole {
   // The role is not set.
   PROJECT_ROLE_UNSPECIFIED = 0;
   // An owner manages the project: its agent, its members and its deletion.
   PROJECT_ROLE_OWNER = 1;
+  // An editor changes what is in the project on its clusters, such as
+  // publishing its static sites, and not its members or its deletion.
+  PROJECT_ROLE_EDITOR = 2;
+  // A viewer sees what is in the project on its clusters, and changes
+  // nothing. A viewer can open every static site of the project.
+  PROJECT_ROLE_VIEWER = 3;
 }

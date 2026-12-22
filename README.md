@@ -231,8 +231,10 @@ person's grant of a role on a project: direct, made on the project, or
 inherited from the organization. `ListProjectMembers` lists the effective
 grants, each with its `source` and, for an inherited grant, the organization
 it comes from in `inherited_from`. Create and Delete change direct grants
-only, and only an active member of the project's organization can be given
-one. A project member's ID is the person's WorkOS user id in lower case with
+only, and Update changes the role of one; only an active member of the
+project's organization can be given one. The roles are owner, editor and
+viewer, and the highest a person holds applies. An editor and a viewer hold
+their role on the project's clusters and change nothing in the console. A project member's ID is the person's WorkOS user id in lower case with
 a hyphen for the underscore, and a direct and an inherited grant of the same
 person share it. `Project.owners` lists the direct owners only. The project's
 owners, direct or inherited, and staff manage its members.
@@ -391,7 +393,8 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `jti` | string | The request ID again. |
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
-| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors or viewers. |
+| `holos_editors`, `holos_viewers` | strings | Owner change only: every editor's and every viewer's email, in the form of `holos_owners`, each address in one list alone. Absent when empty. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 | `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
@@ -401,8 +404,8 @@ admission policy can match the namespace, kind and name against them. Each
 purpose has one shape, and `Validate` refuses any other: one group, the
 project's owner group for a contract write or delete and the claimers group
 for a first write, and the whole object; or, for an owner change, no group,
-no object but the project and placement, and the owners list and its
-counter; or, for a claim or a release, no group, no object but the project
+no object but the project and placement, and the lists of owners, editors
+and viewers with their one counter; or, for a claim or a release, no group, no object but the project
 and placement, the person, and the placement counter. Only an owner change
 may name no person. The record holds no digest of the instance: it is
 bound to one object, not to its content. The console signs a fresh record
@@ -431,7 +434,7 @@ which Machine Room copies down to the site:
 | Key | Holds |
 |---|---|
 | `holos.console.delegations.{project}.{api_group}.{kind}.{name}` | The record for one object, with every `.` of the API group and the name written as `_`. A contract delete replaces the write's envelope, so the bucket's replay does not apply the instance again. |
-| `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The broker applies it with `CheckOwnerChange`: a higher counter than the one it holds applies, the same change again does nothing, and anything else is `REASON_COUNTER_STALE`. |
+| `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The console lists the editors and viewers only for a broker whose `ClaimPolicy.project_roles` names the roles, since an older one refuses a claim it does not know; when a broker starts to name them, the counter grows. The broker applies it with `CheckOwnerChange`: a higher counter than the one it holds applies, the same change again does nothing, and anything else is `REASON_COUNTER_STALE`. |
 | `holos.console.placements.{project}` | A `holos.console.v1.PlacementRecord`, not an `Envelope`: the project's `ClaimRecord`, with the first-write record of its root, or its `ReleaseRecord`. A release replaces the claim, and a claim again the release. The broker applies it with `CheckPlacementChange`, and checks a claim's first write, and that it is for the root's kind, with `CheckClaim`. It keeps the counter in its own state, not on the root alone, and for at least `Tombstone`, 11 minutes, after it deletes the root. A missing key is never read as a release. |
 | `holos.console.broker.update` | A `holos.console.v1.EmergencyUpdateDirective`: an `EmergencyUpdate`, an image digest, the versions it replaces and an expiry, in signed bytes, with a Sigstore bundle whose DSSE envelope has the payloadType `application/vnd.holos.broker-emergency-update+protobuf`, by the offline Holos release key. The broker verifies it with no network call. The expiry stops new uses only: a broker on the image leaves it when git pins a version not in the list. |
 | `holos.console.broker.renewal` | A `holos.console.v1.IdentityRenewalDirective`: a renewal token for the broker's own identity. An agent's is at `holos.console.agents.{agent}.renewal` of its placement's bucket. |
@@ -507,6 +510,27 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.35.0
+
+Editors and viewers of a project. The protos change additively; one Go
+function changes. This adds:
+
+- `PROJECT_ROLE_EDITOR` and `PROJECT_ROLE_VIEWER`, and
+  `ProjectMemberService.UpdateProjectMember`, which changes the role of a
+  direct grant. `CreateProjectMember` takes all three roles.
+- The claims `holos_editors` and `holos_viewers` of an owner change, absent
+  when empty, and `ROLE_EDITOR` and `ROLE_VIEWER`. Writes still take the
+  owner group alone.
+- `ClaimPolicy.project_roles`, the roles a cluster's broker gives. The
+  console lists editors and viewers only for a broker that names them.
+- `pending_members` of `Placement` and `PlacementReport`: the people who
+  have no account in the cluster's sign-in service yet.
+- In the Go package `delegation`: `RoleEditor`, `RoleViewer`, `Members`,
+  `SortMembers` and `Claims.Members`. `CheckOwnerChange` takes the
+  `Members` the broker holds in place of its owners. `ParseProjectGroup`
+  parses the group of every role, so a caller that wants an owner must
+  check the role.
 
 ### v0.34.0
 
@@ -621,7 +645,7 @@ A request from the console to a cluster can say who asked. This adds:
   for; `Envelope`, a record with its contract instance in the broker's
   `CONFIG` bucket; `Answer`, with its `State` and `Reason`, which the
   broker sends back; and the enums `Purpose`, contract write, first write,
-  owner change and contract delete, and `Role`, owner only.
+  owner change and contract delete, and `Role`, owner, editor and viewer.
 - The Go package `github.com/holos-run/api/delegation`: `Sign`, `Verify`,
   `Claims.Validate`, `CheckEnvelope`, the claim names, `Lifetime` (10 minutes),
   `ResignPeriod` (3 minutes), `OwnerGroup`, `ClaimersGroup`

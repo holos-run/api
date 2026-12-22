@@ -335,6 +335,14 @@ message Placement {
   // otherwise, and cleared when the cluster becomes unmanaged, since no
   // broker deletes it then.
   google.protobuf.Timestamp purge_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email addresses of the project's owners, editors and viewers who
+  // have no account in the cluster's sign-in service yet, as the cluster's
+  // broker last reported them, sorted. Each gets their role on the cluster
+  // once they have an account with that verified address. They do not hold
+  // the project back. Empty when nobody waits, the broker does not say, or
+  // the caller is neither an owner of the project nor Holos staff.
+  repeated string pending_members = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of PlacementService.GetPlacement.

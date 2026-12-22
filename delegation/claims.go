@@ -46,6 +46,8 @@ const (
 	ClaimExpiry           = "exp"
 	ClaimOwners           = "holos_owners"
 	ClaimOwnersGeneration = "holos_owners_generation"
+	ClaimEditors          = "holos_editors"
+	ClaimViewers          = "holos_viewers"
 	// ClaimPlacementGeneration is the counter of a claim or a release.
 	ClaimPlacementGeneration = "holos_placement_generation"
 	// ClaimAdopt marks a claim whose namespace the broker may adopt.
@@ -85,8 +87,8 @@ const (
 	// PurposeFirstWrite: the first write of a project on a cluster. Its one
 	// group is ClaimersGroup.
 	PurposeFirstWrite Purpose = "first-write"
-	// PurposeOwnerChange: the project's full owners list, with a counter
-	// that only grows. It names no object and carries no group.
+	// PurposeOwnerChange: the project's full lists of owners, editors and
+	// viewers, with one counter that only grows. It names no object and carries no group.
 	PurposeOwnerChange Purpose = "owner-change"
 	// PurposeContractDelete: an owner of the project deletes one contract
 	// instance. Its one group is the project's owner group.
@@ -116,11 +118,18 @@ func (p Purpose) Valid() bool { return slices.Contains(Purposes, p) }
 // Role is a person's role on a project, as a group names it.
 type Role string
 
-// RoleOwner is an owner of the project, direct or inherited.
-const RoleOwner Role = "owner"
+const (
+	// RoleOwner is an owner of the project, direct or inherited. Only an
+	// owner's group may be in a record.
+	RoleOwner Role = "owner"
+	// RoleEditor may change what is in the project, and not its members.
+	RoleEditor Role = "editor"
+	// RoleViewer may see what is in the project, and change nothing.
+	RoleViewer Role = "viewer"
+)
 
-// Roles lists every role.
-var Roles = []Role{RoleOwner}
+// Roles lists every role, highest first.
+var Roles = []Role{RoleOwner, RoleEditor, RoleViewer}
 
 // Valid reports whether r is one of Roles.
 func (r Role) Valid() bool { return slices.Contains(Roles, r) }
@@ -148,7 +157,8 @@ func OwnerGroup(project string) string { return ProjectGroup(project, RoleOwner)
 
 // ParseProjectGroup parses a project role's group. ok is false for any
 // other string, ClaimersGroup included, and for a project that breaks the
-// ID rule or a role that is not known.
+// ID rule or a role that is not known. It parses the group of every role, so
+// a caller that asks for an owner must check the role.
 func ParseProjectGroup(group string) (project string, role Role, ok bool) {
 	parts := strings.Split(group, "/")
 	if len(parts) != 5 || parts[0] != "" || parts[1] != "projects" || parts[3] != "roles" {
@@ -241,6 +251,42 @@ type Claims struct {
 	// has: the broker may adopt a namespace of the project's name that a
 	// person made, when it holds the adoption marker. Absent when false.
 	Adopt bool `json:"holos_adopt,omitempty"`
+	// Editors and Viewers are, in an owner change only, every editor's and
+	// every viewer's email address, in the form of Owners. An address is in
+	// one of the three lists alone. A verifier from before the claims
+	// refuses a record that carries one, so an empty list is absent.
+	Editors []string `json:"holos_editors,omitempty"`
+	Viewers []string `json:"holos_viewers,omitempty"`
+}
+
+// Members are the people of a project by role, each by email address in
+// lower case, in one list alone.
+type Members struct {
+	Owners, Editors, Viewers []string
+}
+
+// SortMembers returns m with each list in lower case, sorted and without
+// repeats, and each address in the list of its highest role alone, as an
+// owner change carries them.
+func SortMembers(m Members) Members {
+	out := Members{Owners: SortOwners(m.Owners)}
+	held := func(e string) bool { return slices.Contains(out.Owners, e) || slices.Contains(out.Editors, e) }
+	out.Editors = slices.DeleteFunc(SortOwners(m.Editors), held)
+	out.Viewers = slices.DeleteFunc(SortOwners(m.Viewers), held)
+	return out
+}
+
+// Equal reports whether m and o hold the same people in the same roles, in
+// any order. A nil list equals an empty one.
+func (m Members) Equal(o Members) bool {
+	return slices.Equal(SortOwners(m.Owners), SortOwners(o.Owners)) &&
+		slices.Equal(SortOwners(m.Editors), SortOwners(o.Editors)) &&
+		slices.Equal(SortOwners(m.Viewers), SortOwners(o.Viewers))
+}
+
+// Members returns the people an owner change lists.
+func (c Claims) Members() Members {
+	return Members{Owners: c.Owners, Editors: c.Editors, Viewers: c.Viewers}
 }
 
 // SetIssueTime sets IssuedAt to t, in whole seconds, and Expiry to
@@ -411,8 +457,8 @@ func (c Claims) validateShape() error {
 	if len(c.Groups) != 1 || c.Groups[0] != want {
 		return fmt.Errorf("groups %q: a %s record holds exactly %q", c.Groups, c.Purpose, want)
 	}
-	if len(c.Owners) != 0 || c.OwnersGeneration != 0 {
-		return fmt.Errorf("a %s record carries no owners", c.Purpose)
+	if err := c.validateNoMembers(); err != nil {
+		return err
 	}
 	if c.PlacementGeneration != 0 {
 		return fmt.Errorf("a %s record carries no placement generation", c.Purpose)
@@ -441,9 +487,21 @@ func (c Claims) validateProjectOnly() error {
 	return nil
 }
 
-func (c Claims) validatePlacementChange() error {
+// validateNoMembers checks a record that is not an owner change, which
+// lists nobody.
+func (c Claims) validateNoMembers() error {
 	if len(c.Owners) != 0 || c.OwnersGeneration != 0 {
 		return fmt.Errorf("a %s record carries no owners", c.Purpose)
+	}
+	if len(c.Editors) != 0 || len(c.Viewers) != 0 {
+		return fmt.Errorf("a %s record carries no editors or viewers", c.Purpose)
+	}
+	return nil
+}
+
+func (c Claims) validatePlacementChange() error {
+	if err := c.validateNoMembers(); err != nil {
+		return err
 	}
 	if c.PlacementGeneration < 1 {
 		return fmt.Errorf("placement generation %d is not 1 or more", c.PlacementGeneration)
@@ -467,12 +525,22 @@ func (c Claims) validateOwnerChange() error {
 	if c.OwnersGeneration < 1 {
 		return fmt.Errorf("owners generation %d is not 1 or more", c.OwnersGeneration)
 	}
-	for i, o := range c.Owners {
-		if err := validEmail(o); err != nil {
-			return fmt.Errorf("owners: %w", err)
-		}
-		if i > 0 && c.Owners[i-1] >= o {
-			return errors.New("owners are not sorted without repeats")
+	role := map[string]string{}
+	for _, l := range []struct {
+		name   string
+		emails []string
+	}{{"owners", c.Owners}, {"editors", c.Editors}, {"viewers", c.Viewers}} {
+		for i, e := range l.emails {
+			if err := validEmail(e); err != nil {
+				return fmt.Errorf("%s: %w", l.name, err)
+			}
+			if i > 0 && l.emails[i-1] >= e {
+				return fmt.Errorf("%s are not sorted without repeats", l.name)
+			}
+			if other, ok := role[e]; ok {
+				return fmt.Errorf("%q is in both %s and %s", e, other, l.name)
+			}
+			role[e] = l.name
 		}
 	}
 	return nil
@@ -506,22 +574,22 @@ func SortOwners(owners []string) []string {
 	return slices.Compact(out)
 }
 
-// CheckOwnerChange reports whether a broker that holds the owners held,
+// CheckOwnerChange reports whether a broker that holds the members held,
 // at the generation heldGeneration, applies the owner change c. It applies
 // one of a higher generation. One of the same generation and the same
-// owners is the change it already applied, replayed: apply is false and
+// members is the change it already applied, replayed: apply is false and
 // the error nil. Any other, an older one or one of the same generation
-// with other owners, wraps ErrCounterStale, so a replayed older list never
-// brings a removed owner back. A broker that holds none passes 0. c must be
+// with other members, wraps ErrCounterStale, so a replayed older list never
+// brings a removed person or role back. A broker that holds none passes 0. c must be
 // an owner change that Verify returned.
-func (c Claims) CheckOwnerChange(heldGeneration int64, held []string) (apply bool, err error) {
+func (c Claims) CheckOwnerChange(heldGeneration int64, held Members) (apply bool, err error) {
 	if c.Purpose != PurposeOwnerChange {
 		return false, fmt.Errorf("%w: %s is not %s", ErrPurposeMismatch, c.Purpose, PurposeOwnerChange)
 	}
 	switch {
 	case c.OwnersGeneration > heldGeneration:
 		return true, nil
-	case c.OwnersGeneration == heldGeneration && slices.Equal(c.Owners, SortOwners(held)):
+	case c.OwnersGeneration == heldGeneration && c.Members().Equal(held):
 		return false, nil
 	}
 	return false, fmt.Errorf("%w: generation %d, and the broker holds %d", ErrCounterStale, c.OwnersGeneration, heldGeneration)
