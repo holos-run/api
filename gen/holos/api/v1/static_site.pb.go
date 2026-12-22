@@ -103,7 +103,8 @@ func (StaticSite_State) EnumDescriptor() ([]byte, []int) {
 
 // StaticSite is a set of files that the cluster serves at a private address.
 // Every member of its project can open it, and so can the people in
-// `viewers`. The files are not a field of it, and no method returns them.
+// `viewers`. Nobody else can, an administrator of the platform included. The
+// files are not a field of it, and no method returns them.
 type StaticSite struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource name of the site, such as

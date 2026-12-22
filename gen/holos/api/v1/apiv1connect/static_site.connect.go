@@ -119,7 +119,10 @@ type StaticSiteServiceClient interface {
 	// Every member of the project can open the site: its owners, its editors
 	// and its viewers. Nobody else can, until AddStaticSiteViewer adds them.
 	// Tell the person who asked for the site who can open it. Only an owner or
-	// an editor of the project may publish.
+	// an editor of the project may publish, and an administrator of the
+	// platform. An administrator who is not a member of the project cannot open
+	// the site either, not even one they published, until they are added. Offer
+	// to add them when they ask to open it.
 	//
 	// To change a site that exists, set `replace`. The new files then replace
 	// all of the old ones in one step, at the same address, so a reader sees
@@ -156,7 +159,8 @@ type StaticSiteServiceClient interface {
 	// not check that the account exists, so give the person who asked the
 	// site's address to send on, and tell them about the account.
 	//
-	// Only an owner or an editor of the project may call it. Adding a person
+	// Only an owner or an editor of the project may call it, and an
+	// administrator of the platform, who can add themselves. Adding a person
 	// who is on the list already succeeds and changes nothing.
 	AddStaticSiteViewer(context.Context, *connect.Request[v1.AddStaticSiteViewerRequest]) (*connect.Response[v1.StaticSite], error)
 	// Takes one person off the extra viewers of a static site, by email
@@ -306,7 +310,10 @@ type StaticSiteServiceHandler interface {
 	// Every member of the project can open the site: its owners, its editors
 	// and its viewers. Nobody else can, until AddStaticSiteViewer adds them.
 	// Tell the person who asked for the site who can open it. Only an owner or
-	// an editor of the project may publish.
+	// an editor of the project may publish, and an administrator of the
+	// platform. An administrator who is not a member of the project cannot open
+	// the site either, not even one they published, until they are added. Offer
+	// to add them when they ask to open it.
 	//
 	// To change a site that exists, set `replace`. The new files then replace
 	// all of the old ones in one step, at the same address, so a reader sees
@@ -343,7 +350,8 @@ type StaticSiteServiceHandler interface {
 	// not check that the account exists, so give the person who asked the
 	// site's address to send on, and tell them about the account.
 	//
-	// Only an owner or an editor of the project may call it. Adding a person
+	// Only an owner or an editor of the project may call it, and an
+	// administrator of the platform, who can add themselves. Adding a person
 	// who is on the list already succeeds and changes nothing.
 	AddStaticSiteViewer(context.Context, *connect.Request[v1.AddStaticSiteViewerRequest]) (*connect.Response[v1.StaticSite], error)
 	// Takes one person off the extra viewers of a static site, by email
