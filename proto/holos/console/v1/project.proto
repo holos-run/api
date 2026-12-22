@@ -53,8 +53,12 @@ service ProjectService {
   }
 
   // Updates a project. Only `display_name` and `billing_account` can be
-  // changed. Only Holos staff may call it. Other callers are refused with
-  // PERMISSION_DENIED.
+  // changed; the ID never changes.
+  //
+  // The project's owners, direct or inherited, and Holos staff may change
+  // `display_name`. Only Holos staff may change `billing_account`. An update
+  // that names a field the caller may not change is refused with
+  // PERMISSION_DENIED, and changes nothing.
   rpc UpdateProject(UpdateProjectRequest) returns (Project) {
     option (google.api.http) = {
       patch: "/v1/{project.name=projects/*}"
@@ -471,6 +475,11 @@ message ClaimProjectRequest {
   // organization. Empty makes the project, when it does not exist, on no
   // cluster.
   repeated string cluster_ids = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The display_name of a new project, such as `Static Site Testing`, up to
+  // 63 characters. Any longer is refused with INVALID_ARGUMENT. On a project
+  // that exists it is ignored: UpdateProject renames it.
+  string display_name = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of ProjectService.ReleaseProject.

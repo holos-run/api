@@ -85,8 +85,12 @@ type ProjectServiceClient interface {
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
-	// changed. Only Holos staff may call it. Other callers are refused with
-	// PERMISSION_DENIED.
+	// changed; the ID never changes.
+	//
+	// The project's owners, direct or inherited, and Holos staff may change
+	// `display_name`. Only Holos staff may change `billing_account`. An update
+	// that names a field the caller may not change is refused with
+	// PERMISSION_DENIED, and changes nothing.
 	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Deletes a project. The delete is soft: the project is kept, with
 	// delete_time set, so its usage up to the delete can still be queried and
@@ -333,8 +337,12 @@ type ProjectServiceHandler interface {
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
 	// Updates a project. Only `display_name` and `billing_account` can be
-	// changed. Only Holos staff may call it. Other callers are refused with
-	// PERMISSION_DENIED.
+	// changed; the ID never changes.
+	//
+	// The project's owners, direct or inherited, and Holos staff may change
+	// `display_name`. Only Holos staff may change `billing_account`. An update
+	// that names a field the caller may not change is refused with
+	// PERMISSION_DENIED, and changes nothing.
 	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
 	// Deletes a project. The delete is soft: the project is kept, with
 	// delete_time set, so its usage up to the delete can still be queried and

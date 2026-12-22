@@ -737,7 +737,11 @@ type ClaimProjectRequest struct {
 	// not their full names. The server reads each in the project's
 	// organization. Empty makes the project, when it does not exist, on no
 	// cluster.
-	ClusterIds    []string `protobuf:"bytes,4,rep,name=cluster_ids,json=clusterIds,proto3" json:"cluster_ids,omitempty"`
+	ClusterIds []string `protobuf:"bytes,4,rep,name=cluster_ids,json=clusterIds,proto3" json:"cluster_ids,omitempty"`
+	// The display_name of a new project, such as `Static Site Testing`, up to
+	// 63 characters. Any longer is refused with INVALID_ARGUMENT. On a project
+	// that exists it is ignored: UpdateProject renames it.
+	DisplayName   string `protobuf:"bytes,5,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -798,6 +802,13 @@ func (x *ClaimProjectRequest) GetClusterIds() []string {
 		return x.ClusterIds
 	}
 	return nil
+}
+
+func (x *ClaimProjectRequest) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
 }
 
 // The request of ProjectService.ReleaseProject.
@@ -1051,7 +1062,7 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\x05force\x18\x02 \x01(\bB\x06\xe2A\x01\x01\x18\x01R\x05force\"P\n" +
 	"\x16UndeleteProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ProjectR\x04name\"\x89\x02\n" +
+	"\x19console.holos.run/ProjectR\x04name\"\xb2\x02\n" +
 	"\x13ClaimProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\x04name\x12?\n" +
@@ -1060,7 +1071,8 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\x0fbilling_account\x18\x03 \x01(\tB)\xe2A\x01\x01\xfaA\"\n" +
 	" console.holos.run/BillingAccountR\x0ebillingAccount\x12%\n" +
 	"\vcluster_ids\x18\x04 \x03(\tB\x04\xe2A\x01\x01R\n" +
-	"clusterIds\"v\n" +
+	"clusterIds\x12'\n" +
+	"\fdisplay_name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\"v\n" +
 	"\x15ReleaseProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\x04name\x12%\n" +
