@@ -38,7 +38,9 @@ func PurposeFromProto(p delegationv1.Purpose) (Purpose, error) {
 }
 
 var roleProto = map[Role]delegationv1.Role{
-	RoleOwner: delegationv1.Role_ROLE_OWNER,
+	RoleOwner:  delegationv1.Role_ROLE_OWNER,
+	RoleEditor: delegationv1.Role_ROLE_EDITOR,
+	RoleViewer: delegationv1.Role_ROLE_VIEWER,
 }
 
 // Proto returns the role's proto enum, ROLE_UNSPECIFIED for a role that is
@@ -97,6 +99,8 @@ func (c Claims) Proto() *delegationv1.Claims {
 		OwnersGeneration:    c.OwnersGeneration,
 		PlacementGeneration: c.PlacementGeneration,
 		Adopt:               c.Adopt,
+		Editors:             slices.Clone(c.Editors),
+		Viewers:             slices.Clone(c.Viewers),
 	}
 }
 
@@ -125,6 +129,8 @@ func ClaimsFromProto(m *delegationv1.Claims) (Claims, error) {
 		OwnersGeneration:    m.GetOwnersGeneration(),
 		PlacementGeneration: m.GetPlacementGeneration(),
 		Adopt:               m.GetAdopt(),
+		Editors:             slices.Clone(m.GetEditors()),
+		Viewers:             slices.Clone(m.GetViewers()),
 	}
 	return c, nil
 }

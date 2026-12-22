@@ -14,6 +14,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -27,8 +28,11 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// ProjectRole is a role a person holds on a project. More roles may be
-// added.
+// ProjectRole is a role a person holds on a project, highest first: an
+// owner may do what an editor may, and an editor what a viewer may. Only an
+// owner changes the project in the console and through a cluster's broker;
+// an editor and a viewer hold their role on the project's clusters. More
+// roles may be added.
 type ProjectRole int32
 
 const (
@@ -36,6 +40,12 @@ const (
 	ProjectRole_PROJECT_ROLE_UNSPECIFIED ProjectRole = 0
 	// An owner manages the project: its agent, its members and its deletion.
 	ProjectRole_PROJECT_ROLE_OWNER ProjectRole = 1
+	// An editor changes what is in the project on its clusters, such as
+	// publishing its static sites, and not its members or its deletion.
+	ProjectRole_PROJECT_ROLE_EDITOR ProjectRole = 2
+	// A viewer sees what is in the project on its clusters, and changes
+	// nothing. A viewer can open every static site of the project.
+	ProjectRole_PROJECT_ROLE_VIEWER ProjectRole = 3
 )
 
 // Enum value maps for ProjectRole.
@@ -43,10 +53,14 @@ var (
 	ProjectRole_name = map[int32]string{
 		0: "PROJECT_ROLE_UNSPECIFIED",
 		1: "PROJECT_ROLE_OWNER",
+		2: "PROJECT_ROLE_EDITOR",
+		3: "PROJECT_ROLE_VIEWER",
 	}
 	ProjectRole_value = map[string]int32{
 		"PROJECT_ROLE_UNSPECIFIED": 0,
 		"PROJECT_ROLE_OWNER":       1,
+		"PROJECT_ROLE_EDITOR":      2,
+		"PROJECT_ROLE_VIEWER":      3,
 	}
 )
 
@@ -146,8 +160,9 @@ type ProjectMember struct {
 	// The email address of the person. On create it names the person, who
 	// must be an active member of the project's organization.
 	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	// The role of the person on the project. On create, only
-	// PROJECT_ROLE_OWNER is allowed.
+	// The role of the person on the project: the highest among their direct
+	// and inherited grants. On create and update, the role of the direct
+	// grant.
 	Role ProjectRole `protobuf:"varint,4,opt,name=role,proto3,enum=holos.console.v1.ProjectRole" json:"role,omitempty"`
 	// Where the grant comes from.
 	Source ProjectMember_Source `protobuf:"varint,5,opt,name=source,proto3,enum=holos.console.v1.ProjectMember_Source" json:"source,omitempty"`
@@ -481,6 +496,63 @@ func (x *CreateProjectMemberRequest) GetProjectMember() *ProjectMember {
 	return nil
 }
 
+// The request of ProjectMemberService.UpdateProjectMember.
+type UpdateProjectMemberRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The project member to update. Its name names it. Fields other than role
+	// are ignored unless update_mask names them.
+	ProjectMember *ProjectMember `protobuf:"bytes,1,opt,name=project_member,json=projectMember,proto3" json:"project_member,omitempty"`
+	// The fields to change. Only `role` can be changed; any other path is
+	// refused with INVALID_ARGUMENT. Unset means `role`.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProjectMemberRequest) Reset() {
+	*x = UpdateProjectMemberRequest{}
+	mi := &file_holos_console_v1_project_member_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProjectMemberRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProjectMemberRequest) ProtoMessage() {}
+
+func (x *UpdateProjectMemberRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_member_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProjectMemberRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProjectMemberRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_member_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateProjectMemberRequest) GetProjectMember() *ProjectMember {
+	if x != nil {
+		return x.ProjectMember
+	}
+	return nil
+}
+
+func (x *UpdateProjectMemberRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
 // The request of ProjectMemberService.DeleteProjectMember.
 type DeleteProjectMemberRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -493,7 +565,7 @@ type DeleteProjectMemberRequest struct {
 
 func (x *DeleteProjectMemberRequest) Reset() {
 	*x = DeleteProjectMemberRequest{}
-	mi := &file_holos_console_v1_project_member_proto_msgTypes[5]
+	mi := &file_holos_console_v1_project_member_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -505,7 +577,7 @@ func (x *DeleteProjectMemberRequest) String() string {
 func (*DeleteProjectMemberRequest) ProtoMessage() {}
 
 func (x *DeleteProjectMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_project_member_proto_msgTypes[5]
+	mi := &file_holos_console_v1_project_member_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -518,7 +590,7 @@ func (x *DeleteProjectMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProjectMemberRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProjectMemberRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_project_member_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_project_member_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeleteProjectMemberRequest) GetName() string {
@@ -532,7 +604,7 @@ var File_holos_console_v1_project_member_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_project_member_proto_rawDesc = "" +
 	"\n" +
-	"%holos/console/v1/project_member.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaf\x04\n" +
+	"%holos/console/v1/project_member.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaf\x04\n" +
 	"\rProjectMember\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1d\n" +
 	"\auser_id\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x06userId\x12\x1b\n" +
@@ -561,17 +633,24 @@ const file_holos_console_v1_project_member_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xac\x01\n" +
 	"\x1aCreateProjectMemberRequest\x12@\n" +
 	"\x06parent\x18\x01 \x01(\tB(\xe2A\x01\x02\xfaA!\x12\x1fconsole.holos.run/ProjectMemberR\x06parent\x12L\n" +
-	"\x0eproject_member\x18\x02 \x01(\v2\x1f.holos.console.v1.ProjectMemberB\x04\xe2A\x01\x02R\rprojectMember\"Z\n" +
+	"\x0eproject_member\x18\x02 \x01(\v2\x1f.holos.console.v1.ProjectMemberB\x04\xe2A\x01\x02R\rprojectMember\"\xad\x01\n" +
+	"\x1aUpdateProjectMemberRequest\x12L\n" +
+	"\x0eproject_member\x18\x01 \x01(\v2\x1f.holos.console.v1.ProjectMemberB\x04\xe2A\x01\x02R\rprojectMember\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask\"Z\n" +
 	"\x1aDeleteProjectMemberRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xe2A\x01\x02\xfaA!\n" +
-	"\x1fconsole.holos.run/ProjectMemberR\x04name*C\n" +
+	"\x1fconsole.holos.run/ProjectMemberR\x04name*u\n" +
 	"\vProjectRole\x12\x1c\n" +
 	"\x18PROJECT_ROLE_UNSPECIFIED\x10\x00\x12\x16\n" +
-	"\x12PROJECT_ROLE_OWNER\x10\x012\xa9\x05\n" +
+	"\x12PROJECT_ROLE_OWNER\x10\x01\x12\x17\n" +
+	"\x13PROJECT_ROLE_EDITOR\x10\x02\x12\x17\n" +
+	"\x13PROJECT_ROLE_VIEWER\x10\x032\xf5\x06\n" +
 	"\x14ProjectMemberService\x12\x8e\x01\n" +
 	"\x10GetProjectMember\x12).holos.console.v1.GetProjectMemberRequest\x1a\x1f.holos.console.v1.ProjectMember\".\xdaA\x04name\x82\xd3\xe4\x93\x02!\x12\x1f/v1/{name=projects/*/members/*}\x12\xa1\x01\n" +
 	"\x12ListProjectMembers\x12+.holos.console.v1.ListProjectMembersRequest\x1a,.holos.console.v1.ListProjectMembersResponse\"0\xdaA\x06parent\x82\xd3\xe4\x93\x02!\x12\x1f/v1/{parent=projects/*}/members\x12\xb5\x01\n" +
-	"\x13CreateProjectMember\x12,.holos.console.v1.CreateProjectMemberRequest\x1a\x1f.holos.console.v1.ProjectMember\"O\xdaA\x15parent,project_member\x82\xd3\xe4\x93\x021:\x0eproject_member\"\x1f/v1/{parent=projects/*}/members\x12\x8b\x01\n" +
+	"\x13CreateProjectMember\x12,.holos.console.v1.CreateProjectMemberRequest\x1a\x1f.holos.console.v1.ProjectMember\"O\xdaA\x15parent,project_member\x82\xd3\xe4\x93\x021:\x0eproject_member\"\x1f/v1/{parent=projects/*}/members\x12\xc9\x01\n" +
+	"\x13UpdateProjectMember\x12,.holos.console.v1.UpdateProjectMemberRequest\x1a\x1f.holos.console.v1.ProjectMember\"c\xdaA\x1aproject_member,update_mask\x82\xd3\xe4\x93\x02@:\x0eproject_member2./v1/{project_member.name=projects/*/members/*}\x12\x8b\x01\n" +
 	"\x13DeleteProjectMember\x12,.holos.console.v1.DeleteProjectMemberRequest\x1a\x16.google.protobuf.Empty\".\xdaA\x04name\x82\xd3\xe4\x93\x02!*\x1f/v1/{name=projects/*/members/*}\x1a\x16\xcaA\x13console.holos.buildBe\n" +
 	"\x14run.holos.console.v1B\x12ProjectMemberProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
@@ -588,7 +667,7 @@ func file_holos_console_v1_project_member_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_console_v1_project_member_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_holos_console_v1_project_member_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_holos_console_v1_project_member_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_holos_console_v1_project_member_proto_goTypes = []any{
 	(ProjectRole)(0),                   // 0: holos.console.v1.ProjectRole
 	(ProjectMember_Source)(0),          // 1: holos.console.v1.ProjectMember.Source
@@ -597,29 +676,35 @@ var file_holos_console_v1_project_member_proto_goTypes = []any{
 	(*ListProjectMembersRequest)(nil),  // 4: holos.console.v1.ListProjectMembersRequest
 	(*ListProjectMembersResponse)(nil), // 5: holos.console.v1.ListProjectMembersResponse
 	(*CreateProjectMemberRequest)(nil), // 6: holos.console.v1.CreateProjectMemberRequest
-	(*DeleteProjectMemberRequest)(nil), // 7: holos.console.v1.DeleteProjectMemberRequest
-	(*timestamppb.Timestamp)(nil),      // 8: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),              // 9: google.protobuf.Empty
+	(*UpdateProjectMemberRequest)(nil), // 7: holos.console.v1.UpdateProjectMemberRequest
+	(*DeleteProjectMemberRequest)(nil), // 8: holos.console.v1.DeleteProjectMemberRequest
+	(*timestamppb.Timestamp)(nil),      // 9: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),      // 10: google.protobuf.FieldMask
+	(*emptypb.Empty)(nil),              // 11: google.protobuf.Empty
 }
 var file_holos_console_v1_project_member_proto_depIdxs = []int32{
-	0, // 0: holos.console.v1.ProjectMember.role:type_name -> holos.console.v1.ProjectRole
-	1, // 1: holos.console.v1.ProjectMember.source:type_name -> holos.console.v1.ProjectMember.Source
-	8, // 2: holos.console.v1.ProjectMember.create_time:type_name -> google.protobuf.Timestamp
-	2, // 3: holos.console.v1.ListProjectMembersResponse.project_members:type_name -> holos.console.v1.ProjectMember
-	2, // 4: holos.console.v1.CreateProjectMemberRequest.project_member:type_name -> holos.console.v1.ProjectMember
-	3, // 5: holos.console.v1.ProjectMemberService.GetProjectMember:input_type -> holos.console.v1.GetProjectMemberRequest
-	4, // 6: holos.console.v1.ProjectMemberService.ListProjectMembers:input_type -> holos.console.v1.ListProjectMembersRequest
-	6, // 7: holos.console.v1.ProjectMemberService.CreateProjectMember:input_type -> holos.console.v1.CreateProjectMemberRequest
-	7, // 8: holos.console.v1.ProjectMemberService.DeleteProjectMember:input_type -> holos.console.v1.DeleteProjectMemberRequest
-	2, // 9: holos.console.v1.ProjectMemberService.GetProjectMember:output_type -> holos.console.v1.ProjectMember
-	5, // 10: holos.console.v1.ProjectMemberService.ListProjectMembers:output_type -> holos.console.v1.ListProjectMembersResponse
-	2, // 11: holos.console.v1.ProjectMemberService.CreateProjectMember:output_type -> holos.console.v1.ProjectMember
-	9, // 12: holos.console.v1.ProjectMemberService.DeleteProjectMember:output_type -> google.protobuf.Empty
-	9, // [9:13] is the sub-list for method output_type
-	5, // [5:9] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	0,  // 0: holos.console.v1.ProjectMember.role:type_name -> holos.console.v1.ProjectRole
+	1,  // 1: holos.console.v1.ProjectMember.source:type_name -> holos.console.v1.ProjectMember.Source
+	9,  // 2: holos.console.v1.ProjectMember.create_time:type_name -> google.protobuf.Timestamp
+	2,  // 3: holos.console.v1.ListProjectMembersResponse.project_members:type_name -> holos.console.v1.ProjectMember
+	2,  // 4: holos.console.v1.CreateProjectMemberRequest.project_member:type_name -> holos.console.v1.ProjectMember
+	2,  // 5: holos.console.v1.UpdateProjectMemberRequest.project_member:type_name -> holos.console.v1.ProjectMember
+	10, // 6: holos.console.v1.UpdateProjectMemberRequest.update_mask:type_name -> google.protobuf.FieldMask
+	3,  // 7: holos.console.v1.ProjectMemberService.GetProjectMember:input_type -> holos.console.v1.GetProjectMemberRequest
+	4,  // 8: holos.console.v1.ProjectMemberService.ListProjectMembers:input_type -> holos.console.v1.ListProjectMembersRequest
+	6,  // 9: holos.console.v1.ProjectMemberService.CreateProjectMember:input_type -> holos.console.v1.CreateProjectMemberRequest
+	7,  // 10: holos.console.v1.ProjectMemberService.UpdateProjectMember:input_type -> holos.console.v1.UpdateProjectMemberRequest
+	8,  // 11: holos.console.v1.ProjectMemberService.DeleteProjectMember:input_type -> holos.console.v1.DeleteProjectMemberRequest
+	2,  // 12: holos.console.v1.ProjectMemberService.GetProjectMember:output_type -> holos.console.v1.ProjectMember
+	5,  // 13: holos.console.v1.ProjectMemberService.ListProjectMembers:output_type -> holos.console.v1.ListProjectMembersResponse
+	2,  // 14: holos.console.v1.ProjectMemberService.CreateProjectMember:output_type -> holos.console.v1.ProjectMember
+	2,  // 15: holos.console.v1.ProjectMemberService.UpdateProjectMember:output_type -> holos.console.v1.ProjectMember
+	11, // 16: holos.console.v1.ProjectMemberService.DeleteProjectMember:output_type -> google.protobuf.Empty
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_project_member_proto_init() }
@@ -633,7 +718,7 @@ func file_holos_console_v1_project_member_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_project_member_proto_rawDesc), len(file_holos_console_v1_project_member_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

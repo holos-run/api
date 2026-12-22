@@ -46,6 +46,9 @@ const (
 	// ProjectMemberServiceCreateProjectMemberProcedure is the fully-qualified name of the
 	// ProjectMemberService's CreateProjectMember RPC.
 	ProjectMemberServiceCreateProjectMemberProcedure = "/holos.console.v1.ProjectMemberService/CreateProjectMember"
+	// ProjectMemberServiceUpdateProjectMemberProcedure is the fully-qualified name of the
+	// ProjectMemberService's UpdateProjectMember RPC.
+	ProjectMemberServiceUpdateProjectMemberProcedure = "/holos.console.v1.ProjectMemberService/UpdateProjectMember"
 	// ProjectMemberServiceDeleteProjectMemberProcedure is the fully-qualified name of the
 	// ProjectMemberService's DeleteProjectMember RPC.
 	ProjectMemberServiceDeleteProjectMemberProcedure = "/holos.console.v1.ProjectMemberService/DeleteProjectMember"
@@ -65,11 +68,19 @@ type ProjectMemberServiceClient interface {
 	// Grants a person a role on a project directly. The person is named by
 	// email, and must be an active member of the project's organization; any
 	// other person is refused with FAILED_PRECONDITION. A person who already
-	// holds a direct grant on the project is refused with ALREADY_EXISTS. An
-	// owner of the organization, who holds an inherited grant, may be given a
-	// direct grant too, so that they keep the role if they stop owning the
-	// organization.
+	// holds a direct grant on the project, of any role, is refused with
+	// ALREADY_EXISTS; UpdateProjectMember changes its role. An owner of the
+	// organization, who holds an inherited grant, may be given a direct grant
+	// as an owner too, so that they keep the role if they stop owning the
+	// organization. Giving them a lower role would change nothing, and is
+	// refused with FAILED_PRECONDITION.
 	CreateProjectMember(context.Context, *connect.Request[v1.CreateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error)
+	// Changes the role of a person's direct grant on a project. Only role can
+	// be changed. The same role again changes nothing. A person who holds only
+	// an inherited grant is refused with FAILED_PRECONDITION, as
+	// DeleteProjectMember refuses them, and so is a role lower than owner for
+	// an owner of the organization, since they own every project in it.
+	UpdateProjectMember(context.Context, *connect.Request[v1.UpdateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error)
 	// Takes away a person's direct grant on a project. A person who holds only
 	// an inherited grant is refused with FAILED_PRECONDITION, and the error
 	// names the organization the grant comes from; MemberService.UpdateMember
@@ -106,6 +117,12 @@ func NewProjectMemberServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(projectMemberServiceMethods.ByName("CreateProjectMember")),
 			connect.WithClientOptions(opts...),
 		),
+		updateProjectMember: connect.NewClient[v1.UpdateProjectMemberRequest, v1.ProjectMember](
+			httpClient,
+			baseURL+ProjectMemberServiceUpdateProjectMemberProcedure,
+			connect.WithSchema(projectMemberServiceMethods.ByName("UpdateProjectMember")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteProjectMember: connect.NewClient[v1.DeleteProjectMemberRequest, emptypb.Empty](
 			httpClient,
 			baseURL+ProjectMemberServiceDeleteProjectMemberProcedure,
@@ -120,6 +137,7 @@ type projectMemberServiceClient struct {
 	getProjectMember    *connect.Client[v1.GetProjectMemberRequest, v1.ProjectMember]
 	listProjectMembers  *connect.Client[v1.ListProjectMembersRequest, v1.ListProjectMembersResponse]
 	createProjectMember *connect.Client[v1.CreateProjectMemberRequest, v1.ProjectMember]
+	updateProjectMember *connect.Client[v1.UpdateProjectMemberRequest, v1.ProjectMember]
 	deleteProjectMember *connect.Client[v1.DeleteProjectMemberRequest, emptypb.Empty]
 }
 
@@ -136,6 +154,11 @@ func (c *projectMemberServiceClient) ListProjectMembers(ctx context.Context, req
 // CreateProjectMember calls holos.console.v1.ProjectMemberService.CreateProjectMember.
 func (c *projectMemberServiceClient) CreateProjectMember(ctx context.Context, req *connect.Request[v1.CreateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error) {
 	return c.createProjectMember.CallUnary(ctx, req)
+}
+
+// UpdateProjectMember calls holos.console.v1.ProjectMemberService.UpdateProjectMember.
+func (c *projectMemberServiceClient) UpdateProjectMember(ctx context.Context, req *connect.Request[v1.UpdateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error) {
+	return c.updateProjectMember.CallUnary(ctx, req)
 }
 
 // DeleteProjectMember calls holos.console.v1.ProjectMemberService.DeleteProjectMember.
@@ -158,11 +181,19 @@ type ProjectMemberServiceHandler interface {
 	// Grants a person a role on a project directly. The person is named by
 	// email, and must be an active member of the project's organization; any
 	// other person is refused with FAILED_PRECONDITION. A person who already
-	// holds a direct grant on the project is refused with ALREADY_EXISTS. An
-	// owner of the organization, who holds an inherited grant, may be given a
-	// direct grant too, so that they keep the role if they stop owning the
-	// organization.
+	// holds a direct grant on the project, of any role, is refused with
+	// ALREADY_EXISTS; UpdateProjectMember changes its role. An owner of the
+	// organization, who holds an inherited grant, may be given a direct grant
+	// as an owner too, so that they keep the role if they stop owning the
+	// organization. Giving them a lower role would change nothing, and is
+	// refused with FAILED_PRECONDITION.
 	CreateProjectMember(context.Context, *connect.Request[v1.CreateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error)
+	// Changes the role of a person's direct grant on a project. Only role can
+	// be changed. The same role again changes nothing. A person who holds only
+	// an inherited grant is refused with FAILED_PRECONDITION, as
+	// DeleteProjectMember refuses them, and so is a role lower than owner for
+	// an owner of the organization, since they own every project in it.
+	UpdateProjectMember(context.Context, *connect.Request[v1.UpdateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error)
 	// Takes away a person's direct grant on a project. A person who holds only
 	// an inherited grant is refused with FAILED_PRECONDITION, and the error
 	// names the organization the grant comes from; MemberService.UpdateMember
@@ -195,6 +226,12 @@ func NewProjectMemberServiceHandler(svc ProjectMemberServiceHandler, opts ...con
 		connect.WithSchema(projectMemberServiceMethods.ByName("CreateProjectMember")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectMemberServiceUpdateProjectMemberHandler := connect.NewUnaryHandler(
+		ProjectMemberServiceUpdateProjectMemberProcedure,
+		svc.UpdateProjectMember,
+		connect.WithSchema(projectMemberServiceMethods.ByName("UpdateProjectMember")),
+		connect.WithHandlerOptions(opts...),
+	)
 	projectMemberServiceDeleteProjectMemberHandler := connect.NewUnaryHandler(
 		ProjectMemberServiceDeleteProjectMemberProcedure,
 		svc.DeleteProjectMember,
@@ -209,6 +246,8 @@ func NewProjectMemberServiceHandler(svc ProjectMemberServiceHandler, opts ...con
 			projectMemberServiceListProjectMembersHandler.ServeHTTP(w, r)
 		case ProjectMemberServiceCreateProjectMemberProcedure:
 			projectMemberServiceCreateProjectMemberHandler.ServeHTTP(w, r)
+		case ProjectMemberServiceUpdateProjectMemberProcedure:
+			projectMemberServiceUpdateProjectMemberHandler.ServeHTTP(w, r)
 		case ProjectMemberServiceDeleteProjectMemberProcedure:
 			projectMemberServiceDeleteProjectMemberHandler.ServeHTTP(w, r)
 		default:
@@ -230,6 +269,10 @@ func (UnimplementedProjectMemberServiceHandler) ListProjectMembers(context.Conte
 
 func (UnimplementedProjectMemberServiceHandler) CreateProjectMember(context.Context, *connect.Request[v1.CreateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectMemberService.CreateProjectMember is not implemented"))
+}
+
+func (UnimplementedProjectMemberServiceHandler) UpdateProjectMember(context.Context, *connect.Request[v1.UpdateProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectMemberService.UpdateProjectMember is not implemented"))
 }
 
 func (UnimplementedProjectMemberServiceHandler) DeleteProjectMember(context.Context, *connect.Request[v1.DeleteProjectMemberRequest]) (*connect.Response[emptypb.Empty], error) {

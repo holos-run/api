@@ -161,7 +161,7 @@ func (*PlacementRecord_Release) isPlacementRecord_Record() {}
 //
 // On a placement the broker released and has not deleted, a claim with a
 // higher placement_generation restores it: the broker clears the delete
-// time on the root, restores the owners' bindings and seeds a fresh agent.
+// time on the root, restores the members' bindings and seeds a fresh agent.
 //
 // A claim whose record carries `holos_adopt` hands over a placement made
 // while the cluster was unmanaged, after an owner confirmed it with
@@ -253,7 +253,7 @@ func (x *ClaimRecord) GetFirstWrite() *v1.Envelope {
 }
 
 // ReleaseRecord tells a cluster's broker that a project is released from
-// the cluster. The broker cuts access at once: it removes the owners'
+// the cluster. The broker cuts access at once: it removes the members'
 // bindings, stops the seeded agent and stamps the delete time on the root,
 // the end of the hold its claim policy sets, then reports RELEASED. When
 // the hold ends it deletes the root, kro deletes the namespace, and it
@@ -359,9 +359,14 @@ type PlacementReport struct {
 	// For DELETED, when it deleted it. Unset for every other state.
 	PurgeTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=purge_time,json=purgeTime,proto3" json:"purge_time,omitempty"`
 	// When the broker made the report, by the broker's clock.
-	ReportTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ReportTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	// For READY, the email addresses of the project's owners, editors and
+	// viewers who have no account in the cluster's sign-in service yet, in
+	// lower case, sorted and without repeats. Each report replaces the list,
+	// so the broker reports again when it changes. Empty when nobody waits.
+	PendingMembers []string `protobuf:"bytes,8,rep,name=pending_members,json=pendingMembers,proto3" json:"pending_members,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PlacementReport) Reset() {
@@ -439,6 +444,13 @@ func (x *PlacementReport) GetPurgeTime() *timestamppb.Timestamp {
 func (x *PlacementReport) GetReportTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ReportTime
+	}
+	return nil
+}
+
+func (x *PlacementReport) GetPendingMembers() []string {
+	if x != nil {
+		return x.PendingMembers
 	}
 	return nil
 }
@@ -667,7 +679,7 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\vfirst_write\x18\x02 \x01(\v2%.holos.console.delegation.v1.EnvelopeB\x04\xe2A\x01\x02R\n" +
 	"firstWrite\"-\n" +
 	"\rReleaseRecord\x12\x1c\n" +
-	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\"\xb3\x03\n" +
+	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\"\xe2\x03\n" +
 	"\x0fPlacementReport\x12B\n" +
 	"\tplacement\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bconsole.holos.run/PlacementR\tplacement\x127\n" +
@@ -678,7 +690,8 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\n" +
 	"purge_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\tpurgeTime\x12A\n" +
 	"\vreport_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
-	"reportTime\"\xf6\x02\n" +
+	"reportTime\x12-\n" +
+	"\x0fpending_members\x18\b \x03(\tB\x04\xe2A\x01\x01R\x0ependingMembers\"\xf6\x02\n" +
 	"\x0fEmergencyUpdate\x12)\n" +
 	"\tupdate_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\bupdateId\x12\x1a\n" +
 	"\x05image\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05image\x12'\n" +
