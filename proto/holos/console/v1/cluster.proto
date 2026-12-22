@@ -390,6 +390,12 @@ message ClaimPolicy {
   // change it signs for such a broker, so they have no access there until
   // the broker is updated.
   repeated ProjectRole project_roles = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the broker keeps a project's name and description on the
+  // project's namespace, as the annotations `holos.run/display-name` and
+  // `holos.run/description`. False for a broker from before them. The
+  // console leaves both out of the owner change it signs for such a broker.
+  bool project_details = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.
