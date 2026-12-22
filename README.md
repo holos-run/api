@@ -79,7 +79,7 @@ client reads.
 | ClaimPolicy | `organizations/{organization}/clusters/{cluster}/claimPolicy`, a singleton | Get, read only |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
-| Project | `projects/{project}` | Get, List, Update (staff), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
+| Project | `projects/{project}` | Get, List, Update (`billing_account` staff only), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
 | ProjectMember | `projects/{project}/members/{member}` | Get, List, Create, Delete |
 | Placement | `projects/{project}/placements/{placement}` | Get, List, ConfirmPlacement, MintSeedToken (broker) |
 | BillingAccount | `billingAccounts/{billing_account}` | Get, List, Create (staff) |
@@ -510,6 +510,18 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.36.0
+
+A project keeps the name a person gives it, and says what it is for. Every
+change is additive:
+
+- `Project.description`, up to 500 characters of plain text.
+- `ClaimProjectRequest.display_name` and `description`, of a new project. A claim
+  could not carry a name since v0.21.0 removed `CreateProject`.
+- An owner of a project, direct or inherited, may change its
+  `display_name` and `description` with `UpdateProject`. Only Holos staff
+  could call it before, and `billing_account` is still theirs alone.
 
 ### v0.35.0
 

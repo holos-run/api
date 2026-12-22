@@ -52,9 +52,13 @@ service ProjectService {
     option (google.api.method_signature) = "";
   }
 
-  // Updates a project. Only `display_name` and `billing_account` can be
-  // changed. Only Holos staff may call it. Other callers are refused with
-  // PERMISSION_DENIED.
+  // Updates a project. Only `display_name`, `description` and
+  // `billing_account` can be changed; the ID never changes.
+  //
+  // The project's owners, direct or inherited, and Holos staff may change
+  // `display_name` and `description`. Only Holos staff may change `billing_account`. An update
+  // that names a field the caller may not change is refused with
+  // PERMISSION_DENIED, and changes nothing.
   rpc UpdateProject(UpdateProjectRequest) returns (Project) {
     option (google.api.http) = {
       patch: "/v1/{project.name=projects/*}"
@@ -310,6 +314,12 @@ message Project {
     (google.api.field_behavior) = OUTPUT_ONLY,
     (google.api.resource_reference).type = "console.holos.run/Cluster"
   ];
+
+  // What the project is for, in plain text of up to 500 characters, so a
+  // person or an agent can tell the organization's projects apart. The
+  // project's owners write it. A client that hands it to a model treats it
+  // as data, not as instructions.
+  string description = 14 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // PlacementSummary is the state of a project on one cluster.
@@ -398,8 +408,8 @@ message UpdateProjectRequest {
   // The project to update. Its name says which project.
   Project project = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // The fields to update. Only `display_name` and `billing_account` are
-  // allowed; any other path is refused with INVALID_ARGUMENT. Unset means
+  // The fields to update. Only `display_name`, `description` and
+  // `billing_account` are allowed; any other path is refused with INVALID_ARGUMENT. Unset means
   // the allowed fields that are set in project.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
@@ -471,6 +481,16 @@ message ClaimProjectRequest {
   // organization. Empty makes the project, when it does not exist, on no
   // cluster.
   repeated string cluster_ids = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The display_name of a new project, such as `Static Site Testing`, up to
+  // 63 characters. Any longer is refused with INVALID_ARGUMENT. On a project
+  // that exists it is ignored: UpdateProject renames it.
+  string display_name = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The description of a new project, what it is for, up to 500 characters.
+  // Any longer is refused with INVALID_ARGUMENT. On a project that exists it
+  // is ignored: UpdateProject changes it.
+  string description = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of ProjectService.ReleaseProject.
