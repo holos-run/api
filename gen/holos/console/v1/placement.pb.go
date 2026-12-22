@@ -307,7 +307,8 @@ type Placement struct {
 	// have no account in the cluster's sign-in service yet, as the cluster's
 	// broker last reported them, sorted. Each gets their role on the cluster
 	// once they have an account with that verified address. They do not hold
-	// the project back. Empty when nobody waits, or the broker does not say.
+	// the project back. Empty when nobody waits, the broker does not say, or
+	// the caller is neither an owner of the project nor Holos staff.
 	PendingMembers []string `protobuf:"bytes,12,rep,name=pending_members,json=pendingMembers,proto3" json:"pending_members,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
