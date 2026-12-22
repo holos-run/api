@@ -513,13 +513,15 @@ and fails if `gen/` is not up to date.
 
 ### v0.36.0
 
-A project keeps the name a person gives it. Every change is additive:
+A project keeps the name a person gives it, and says what it is for. Every
+change is additive:
 
-- `ClaimProjectRequest.display_name`, the name of a new project. A claim
+- `Project.description`, up to 500 characters of plain text.
+- `ClaimProjectRequest.display_name` and `description`, of a new project. A claim
   could not carry a name since v0.21.0 removed `CreateProject`.
 - An owner of a project, direct or inherited, may change its
-  `display_name` with `UpdateProject`. Only Holos staff could before, and
-  `billing_account` is still theirs alone.
+  `display_name` and `description` with `UpdateProject`. Only Holos staff
+  could call it before, and `billing_account` is still theirs alone.
 
 ### v0.35.0
 

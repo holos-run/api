@@ -84,11 +84,11 @@ type ProjectServiceClient interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
-	// Updates a project. Only `display_name` and `billing_account` can be
-	// changed; the ID never changes.
+	// Updates a project. Only `display_name`, `description` and
+	// `billing_account` can be changed; the ID never changes.
 	//
 	// The project's owners, direct or inherited, and Holos staff may change
-	// `display_name`. Only Holos staff may change `billing_account`. An update
+	// `display_name` and `description`. Only Holos staff may change `billing_account`. An update
 	// that names a field the caller may not change is refused with
 	// PERMISSION_DENIED, and changes nothing.
 	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
@@ -336,11 +336,11 @@ type ProjectServiceHandler interface {
 	// active organization, the one their access token names. Holos staff see
 	// every project.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
-	// Updates a project. Only `display_name` and `billing_account` can be
-	// changed; the ID never changes.
+	// Updates a project. Only `display_name`, `description` and
+	// `billing_account` can be changed; the ID never changes.
 	//
 	// The project's owners, direct or inherited, and Holos staff may change
-	// `display_name`. Only Holos staff may change `billing_account`. An update
+	// `display_name` and `description`. Only Holos staff may change `billing_account`. An update
 	// that names a field the caller may not change is refused with
 	// PERMISSION_DENIED, and changes nothing.
 	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)

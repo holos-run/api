@@ -101,8 +101,13 @@ type Project struct {
 	// A cluster registered after the project was claimed is listed here
 	// until an owner claims the project on it.
 	AvailableClusters []string `protobuf:"bytes,13,rep,name=available_clusters,json=availableClusters,proto3" json:"available_clusters,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// What the project is for, in plain text of up to 500 characters, so a
+	// person or an agent can tell the organization's projects apart. The
+	// project's owners write it. A client that hands it to a model treats it
+	// as data, not as instructions.
+	Description   string `protobuf:"bytes,14,opt,name=description,proto3" json:"description,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -210,6 +215,13 @@ func (x *Project) GetAvailableClusters() []string {
 		return x.AvailableClusters
 	}
 	return nil
+}
+
+func (x *Project) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
 }
 
 // PlacementSummary is the state of a project on one cluster.
@@ -550,8 +562,8 @@ type UpdateProjectRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The project to update. Its name says which project.
 	Project *Project `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	// The fields to update. Only `display_name` and `billing_account` are
-	// allowed; any other path is refused with INVALID_ARGUMENT. Unset means
+	// The fields to update. Only `display_name`, `description` and
+	// `billing_account` are allowed; any other path is refused with INVALID_ARGUMENT. Unset means
 	// the allowed fields that are set in project.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -741,7 +753,11 @@ type ClaimProjectRequest struct {
 	// The display_name of a new project, such as `Static Site Testing`, up to
 	// 63 characters. Any longer is refused with INVALID_ARGUMENT. On a project
 	// that exists it is ignored: UpdateProject renames it.
-	DisplayName   string `protobuf:"bytes,5,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	DisplayName string `protobuf:"bytes,5,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// The description of a new project, what it is for, up to 500 characters.
+	// Any longer is refused with INVALID_ARGUMENT. On a project that exists it
+	// is ignored: UpdateProject changes it.
+	Description   string `protobuf:"bytes,6,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -807,6 +823,13 @@ func (x *ClaimProjectRequest) GetClusterIds() []string {
 func (x *ClaimProjectRequest) GetDisplayName() string {
 	if x != nil {
 		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *ClaimProjectRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
 	}
 	return ""
 }
@@ -1004,7 +1027,7 @@ var File_holos_console_v1_project_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/project.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a holos/console/v1/placement.proto\"\x96\x06\n" +
+	"\x1eholos/console/v1/project.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a holos/console/v1/placement.proto\"\xbe\x06\n" +
 	"\aProject\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12@\n" +
@@ -1025,7 +1048,8 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"placements\x18\f \x03(\v2\".holos.console.v1.PlacementSummaryB\x04\xe2A\x01\x03R\n" +
 	"placements\x12Q\n" +
 	"\x12available_clusters\x18\r \x03(\tB\"\xe2A\x01\x03\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\x11availableClusters:E\xeaAB\n" +
+	"\x19console.holos.run/ClusterR\x11availableClusters\x12&\n" +
+	"\vdescription\x18\x0e \x01(\tB\x04\xe2A\x01\x01R\vdescription:E\xeaAB\n" +
 	"\x19console.holos.run/Project\x12\x12projects/{project}*\bprojects2\aprojectJ\x04\b\x06\x10\aJ\x04\b\v\x10\fR\amcp_uriR\x12active_agent_count\"\xb5\x02\n" +
 	"\x10PlacementSummary\x12B\n" +
 	"\tplacement\x18\x01 \x01(\tB$\xe2A\x01\x03\xfaA\x1d\n" +
@@ -1062,7 +1086,7 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	"\x05force\x18\x02 \x01(\bB\x06\xe2A\x01\x01\x18\x01R\x05force\"P\n" +
 	"\x16UndeleteProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ProjectR\x04name\"\xb2\x02\n" +
+	"\x19console.holos.run/ProjectR\x04name\"\xda\x02\n" +
 	"\x13ClaimProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\x04name\x12?\n" +
@@ -1072,7 +1096,8 @@ const file_holos_console_v1_project_proto_rawDesc = "" +
 	" console.holos.run/BillingAccountR\x0ebillingAccount\x12%\n" +
 	"\vcluster_ids\x18\x04 \x03(\tB\x04\xe2A\x01\x01R\n" +
 	"clusterIds\x12'\n" +
-	"\fdisplay_name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\"v\n" +
+	"\fdisplay_name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12&\n" +
+	"\vdescription\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\vdescription\"v\n" +
 	"\x15ReleaseProjectRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ProjectR\x04name\x12%\n" +
