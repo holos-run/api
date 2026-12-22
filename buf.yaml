@@ -27,10 +27,16 @@ breaking:
   # mcp_uri and active_agent_count, whose numbers and names are reserved.
   # This lets only these three rules pass, and only in the file that held
   # what was removed. Remove this entry once main holds the removal.
+  #
+  # v0.34.0 removes CreateStaticSite and UpdateStaticSite, which took a page in
+  # the call, for StartStaticSiteUpload, before anything but the connector of
+  # one test cluster used them. Remove their entries once main holds it.
   ignore_only:
     FIELD_NO_DELETE:
       - proto/holos/console/v1/project.proto
     MESSAGE_NO_DELETE:
       - proto/holos/console/v1/project.proto
+      - proto/holos/api/v1/static_site.proto
     RPC_NO_DELETE:
       - proto/holos/console/v1/project.proto
+      - proto/holos/api/v1/static_site.proto
