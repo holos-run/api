@@ -31,7 +31,7 @@ against them.
 | Kind | `projects/{project}/kinds/{kind}` | Get, List |
 | Layer | `projects/{project}/layers/{layer}` | Get, List, Create, Delete, StreamLayerLogs |
 | Stack | `projects/{project}/stacks/{stack}` | Get, List, Create, Update, Delete, StreamStackLogs |
-| StaticSite | `projects/{project}/staticSites/{static_site}` | Get, List, Create, Update, Delete, AddStaticSiteViewer, RemoveStaticSiteViewer |
+| StaticSite | `projects/{project}/staticSites/{static_site}` | Get, List, StartStaticSiteUpload, Delete, AddStaticSiteViewer, RemoveStaticSiteViewer |
 | PostgresInstance | `projects/{project}/postgresInstances/{postgres_instance}` | Get, List, Create, Delete |
 | ValkeyInstance | `projects/{project}/valkeyInstances/{valkey_instance}` | Get, List, Create, Delete |
 | Bucket | `projects/{project}/buckets/{bucket}` | Get, List, Create, Delete |
@@ -51,17 +51,21 @@ depends on cannot be deleted.
 Create, Update and Delete of layers, stacks and data services return a
 `google.longrunning.Operation` whose metadata is `OperationMetadata`.
 
-A static site is one HTML page of at most 1 MiB, served at a private address
-to the project's members and to the people in its `viewers`. The page is a
-field of the create and update requests alone: it is not part of
-`StaticSite`, and no method returns it. So Create and Update of a static site
-hold the call until the page is live and stored, and return the `StaticSite`
-and not an operation, since the page is kept nowhere to finish the publish
-from later. A client whose call was cut off reads the site with
-`GetStaticSite`. Create on a taken name is ALREADY_EXISTS, except with the
-page the site already has or on a site that never had one. Update has no
-`update_mask`, since the page is all it changes, and viewers are added and
-removed one at a time.
+A static site is a set of files, `index.html` among them, of at most 1 MiB in
+all, served at a private address to the project's members and to the people
+in its `viewers`. The files are not part of `StaticSite`, and no method
+returns them.
+
+A publish takes two calls, so that the files never pass through a model.
+`StartStaticSiteUpload` returns a URL that publishes to one site, once, for a
+few minutes. A program then posts the files, each a path and its bytes, to
+that URL, which is the RPC `StaticSiteUploadService.UploadStaticSite`. The URL
+is that service's only credential, and no other method takes the content of a
+file. The upload holds the call until the site is live and stored, and
+returns the `StaticSite` and not an operation, since the files are kept
+nowhere to finish the publish from later. A client whose upload was cut off
+reads the site with `GetStaticSite`. Viewers are added and removed one at a
+time.
 
 The comments of `static_site.proto` are also the tool descriptions an MCP
 client reads.
@@ -503,6 +507,19 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.34.0
+
+A static site is published by an upload, so that its files never pass through
+a model. This is a breaking change of `holos.api.v1`, whose static sites run on
+one test cluster:
+
+- `StaticSiteService.CreateStaticSite` and `UpdateStaticSite` are removed, with
+  their requests, which took a page. `StartStaticSiteUpload` replaces both.
+- `StaticSiteUploadService.UploadStaticSite` is added. It takes files with
+  their paths, at the URL that `StartStaticSiteUpload` returns.
+- `StaticSite.PublishedPage.file_count` is added, and `digest` and
+  `size_bytes` now cover every file. They are the same for a site of one page.
 
 ### v0.33.0
 
