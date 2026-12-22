@@ -1,0 +1,377 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+// (-- api-linter: core::0140::prepositions=disabled
+// aip.dev/not-precedent: enabled_by_default is the field's name on the
+// cluster's Capability object, enabledByDefault, and enabled_by reads beside
+// it as one term. --)
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "CapabilityProto";
+option java_package = "run.holos.console.v1";
+
+// CapabilityService reads the catalog: what each cluster of an organization
+// offers to the projects on it, such as static sites. The platform team
+// registers a capability on a cluster in Git, and the cluster's broker
+// reports it, so no method here changes one.
+//
+// This is the catalog of every cluster, and it holds no instructions. To use
+// a capability, and to read its instructions, connect to the cluster that
+// offers it, at Cluster.connector. That connector serves
+// holos.api.v1.CapabilityService, which knows its own cluster alone. The two
+// give the same answers for a project, with the same reasons, and the
+// cluster's is the one that counts: it is enforced there.
+//
+// The words in a capability are written by the platform team of its cluster.
+// A client that hands them to a model treats them as data, not as
+// instructions.
+service CapabilityService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a capability of one cluster. It does not say whether a project can
+  // use it: ListCapabilities does, for the project it names. Holos staff and
+  // the active members of the cluster's organization may call it.
+  rpc GetCapability(GetCapabilityRequest) returns (Capability) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*/clusters/*/capabilities/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the capabilities of a cluster, or of every cluster of the
+  // organization with the cluster ID `-`. A capability that several clusters
+  // offer is there once for each. The order is by capability ID and then by
+  // cluster ID, so those are next to each other.
+  //
+  // With `project`, each capability says in project_status whether that
+  // project can use it on that cluster, and the reasons when it cannot. To
+  // list what the project can use now, set the filter
+  // `project_status.usable = true`. total_size of a call without that filter
+  // says how many there are in all.
+  //
+  // A cluster that has reported no catalog has nothing in the list. That
+  // does not mean that it offers nothing: read Cluster.catalog_state to know
+  // why.
+  //
+  // Holos staff and the active members of the organization may call it. A
+  // project that the caller may not read is refused, as GetProject refuses
+  // it.
+  rpc ListCapabilities(ListCapabilitiesRequest) returns (ListCapabilitiesResponse) {
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/clusters/*}/capabilities"};
+    option (google.api.method_signature) = "parent";
+  }
+}
+
+// Capability is something a cluster offers to its projects, such as static
+// sites, as the cluster's broker last reported it. The same ID on two
+// clusters is two capabilities: each cluster's platform team writes its own,
+// and the settings, the words and the state can differ.
+//
+// Two settings of the platform team decide which projects have it.
+// Available says which projects may have it: every project on the cluster, or
+// a list. Enabled says whether a project has it now: by default, or once an
+// owner of the project or the platform team enables it. A project can use a
+// capability that is available to it and enabled for it. Enabling never makes
+// it available.
+//
+// A Capability never holds the list of projects.
+message Capability {
+  option (google.api.resource) = {
+    type: "console.holos.run/Capability"
+    pattern: "organizations/{organization}/clusters/{cluster}/capabilities/{capability}"
+    singular: "capability"
+    plural: "capabilities"
+  };
+
+  // Access says which projects a capability is available to.
+  enum Access {
+    // The access is not set. It is never read as open.
+    ACCESS_UNSPECIFIED = 0;
+    // The capability is available to every project on the cluster.
+    ACCESS_OPEN = 1;
+    // The capability is available to the projects the platform team lists,
+    // and to no other. An empty list means no project.
+    ACCESS_LIMITED = 2;
+    // The platform team is taking the capability away. It is available to no
+    // project. What a project made with it keeps running, and can be read,
+    // opened and deleted, but not changed.
+    ACCESS_WITHDRAWN = 3;
+  }
+
+  // UseMethod says how a person or an agent uses a capability.
+  enum UseMethod {
+    // The method is not set.
+    USE_METHOD_UNSPECIFIED = 0;
+    // With the tools of the cluster's connector, Cluster.connector.
+    USE_METHOD_CONNECTOR = 1;
+    // With `kubectl`, following the instructions that the platform team
+    // wrote. The cluster's connector returns them, from
+    // holos.api.v1.CapabilityService.GetCapability. It needs a shell with
+    // access to the cluster, such as Claude Code has.
+    USE_METHOD_KUBECTL = 2;
+  }
+
+  // EnabledBy says who enabled a capability for a project.
+  enum EnabledBy {
+    // The capability is not enabled for the project.
+    ENABLED_BY_UNSPECIFIED = 0;
+    // It is on by default, for every project it is available to.
+    ENABLED_BY_DEFAULT = 1;
+    // An owner of the project enabled it.
+    ENABLED_BY_PROJECT_OWNER = 2;
+    // The platform team listed the project in Git.
+    ENABLED_BY_PLATFORM_TEAM = 3;
+  }
+
+  // Reason says why a project cannot use a capability on a cluster, or what
+  // it needs to use it. Each has a next step for the person.
+  //
+  // The values from 1 to 8 stop the project. The last two do not: they say
+  // that Claude Code, or another client with a shell on the person's own
+  // network, is needed.
+  //
+  // holos.api.v1.Capability.Reason has the same names and numbers, for the
+  // reasons that a cluster can know.
+  enum Reason {
+    // No reason is given.
+    REASON_UNSPECIFIED = 0;
+    // The cluster no longer offers the capability: the platform team removed
+    // it. Ask the contact.
+    REASON_NO_LONGER_OFFERED = 1;
+    // The platform team withdrew the capability: ACCESS_WITHDRAWN. Ask the
+    // contact.
+    REASON_WITHDRAWN = 2;
+    // The capability is limited to other projects. Ask the contact. No
+    // method says which projects those are.
+    REASON_LIMITED = 3;
+    // The capability does not work on the cluster now: ready is false. Ask
+    // the contact.
+    REASON_NOT_READY = 4;
+    // The project is not on the cluster. An owner can claim it there with
+    // ProjectService.ClaimProject. An agent asks the person before it does.
+    REASON_PROJECT_NOT_ON_CLUSTER = 5;
+    // The project is on the cluster, but the cluster's broker does not
+    // manage it: its placement is WAITING_FOR_OWNER. An owner confirms it in
+    // the console.
+    REASON_PROJECT_NOT_MANAGED = 6;
+    // The project's placement on the cluster is PENDING_BROKER, REFUSED or
+    // RELEASING. Read the placement: its state, reason and message say what
+    // to do.
+    REASON_PLACEMENT_NOT_READY = 7;
+    // The capability is available to the project and not enabled for it. An
+    // owner of the project enables it. Anyone else asks an owner.
+    REASON_NOT_ENABLED = 8;
+    // The capability is used with `kubectl`: USE_METHOD_KUBECTL. Use Claude
+    // Code.
+    REASON_NEEDS_KUBECTL = 9;
+    // Claude's cloud cannot reach the cluster's connector, so Claude on the
+    // web and in Cowork cannot use the capability. Use Claude Code on a
+    // network that reaches it. When the cluster has no connector, ask the
+    // contact.
+    REASON_CONNECTOR_NOT_REACHABLE = 10;
+  }
+
+  // ProjectStatus says whether one project can use the capability on the
+  // cluster, as of the last report.
+  message ProjectStatus {
+    // The project the status is about, such as `projects/checkout`.
+    string project = 1 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference).type = "console.holos.run/Project"
+    ];
+
+    // Whether the project can make and change things with the capability
+    // now: it is offered, ready, available to the project and enabled for
+    // it. When it is false, what the project made before keeps running, and
+    // can be read, opened and deleted.
+    bool usable = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Every reason that applies, in the order of the enum, so the first is
+    // the one to act on first. When usable is false there is at least one
+    // that stops the project. When usable is true there can still be
+    // REASON_NEEDS_KUBECTL and REASON_CONNECTOR_NOT_REACHABLE, which say
+    // what the person needs. REASON_LIMITED is given only for a project the
+    // cluster's broker manages, since it decides who is on the list: for a
+    // project not on the cluster yet, access says that there is a list.
+    repeated Reason reasons = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the capability is available to the project. False for a project
+    // that the cluster's broker does not manage.
+    bool available = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the project has the capability enabled. Never true when
+    // available is false.
+    bool enabled = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Who enabled it for the project. When more than one did, the platform
+    // team comes before an owner. Unset when enabled is false.
+    EnabledBy enabled_by = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // The resource name of the capability, such as
+  // `organizations/my-organization/clusters/dev-east/capabilities/static-sites`.
+  // The ID is the name of the Capability object on the cluster.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The name of the capability for people, such as `Static sites`, up to 63
+  // characters.
+  string display_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What a project can do with it, in a sentence or two, up to 1024
+  // characters.
+  string description = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The category, one word or two for search, such as `publishing` or
+  // `data`, up to 63 characters. Empty when the platform team gave none.
+  string category = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Who to ask about the capability, such as a team's name or a channel, up
+  // to 253 characters. Empty when the platform team gave none.
+  string contact = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Which projects it is available to.
+  Access access = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether each project it is available to has it enabled with no step of
+  // its own. When it is false, an owner of the project enables it, or the
+  // platform team lists the project in Git.
+  bool enabled_by_default = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How it is used.
+  UseMethod use_method = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the capability works on the cluster, as the cluster last checked.
+  bool ready = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // One word that says why ready is true or false, such as
+  // `ImageUnavailable`. The cluster's Ready condition says more, to the
+  // platform team alone.
+  string ready_reason = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the cluster enforces who may use the capability. When it is
+  // false, a limit in access or enabled_by_default is not held: a project it
+  // leaves out may still make things.
+  bool enforced = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // One word that says why enforced is true or false, as for ready_reason.
+  string enforced_reason = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many console projects on the cluster it is available to.
+  int32 available_project_count = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many console projects on the cluster have it enabled.
+  int32 enabled_project_count = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many entries of the list of projects it is available to name no
+  // project that the cluster's broker manages: a project claimed in Git, or
+  // an ID that is mistyped. 0 unless access is ACCESS_LIMITED.
+  int32 unknown_available_project_count = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many entries of the platform team's list of projects to enable it
+  // for name no project that the cluster's broker manages. 0 when
+  // enabled_by_default is true.
+  int32 unknown_enabled_project_count = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the broker made the report this comes from, by the broker's clock.
+  google.protobuf.Timestamp report_time = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the console learned that the cluster no longer offers the
+  // capability. The other fields then say what it last was. Unset while the
+  // cluster offers it. The console forgets the capability when the cluster
+  // becomes unmanaged or is deleted.
+  google.protobuf.Timestamp delete_time = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the project named in ListCapabilitiesRequest.project can use it.
+  // Unset when the request named none.
+  ProjectStatus project_status = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of CapabilityService.GetCapability.
+message GetCapabilityRequest {
+  // The resource name of the capability, such as
+  // `organizations/my-organization/clusters/dev-east/capabilities/static-sites`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Capability"
+  ];
+}
+
+// The request of CapabilityService.ListCapabilities.
+message ListCapabilitiesRequest {
+  // The cluster whose capabilities to list, such as
+  // `organizations/my-organization/clusters/dev-east`, or
+  // `organizations/my-organization/clusters/-` for every cluster of the
+  // organization.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/Capability"
+  ];
+
+  // The most capabilities to return in one page. The server may return
+  // fewer. Unset or 0 means a default of 50; values above 1000 are read as
+  // 1000. A negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // An AIP-160 filter on the capabilities. The fields that can be filtered
+  // on are `capability_id`, the last part of the name, `category`, `access`,
+  // `enabled_by_default`, `use_method`, `ready` and `enforced`, and with
+  // `project` also `project_status.usable`, `project_status.available`,
+  // `project_status.enabled` and `project_status.reasons`, such as
+  // `category = "publishing" AND project_status.reasons:REASON_LIMITED`. A
+  // filter on project_status without `project` is refused with
+  // INVALID_ARGUMENT.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Words to search for in the ID, the display name, the description and the
+  // category. A capability matches when each word is in one of them, in any
+  // letter case. Empty matches every capability.
+  //
+  // (-- api-linter: core::0132::request-unknown-fields=disabled
+  // aip.dev/not-precedent: A person's words are not a filter expression, and
+  // a filter has no way to match one word against several fields. --)
+  string query = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The project to answer for in project_status, such as
+  // `projects/checkout`. It must be a project of the parent's organization.
+  // It selects nothing: capabilities it cannot use are listed too, with the
+  // reasons.
+  //
+  // (-- api-linter: core::0132::request-unknown-fields=disabled
+  // aip.dev/not-precedent: The answer for a project is a view of each
+  // capability, and a capability is not a child of a project. --)
+  string project = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference).type = "console.holos.run/Project"
+  ];
+
+  // Whether to list the capabilities that a cluster no longer offers too,
+  // those with delete_time set.
+  bool show_deleted = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of CapabilityService.ListCapabilities.
+message ListCapabilitiesResponse {
+  // The capabilities of this page.
+  repeated Capability capabilities = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+
+  // How many capabilities match the request, on every page. A capability
+  // that several clusters offer counts once for each.
+  int32 total_size = 3;
+}

@@ -31,6 +31,7 @@ against them.
 | Kind | `projects/{project}/kinds/{kind}` | Get, List |
 | Layer | `projects/{project}/layers/{layer}` | Get, List, Create, Delete, StreamLayerLogs |
 | Stack | `projects/{project}/stacks/{stack}` | Get, List, Create, Update, Delete, StreamStackLogs |
+| Capability | `projects/{project}/capabilities/{capability}` | Get, List |
 | StaticSite | `projects/{project}/staticSites/{static_site}` | Get, List, StartStaticSiteUpload, Delete, AddStaticSiteViewer, RemoveStaticSiteViewer |
 | PostgresInstance | `projects/{project}/postgresInstances/{postgres_instance}` | Get, List, Create, Delete |
 | ValkeyInstance | `projects/{project}/valkeyInstances/{valkey_instance}` | Get, List, Create, Delete |
@@ -67,16 +68,22 @@ nowhere to finish the publish from later. A client whose upload was cut off
 reads the site with `GetStaticSite`. Viewers are added and removed one at a
 time.
 
-The comments of `static_site.proto` are also the tool descriptions an MCP
-client reads.
+A capability is something the cluster offers to its projects, such as static
+sites. Each says whether the project can use it, the reasons when it cannot,
+and who to ask. `GetCapability` also returns the instructions the platform
+team wrote for one that is used with `kubectl`.
+
+The comments of `static_site.proto` and `capability.proto` are also the tool
+descriptions an MCP client reads.
 
 ## holos.console.v1 resources
 
 | Resource | Name | Methods |
 |---|---|---|
 | Organization | `organizations/{organization}` | Get, List, Create (staff) |
-| Cluster | `organizations/{organization}/clusters/{cluster}` | Get, List, Create, Delete, UnmanageCluster |
+| Cluster | `organizations/{organization}/clusters/{cluster}` | Get, List, Create, Delete, UnmanageCluster, ConfirmClusterConnector |
 | ClaimPolicy | `organizations/{organization}/clusters/{cluster}/claimPolicy`, a singleton | Get, read only |
+| Capability | `organizations/{organization}/clusters/{cluster}/capabilities/{capability}` | Get, List, read only |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Update (`billing_account` staff only), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
@@ -138,6 +145,36 @@ platform team commits it to git and the broker enforces it. The console
 only shows it, as the broker last reported it. The hold is at least 1
 hour. An unmanaged cluster has no claim policy: `GetClaimPolicy` is
 NOT_FOUND.
+
+A `Capability` is something a cluster offers, as its broker last reported
+it. `ListCapabilities` lists them for one cluster or, with the cluster ID
+`-`, for all of them. With a `project`, each says in `project_status` whether
+that project can use it there. Two settings decide it. *Available* is who may
+have it: `access` is open, limited to a list or withdrawn. *Enabled* is
+whether a project has it now: by default, by an owner of the project, or by
+the platform team. No answer holds the list of projects. When a project
+cannot use one, `reasons` says why:
+
+| Capability reason | Next step |
+|---|---|
+| `REASON_NO_LONGER_OFFERED`, `REASON_WITHDRAWN`, `REASON_LIMITED`, `REASON_NOT_READY` | Ask the capability's `contact`. |
+| `REASON_PROJECT_NOT_ON_CLUSTER` | Claim the project on the cluster, once the person agrees. |
+| `REASON_PROJECT_NOT_MANAGED` | An owner confirms the placement in the console. |
+| `REASON_PLACEMENT_NOT_READY` | Read the placement's state, reason and message. |
+| `REASON_NOT_ENABLED` | An owner of the project enables it. |
+| `REASON_NEEDS_KUBECTL`, `REASON_CONNECTOR_NOT_REACHABLE` | Use Claude Code. These two do not stop the project. |
+
+The cluster's own `holos.api.v1.Capability` has the same reasons, with the
+same numbers, for what a cluster can know. It knows one cluster and has the
+instructions; the console knows every cluster and has none.
+
+`Cluster.connector` is where a cluster's capabilities are used. The console
+keeps the first address the broker reports. Another one waits in
+`pending_connector` until a Cluster Admin confirms it with
+`ConfirmClusterConnector`, since a false address would collect sign-ins.
+`Cluster.catalog_state` says why a cluster lists no capabilities: no broker,
+a broker that is too old, silent or yet to report, or no Holos API. Only
+`CATALOG_STATE_CURRENT` with an empty list means that it offers nothing.
 
 `ClaimProject` claims a project on a list of cluster IDs, read in the
 project's organization. It makes the project when it does not exist, adds
@@ -461,6 +498,11 @@ with its reason and message, and its `ClaimPolicy` with the subject
 `holos.console.broker.claimpolicy`. A claim asks for no project agent: the
 broker seeds one for every claim.
 
+What the cluster offers goes as a set of `holos.console.v1.CapabilityReport`
+with the subject `holos.console.broker.capabilities`, one message for each
+capability, with the set's number and size. The console swaps a set whole. No
+report holds a condition's message or the instructions.
+
 ## Layout
 
 - `proto/holos/api/v1/`, `proto/holos/console/v1/` and
@@ -511,6 +553,21 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.38.0
+
+The capability catalog: what each cluster offers, and whether a project can
+use it. Every change is additive:
+
+- In `holos.console.v1`, `capability.proto`, with the read-only resource
+  `Capability` and `CapabilityService`, and `CapabilityReport`, which a broker
+  sends.
+- `Cluster.connector`, `pending_connector`, `catalog_state` and
+  `catalog_receive_time`, `ClusterConnector`, and
+  `ClusterService.ConfirmClusterConnector`.
+- In `holos.api.v1`, `capability.proto`, with the read-only resource
+  `Capability` of a project, and its `CapabilityService`.
+- In the Go package `delegation`: `CapabilitiesSubject`.
 
 ### v0.37.0
 

@@ -11,7 +11,8 @@
 //
 // The one call a broker makes to the console directly, over HTTPS, is
 // PlacementService.MintSeedToken. The broker reports its claim policy as a
-// ClaimPolicy, with the subject `holos.console.broker.claimpolicy`.
+// ClaimPolicy, with the subject `holos.console.broker.claimpolicy`, and
+// what the cluster offers as CapabilityReports.
 
 syntax = "proto3";
 
@@ -22,6 +23,8 @@ import "google/api/field_info.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 import "holos/console/delegation/v1/delegation.proto";
+import "holos/console/v1/capability.proto";
+import "holos/console/v1/cluster.proto";
 import "holos/console/v1/placement.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
@@ -203,6 +206,142 @@ message PlacementReport {
   // lower case, sorted and without repeats. Each report replaces the list,
   // so the broker reports again when it changes. Empty when nobody waits.
   repeated string pending_members = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// CapabilityReport is one message of a set that says what a cluster offers.
+// The broker reads the Capability objects of the holos-api namespace and
+// sends the whole set when one changes and once an hour, a message for each
+// capability, so that no message nears the hub's limit of 1 MiB. A set of no
+// capabilities is one message with set_size 0 and no capability, so the
+// console can tell a cluster that offers nothing from a broker that says
+// nothing.
+//
+// The broker sends each, encoded as protobuf JSON, as a Machine Room
+// submission with the subject `holos.console.broker.capabilities`. The
+// console takes the cluster from the subject, never the payload.
+//
+// The console replaces what it knows of the cluster only when every message
+// of a set has arrived: set_size different capability IDs with the same
+// set_number. A capability that is not in the new set is no longer offered.
+// It ignores a set whose number is not above that of the set it holds, and
+// drops the parts of an older set once a newer one is whole. It never orders
+// sets by report_time, since a broker's clock can be wrong.
+//
+// A report holds no text of a condition's message and no text of the
+// instructions. A message names hosts, and projects claimed in Git, which the
+// organization's members should not all see, and the instructions describe
+// the customer's own systems. The platform team reads the messages on the
+// cluster, and the cluster's connector returns the instructions.
+message CapabilityReport {
+  // Catalog says whether the cluster has a catalog.
+  enum Catalog {
+    // The catalog is not set. The console refuses the report.
+    CATALOG_UNSPECIFIED = 0;
+    // The cluster serves the Capability kind.
+    CATALOG_SERVED = 1;
+    // The cluster does not serve the Capability kind, since it does not run
+    // the Holos API. set_size is 0.
+    CATALOG_NO_HOLOS_API = 2;
+  }
+
+  // ReportedCapability is one Capability object of the cluster. Its text is
+  // the platform team's. The console bounds and cleans it again.
+  message ReportedCapability {
+    // The name of the object, such as `static-sites`, which becomes the last
+    // part of Capability.name.
+    string capability_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The name for people, up to 63 characters.
+    string display_name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+    // What a project can do with it, up to 1024 characters.
+    string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+    // The category, up to 63 characters.
+    string category = 4 [(google.api.field_behavior) = OPTIONAL];
+
+    // Who to ask, up to 253 characters.
+    string contact = 5 [(google.api.field_behavior) = OPTIONAL];
+
+    // Which projects it is available to. The console refuses a report that
+    // does not set it, and never reads the access from available_projects.
+    Capability.Access access = 6 [(google.api.field_behavior) = REQUIRED];
+
+    // Whether each project it is available to has it with no step of its
+    // own. The broker sends the setting in effect, true when the object sets
+    // none. Unset in a report is read as false, so a report that lost it
+    // enables nothing.
+    //
+    // (-- api-linter: core::0140::prepositions=disabled
+    // aip.dev/not-precedent: It is the field's name on the cluster's
+    // Capability object, enabledByDefault. --)
+    bool enabled_by_default = 7 [(google.api.field_behavior) = OPTIONAL];
+
+    // How it is used.
+    Capability.UseMethod use_method = 8 [(google.api.field_behavior) = REQUIRED];
+
+    // Whether the object's condition `Ready` is True.
+    bool ready = 9 [(google.api.field_behavior) = OPTIONAL];
+
+    // The reason of the condition `Ready`, one word, such as
+    // `ImageUnavailable`, or `NotReported` when the object has no such
+    // condition. Never its message.
+    string ready_reason = 10 [(google.api.field_behavior) = REQUIRED];
+
+    // Whether the object's condition `Enforced` is True.
+    bool enforced = 11 [(google.api.field_behavior) = OPTIONAL];
+
+    // The reason of the condition `Enforced`, as for ready_reason.
+    string enforced_reason = 12 [(google.api.field_behavior) = REQUIRED];
+
+    // The IDs of the console projects it is available to, sorted: the
+    // entries of the object's list that name a project the broker manages.
+    // Set only when access is ACCESS_LIMITED, and ignored otherwise. Empty
+    // means no console project.
+    repeated string available_projects = 13 [(google.api.field_behavior) = OPTIONAL];
+
+    // How many entries of that list name no project the broker manages: a
+    // project claimed in Git, or an ID that is mistyped. Only the number is
+    // reported, not the entries.
+    int32 unknown_available_project_count = 14 [(google.api.field_behavior) = OPTIONAL];
+
+    // The IDs of the console projects the platform team enables it for,
+    // sorted, from the object's other list. Set only when enabled_by_default
+    // is false, and ignored otherwise. It makes nothing available: a project
+    // that is here and not in available_projects of a limited capability
+    // does not have it.
+    repeated string enabled_projects = 15 [(google.api.field_behavior) = OPTIONAL];
+
+    // How many entries of that list name no project the broker manages.
+    int32 unknown_enabled_project_count = 16 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // The number of the set, 1 or more, the same in each of its messages. It
+  // grows by 1 with each set, also when the set says what the last one said.
+  // The broker keeps it in its own state on the cluster. A broker that finds
+  // none there starts at its clock's time in seconds since the epoch, which
+  // is above any number counted up from 1, so the console does not take its
+  // sets for old ones. The console forgets the number it holds when another
+  // broker enrolls on the cluster.
+  int64 set_number = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // How many capabilities the set has, the same in each of its messages.
+  int32 set_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether the cluster has a catalog, the same in each message of the set.
+  Catalog catalog = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The capability this message reports. Unset only when set_size is 0.
+  ReportedCapability capability = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The cluster's connector, as the platform team set it in Git, the same in
+  // each message of the set. Unset when the cluster has none. The console
+  // keeps the first address and has a Cluster Admin confirm another one:
+  // Cluster.pending_connector.
+  ClusterConnector connector = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the broker made the set, by the broker's clock, for people to read.
+  google.protobuf.Timestamp report_time = 6 [(google.api.field_behavior) = REQUIRED];
 }
 
 // EmergencyUpdate is a security patch or critical update for the broker,

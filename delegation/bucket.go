@@ -26,6 +26,9 @@ const (
 	// ClaimPolicySubject is the Machine Room submission subject of the
 	// broker's holos.console.v1.ClaimPolicy.
 	ClaimPolicySubject = "holos.console.broker.claimpolicy"
+	// CapabilitiesSubject is the Machine Room submission subject of the
+	// broker's holos.console.v1.CapabilityReport.
+	CapabilitiesSubject = "holos.console.broker.capabilities"
 	// EmergencyUpdateKey is the CONFIG bucket key of the
 	// holos.console.v1.EmergencyUpdateDirective, in every broker's bucket.
 	EmergencyUpdateKey = "holos.console.broker.update"

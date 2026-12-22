@@ -112,6 +112,30 @@ service ClusterService {
     option (google.api.method_signature) = "name,cluster_identity";
   }
 
+  // Confirms a new address of a cluster's connector. The console keeps the
+  // first address a cluster's broker reports in Cluster.connector, and puts a
+  // different one in Cluster.pending_connector, where nobody is sent to it
+  // until this call. A false address would collect people's sign-ins and the
+  // files they publish, so check that your platform team changed it.
+  //
+  // It moves pending_connector to connector. uri must be the pending address
+  // the caller saw. When another one is pending now, or none is, the call is
+  // refused with FAILED_PRECONDITION. To decline an address, correct it in
+  // the cluster's Git: once the broker reports the old one again,
+  // pending_connector is cleared.
+  //
+  // Only a member signed in to the cluster's organization whose role grants
+  // the permission `clusters:enroll` may call it: a Cluster Admin, or an
+  // owner, who holds it by default. Being Holos staff is not enough. Other
+  // callers are refused with PERMISSION_DENIED.
+  rpc ConfirmClusterConnector(ConfirmClusterConnectorRequest) returns (Cluster) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/clusters/*}:confirmConnector"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,uri";
+  }
+
   // Gets a cluster's claim policy, as its broker last reported it. The
   // policy lives in the cluster, committed to git by the platform team,
   // and the broker enforces it. The console only shows it, so no method
@@ -172,6 +196,31 @@ message Cluster {
     BROKER_CONNECTION_STATE_CONNECTED = 3;
     // The hub last saw the broker connected more than 15 minutes ago.
     BROKER_CONNECTION_STATE_STALE = 4;
+  }
+
+  // CatalogState says what the console knows of the capabilities a cluster
+  // offers, which CapabilityService lists. Only CURRENT means that the list
+  // is what the cluster offers now, and that an empty list means that it
+  // offers nothing. The server computes it when it reads the cluster.
+  enum CatalogState {
+    // The state is not set.
+    CATALOG_STATE_UNSPECIFIED = 0;
+    // No broker is enrolled on the cluster, so nothing reports what it
+    // offers. A Cluster Admin enrolls one.
+    CATALOG_STATE_NO_BROKER = 1;
+    // The cluster's broker is from before brokers reported capabilities. The
+    // platform team updates it.
+    CATALOG_STATE_BROKER_TOO_OLD = 2;
+    // The cluster's broker reports capabilities, and its first whole set has
+    // not arrived yet. The state becomes SILENT when none arrives in 2 hours.
+    CATALOG_STATE_WAITING = 3;
+    // The cluster does not serve the Holos API, which a catalog needs.
+    CATALOG_STATE_NO_HOLOS_API = 4;
+    // No whole set arrived in the last 2 hours, twice the time between two
+    // reports. The capabilities listed are the last ones reported.
+    CATALOG_STATE_SILENT = 5;
+    // The capabilities listed are what the cluster offers.
+    CATALOG_STATE_CURRENT = 6;
   }
 
   // The resource name of the cluster, such as
@@ -258,6 +307,43 @@ message Cluster {
   // How the renewal of the broker's identity goes. Unset while none is under
   // way.
   IdentityRenewal broker_identity_renewal = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The cluster's own connector, where people and agents use what the
+  // cluster offers. Unset when the cluster's broker reports none. The console
+  // keeps the first address the broker reports, and remembers it while the
+  // broker reports none, so a different one always waits in
+  // pending_connector. It forgets it when the cluster becomes unmanaged.
+  ClusterConnector connector = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A connector with another address, which the cluster's broker reports now
+  // and no Cluster Admin has confirmed. Do not send a person or an agent to
+  // it. ConfirmClusterConnector confirms it. Unset when none waits.
+  ClusterConnector pending_connector = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the console knows of the capabilities the cluster offers.
+  CatalogState catalog_state = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the newest whole set of capabilities arrived, by the console's
+  // clock. Unset until the first one, and cleared when the cluster becomes
+  // unmanaged.
+  google.protobuf.Timestamp catalog_receive_time = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ClusterConnector is the MCP connector that a cluster serves itself, the
+// Holos API of the cluster. It is not the organization's connector,
+// Organization.mcp_uri, and it signs people in with the cluster's own
+// sign-in service, not with their console account.
+message ClusterConnector {
+  // The address of the connector, always https, such as
+  // `https://holos-api.dev-east.example.com/mcp`. The console ignores an
+  // address of any other scheme.
+  string uri = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Whether Claude's cloud can reach the address, so that Claude on the web
+  // and in Cowork can use the connector. The platform team sets it in Git,
+  // and the console does not check it. When it is false, use Claude Code on
+  // a network that reaches the address.
+  bool cloud_reachable = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // BrokerEmergencyUpdate is the EmergencyUpdate the console delivered to a
@@ -474,6 +560,19 @@ message UnmanageClusterRequest {
   // The cluster's broker_identity as the caller saw it, the UID of the
   // cluster's `kube-system` namespace that its broker reported.
   string cluster_identity = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of ClusterService.ConfirmClusterConnector.
+message ConfirmClusterConnectorRequest {
+  // The resource name of the cluster, such as
+  // `organizations/my-organization/clusters/dev-east`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+
+  // The address in the cluster's pending_connector as the caller saw it.
+  string uri = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 // The request of ClusterService.GetClaimPolicy.
