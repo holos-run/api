@@ -52,6 +52,9 @@ const (
 	// ClusterServiceUnmanageClusterProcedure is the fully-qualified name of the ClusterService's
 	// UnmanageCluster RPC.
 	ClusterServiceUnmanageClusterProcedure = "/holos.console.v1.ClusterService/UnmanageCluster"
+	// ClusterServiceConfirmClusterConnectorProcedure is the fully-qualified name of the
+	// ClusterService's ConfirmClusterConnector RPC.
+	ClusterServiceConfirmClusterConnectorProcedure = "/holos.console.v1.ClusterService/ConfirmClusterConnector"
 	// ClusterServiceGetClaimPolicyProcedure is the fully-qualified name of the ClusterService's
 	// GetClaimPolicy RPC.
 	ClusterServiceGetClaimPolicyProcedure = "/holos.console.v1.ClusterService/GetClaimPolicy"
@@ -117,6 +120,23 @@ type ClusterServiceClient interface {
 	// Other callers are refused with PERMISSION_DENIED. To enroll a broker
 	// again, create a BrokerToken.
 	UnmanageCluster(context.Context, *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error)
+	// Confirms a new address of a cluster's connector. The console keeps the
+	// first address a cluster's broker reports in Cluster.connector, and puts a
+	// different one in Cluster.pending_connector, where nobody is sent to it
+	// until this call. A false address would collect people's sign-ins and the
+	// files they publish, so check that your platform team changed it.
+	//
+	// It moves pending_connector to connector. uri must be the pending address
+	// the caller saw. When another one is pending now, or none is, the call is
+	// refused with FAILED_PRECONDITION. To decline an address, correct it in
+	// the cluster's Git: once the broker reports the old one again,
+	// pending_connector is cleared.
+	//
+	// Only a member signed in to the cluster's organization whose role grants
+	// the permission `clusters:enroll` may call it: a Cluster Admin, or an
+	// owner, who holds it by default. Being Holos staff is not enough. Other
+	// callers are refused with PERMISSION_DENIED.
+	ConfirmClusterConnector(context.Context, *connect.Request[v1.ConfirmClusterConnectorRequest]) (*connect.Response[v1.Cluster], error)
 	// Gets a cluster's claim policy, as its broker last reported it. The
 	// policy lives in the cluster, committed to git by the platform team,
 	// and the broker enforces it. The console only shows it, so no method
@@ -171,6 +191,12 @@ func NewClusterServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(clusterServiceMethods.ByName("UnmanageCluster")),
 			connect.WithClientOptions(opts...),
 		),
+		confirmClusterConnector: connect.NewClient[v1.ConfirmClusterConnectorRequest, v1.Cluster](
+			httpClient,
+			baseURL+ClusterServiceConfirmClusterConnectorProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("ConfirmClusterConnector")),
+			connect.WithClientOptions(opts...),
+		),
 		getClaimPolicy: connect.NewClient[v1.GetClaimPolicyRequest, v1.ClaimPolicy](
 			httpClient,
 			baseURL+ClusterServiceGetClaimPolicyProcedure,
@@ -182,12 +208,13 @@ func NewClusterServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // clusterServiceClient implements ClusterServiceClient.
 type clusterServiceClient struct {
-	getCluster      *connect.Client[v1.GetClusterRequest, v1.Cluster]
-	listClusters    *connect.Client[v1.ListClustersRequest, v1.ListClustersResponse]
-	createCluster   *connect.Client[v1.CreateClusterRequest, v1.Cluster]
-	deleteCluster   *connect.Client[v1.DeleteClusterRequest, emptypb.Empty]
-	unmanageCluster *connect.Client[v1.UnmanageClusterRequest, v1.Cluster]
-	getClaimPolicy  *connect.Client[v1.GetClaimPolicyRequest, v1.ClaimPolicy]
+	getCluster              *connect.Client[v1.GetClusterRequest, v1.Cluster]
+	listClusters            *connect.Client[v1.ListClustersRequest, v1.ListClustersResponse]
+	createCluster           *connect.Client[v1.CreateClusterRequest, v1.Cluster]
+	deleteCluster           *connect.Client[v1.DeleteClusterRequest, emptypb.Empty]
+	unmanageCluster         *connect.Client[v1.UnmanageClusterRequest, v1.Cluster]
+	confirmClusterConnector *connect.Client[v1.ConfirmClusterConnectorRequest, v1.Cluster]
+	getClaimPolicy          *connect.Client[v1.GetClaimPolicyRequest, v1.ClaimPolicy]
 }
 
 // GetCluster calls holos.console.v1.ClusterService.GetCluster.
@@ -213,6 +240,11 @@ func (c *clusterServiceClient) DeleteCluster(ctx context.Context, req *connect.R
 // UnmanageCluster calls holos.console.v1.ClusterService.UnmanageCluster.
 func (c *clusterServiceClient) UnmanageCluster(ctx context.Context, req *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error) {
 	return c.unmanageCluster.CallUnary(ctx, req)
+}
+
+// ConfirmClusterConnector calls holos.console.v1.ClusterService.ConfirmClusterConnector.
+func (c *clusterServiceClient) ConfirmClusterConnector(ctx context.Context, req *connect.Request[v1.ConfirmClusterConnectorRequest]) (*connect.Response[v1.Cluster], error) {
+	return c.confirmClusterConnector.CallUnary(ctx, req)
 }
 
 // GetClaimPolicy calls holos.console.v1.ClusterService.GetClaimPolicy.
@@ -280,6 +312,23 @@ type ClusterServiceHandler interface {
 	// Other callers are refused with PERMISSION_DENIED. To enroll a broker
 	// again, create a BrokerToken.
 	UnmanageCluster(context.Context, *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error)
+	// Confirms a new address of a cluster's connector. The console keeps the
+	// first address a cluster's broker reports in Cluster.connector, and puts a
+	// different one in Cluster.pending_connector, where nobody is sent to it
+	// until this call. A false address would collect people's sign-ins and the
+	// files they publish, so check that your platform team changed it.
+	//
+	// It moves pending_connector to connector. uri must be the pending address
+	// the caller saw. When another one is pending now, or none is, the call is
+	// refused with FAILED_PRECONDITION. To decline an address, correct it in
+	// the cluster's Git: once the broker reports the old one again,
+	// pending_connector is cleared.
+	//
+	// Only a member signed in to the cluster's organization whose role grants
+	// the permission `clusters:enroll` may call it: a Cluster Admin, or an
+	// owner, who holds it by default. Being Holos staff is not enough. Other
+	// callers are refused with PERMISSION_DENIED.
+	ConfirmClusterConnector(context.Context, *connect.Request[v1.ConfirmClusterConnectorRequest]) (*connect.Response[v1.Cluster], error)
 	// Gets a cluster's claim policy, as its broker last reported it. The
 	// policy lives in the cluster, committed to git by the platform team,
 	// and the broker enforces it. The console only shows it, so no method
@@ -330,6 +379,12 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 		connect.WithSchema(clusterServiceMethods.ByName("UnmanageCluster")),
 		connect.WithHandlerOptions(opts...),
 	)
+	clusterServiceConfirmClusterConnectorHandler := connect.NewUnaryHandler(
+		ClusterServiceConfirmClusterConnectorProcedure,
+		svc.ConfirmClusterConnector,
+		connect.WithSchema(clusterServiceMethods.ByName("ConfirmClusterConnector")),
+		connect.WithHandlerOptions(opts...),
+	)
 	clusterServiceGetClaimPolicyHandler := connect.NewUnaryHandler(
 		ClusterServiceGetClaimPolicyProcedure,
 		svc.GetClaimPolicy,
@@ -348,6 +403,8 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 			clusterServiceDeleteClusterHandler.ServeHTTP(w, r)
 		case ClusterServiceUnmanageClusterProcedure:
 			clusterServiceUnmanageClusterHandler.ServeHTTP(w, r)
+		case ClusterServiceConfirmClusterConnectorProcedure:
+			clusterServiceConfirmClusterConnectorHandler.ServeHTTP(w, r)
 		case ClusterServiceGetClaimPolicyProcedure:
 			clusterServiceGetClaimPolicyHandler.ServeHTTP(w, r)
 		default:
@@ -377,6 +434,10 @@ func (UnimplementedClusterServiceHandler) DeleteCluster(context.Context, *connec
 
 func (UnimplementedClusterServiceHandler) UnmanageCluster(context.Context, *connect.Request[v1.UnmanageClusterRequest]) (*connect.Response[v1.Cluster], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ClusterService.UnmanageCluster is not implemented"))
+}
+
+func (UnimplementedClusterServiceHandler) ConfirmClusterConnector(context.Context, *connect.Request[v1.ConfirmClusterConnectorRequest]) (*connect.Response[v1.Cluster], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ClusterService.ConfirmClusterConnector is not implemented"))
 }
 
 func (UnimplementedClusterServiceHandler) GetClaimPolicy(context.Context, *connect.Request[v1.GetClaimPolicyRequest]) (*connect.Response[v1.ClaimPolicy], error) {

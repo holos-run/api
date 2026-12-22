@@ -144,6 +144,86 @@ func (Cluster_BrokerConnectionState) EnumDescriptor() ([]byte, []int) {
 	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{0, 1}
 }
 
+// CatalogState says what the console knows of the capabilities a cluster
+// offers, which CapabilityService lists. Only CURRENT means that the list
+// is what the cluster offers now, and that an empty list means that it
+// offers nothing. The server computes it when it reads the cluster. When
+// several values fit, the first of this order is given: NO_BROKER,
+// BROKER_TOO_OLD, SILENT, NO_HOLOS_API, WAITING, CURRENT.
+type Cluster_CatalogState int32
+
+const (
+	// The state is not set.
+	Cluster_CATALOG_STATE_UNSPECIFIED Cluster_CatalogState = 0
+	// No broker is enrolled on the cluster, so nothing reports what it
+	// offers. A Cluster Admin enrolls one.
+	Cluster_CATALOG_STATE_NO_BROKER Cluster_CatalogState = 1
+	// The cluster's broker is from before brokers reported capabilities. The
+	// platform team updates it.
+	Cluster_CATALOG_STATE_BROKER_TOO_OLD Cluster_CatalogState = 2
+	// The console waits for the first whole set of a broker that enrolled, or
+	// was updated to a version that reports capabilities, in the last 2
+	// hours. The state becomes SILENT after them.
+	Cluster_CATALOG_STATE_WAITING Cluster_CatalogState = 3
+	// The cluster does not serve the Holos API, which a catalog needs.
+	Cluster_CATALOG_STATE_NO_HOLOS_API Cluster_CatalogState = 4
+	// No whole set arrived in the last 2 hours, twice the time between two
+	// reports. The capabilities listed are the last ones reported, if any
+	// were.
+	Cluster_CATALOG_STATE_SILENT Cluster_CatalogState = 5
+	// The capabilities listed are what the cluster offers.
+	Cluster_CATALOG_STATE_CURRENT Cluster_CatalogState = 6
+)
+
+// Enum value maps for Cluster_CatalogState.
+var (
+	Cluster_CatalogState_name = map[int32]string{
+		0: "CATALOG_STATE_UNSPECIFIED",
+		1: "CATALOG_STATE_NO_BROKER",
+		2: "CATALOG_STATE_BROKER_TOO_OLD",
+		3: "CATALOG_STATE_WAITING",
+		4: "CATALOG_STATE_NO_HOLOS_API",
+		5: "CATALOG_STATE_SILENT",
+		6: "CATALOG_STATE_CURRENT",
+	}
+	Cluster_CatalogState_value = map[string]int32{
+		"CATALOG_STATE_UNSPECIFIED":    0,
+		"CATALOG_STATE_NO_BROKER":      1,
+		"CATALOG_STATE_BROKER_TOO_OLD": 2,
+		"CATALOG_STATE_WAITING":        3,
+		"CATALOG_STATE_NO_HOLOS_API":   4,
+		"CATALOG_STATE_SILENT":         5,
+		"CATALOG_STATE_CURRENT":        6,
+	}
+)
+
+func (x Cluster_CatalogState) Enum() *Cluster_CatalogState {
+	p := new(Cluster_CatalogState)
+	*p = x
+	return p
+}
+
+func (x Cluster_CatalogState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Cluster_CatalogState) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_cluster_proto_enumTypes[2].Descriptor()
+}
+
+func (Cluster_CatalogState) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_cluster_proto_enumTypes[2]
+}
+
+func (x Cluster_CatalogState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Cluster_CatalogState.Descriptor instead.
+func (Cluster_CatalogState) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{0, 2}
+}
+
 // State is what became of the update on the cluster.
 type BrokerEmergencyUpdate_State int32
 
@@ -199,11 +279,11 @@ func (x BrokerEmergencyUpdate_State) String() string {
 }
 
 func (BrokerEmergencyUpdate_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_holos_console_v1_cluster_proto_enumTypes[2].Descriptor()
+	return file_holos_console_v1_cluster_proto_enumTypes[3].Descriptor()
 }
 
 func (BrokerEmergencyUpdate_State) Type() protoreflect.EnumType {
-	return &file_holos_console_v1_cluster_proto_enumTypes[2]
+	return &file_holos_console_v1_cluster_proto_enumTypes[3]
 }
 
 func (x BrokerEmergencyUpdate_State) Number() protoreflect.EnumNumber {
@@ -212,7 +292,7 @@ func (x BrokerEmergencyUpdate_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BrokerEmergencyUpdate_State.Descriptor instead.
 func (BrokerEmergencyUpdate_State) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{1, 0}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{2, 0}
 }
 
 // Cluster is a Kubernetes cluster of an organization where its projects
@@ -294,8 +374,24 @@ type Cluster struct {
 	// How the renewal of the broker's identity goes. Unset while none is under
 	// way.
 	BrokerIdentityRenewal *IdentityRenewal `protobuf:"bytes,17,opt,name=broker_identity_renewal,json=brokerIdentityRenewal,proto3" json:"broker_identity_renewal,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// The cluster's own connector, where people and agents use what the
+	// cluster offers. Unset when the cluster's broker reports none. The console
+	// keeps the first address the broker reports, and remembers it while the
+	// broker reports none, so a different one always waits in
+	// pending_connector. It forgets it when the cluster becomes unmanaged.
+	Connector *ClusterConnector `protobuf:"bytes,18,opt,name=connector,proto3" json:"connector,omitempty"`
+	// A connector with another address, which the cluster's broker reports now
+	// and no Cluster Admin has confirmed. Do not send a person or an agent to
+	// it. ConfirmClusterConnector confirms it. Unset when none waits.
+	PendingConnector *ClusterConnector `protobuf:"bytes,19,opt,name=pending_connector,json=pendingConnector,proto3" json:"pending_connector,omitempty"`
+	// What the console knows of the capabilities the cluster offers.
+	CatalogState Cluster_CatalogState `protobuf:"varint,20,opt,name=catalog_state,json=catalogState,proto3,enum=holos.console.v1.Cluster_CatalogState" json:"catalog_state,omitempty"`
+	// When the newest whole set of capabilities arrived, by the console's
+	// clock. Unset until the first one, and cleared when the cluster becomes
+	// unmanaged.
+	CatalogReceiveTime *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=catalog_receive_time,json=catalogReceiveTime,proto3" json:"catalog_receive_time,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Cluster) Reset() {
@@ -447,6 +543,102 @@ func (x *Cluster) GetBrokerIdentityRenewal() *IdentityRenewal {
 	return nil
 }
 
+func (x *Cluster) GetConnector() *ClusterConnector {
+	if x != nil {
+		return x.Connector
+	}
+	return nil
+}
+
+func (x *Cluster) GetPendingConnector() *ClusterConnector {
+	if x != nil {
+		return x.PendingConnector
+	}
+	return nil
+}
+
+func (x *Cluster) GetCatalogState() Cluster_CatalogState {
+	if x != nil {
+		return x.CatalogState
+	}
+	return Cluster_CATALOG_STATE_UNSPECIFIED
+}
+
+func (x *Cluster) GetCatalogReceiveTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CatalogReceiveTime
+	}
+	return nil
+}
+
+// ClusterConnector is the MCP connector that a cluster serves itself, the
+// Holos API of the cluster. It is not the organization's connector,
+// Organization.mcp_uri, and it signs people in with the cluster's own
+// sign-in service, not with their console account.
+type ClusterConnector struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The address of the connector, such as
+	// `https://holos-api.dev-east.example.com/mcp`. It is `https://`, a DNS name
+	// in lower-case ASCII letters, digits, hyphens and dots, an optional port,
+	// and an optional path of ASCII letters, digits and `-._~/`, up to 512
+	// characters in all. It has no user name, query or fragment. A person
+	// pastes it into a command and signs in there, so the console ignores any
+	// other address, the first one reported included.
+	Uri string `protobuf:"bytes,1,opt,name=uri,proto3" json:"uri,omitempty"`
+	// Whether Claude's cloud can reach the address, so that Claude on the web
+	// and in Cowork can use the connector. The platform team sets it in Git,
+	// and the console does not check it. A change of it alone, with the same
+	// address, needs no confirmation. When it is false, use Claude Code on
+	// a network that reaches the address.
+	CloudReachable bool `protobuf:"varint,2,opt,name=cloud_reachable,json=cloudReachable,proto3" json:"cloud_reachable,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ClusterConnector) Reset() {
+	*x = ClusterConnector{}
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClusterConnector) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClusterConnector) ProtoMessage() {}
+
+func (x *ClusterConnector) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClusterConnector.ProtoReflect.Descriptor instead.
+func (*ClusterConnector) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ClusterConnector) GetUri() string {
+	if x != nil {
+		return x.Uri
+	}
+	return ""
+}
+
+func (x *ClusterConnector) GetCloudReachable() bool {
+	if x != nil {
+		return x.CloudReachable
+	}
+	return false
+}
+
 // BrokerEmergencyUpdate is the EmergencyUpdate the console delivered to a
 // cluster's broker, for the platform team to see: which image it names,
 // until when, and what the broker did with it. The console reads the fields
@@ -483,7 +675,7 @@ type BrokerEmergencyUpdate struct {
 
 func (x *BrokerEmergencyUpdate) Reset() {
 	*x = BrokerEmergencyUpdate{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -495,7 +687,7 @@ func (x *BrokerEmergencyUpdate) String() string {
 func (*BrokerEmergencyUpdate) ProtoMessage() {}
 
 func (x *BrokerEmergencyUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[1]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -508,7 +700,7 @@ func (x *BrokerEmergencyUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrokerEmergencyUpdate.ProtoReflect.Descriptor instead.
 func (*BrokerEmergencyUpdate) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{1}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *BrokerEmergencyUpdate) GetUpdateId() string {
@@ -644,7 +836,7 @@ type ClaimPolicy struct {
 
 func (x *ClaimPolicy) Reset() {
 	*x = ClaimPolicy{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -656,7 +848,7 @@ func (x *ClaimPolicy) String() string {
 func (*ClaimPolicy) ProtoMessage() {}
 
 func (x *ClaimPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[2]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -669,7 +861,7 @@ func (x *ClaimPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClaimPolicy.ProtoReflect.Descriptor instead.
 func (*ClaimPolicy) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ClaimPolicy) GetName() string {
@@ -747,7 +939,7 @@ type GetClusterRequest struct {
 
 func (x *GetClusterRequest) Reset() {
 	*x = GetClusterRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -759,7 +951,7 @@ func (x *GetClusterRequest) String() string {
 func (*GetClusterRequest) ProtoMessage() {}
 
 func (x *GetClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[3]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -772,7 +964,7 @@ func (x *GetClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetClusterRequest.ProtoReflect.Descriptor instead.
 func (*GetClusterRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetClusterRequest) GetName() string {
@@ -805,7 +997,7 @@ type ListClustersRequest struct {
 
 func (x *ListClustersRequest) Reset() {
 	*x = ListClustersRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -817,7 +1009,7 @@ func (x *ListClustersRequest) String() string {
 func (*ListClustersRequest) ProtoMessage() {}
 
 func (x *ListClustersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[4]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -830,7 +1022,7 @@ func (x *ListClustersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListClustersRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListClustersRequest) GetParent() string {
@@ -874,7 +1066,7 @@ type ListClustersResponse struct {
 
 func (x *ListClustersResponse) Reset() {
 	*x = ListClustersResponse{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -886,7 +1078,7 @@ func (x *ListClustersResponse) String() string {
 func (*ListClustersResponse) ProtoMessage() {}
 
 func (x *ListClustersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[5]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -899,7 +1091,7 @@ func (x *ListClustersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListClustersResponse.ProtoReflect.Descriptor instead.
 func (*ListClustersResponse) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListClustersResponse) GetClusters() []*Cluster {
@@ -937,7 +1129,7 @@ type CreateClusterRequest struct {
 
 func (x *CreateClusterRequest) Reset() {
 	*x = CreateClusterRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[6]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -949,7 +1141,7 @@ func (x *CreateClusterRequest) String() string {
 func (*CreateClusterRequest) ProtoMessage() {}
 
 func (x *CreateClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[6]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1154,7 @@ func (x *CreateClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateClusterRequest.ProtoReflect.Descriptor instead.
 func (*CreateClusterRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{6}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateClusterRequest) GetParent() string {
@@ -1001,7 +1193,7 @@ type UnmanageClusterRequest struct {
 
 func (x *UnmanageClusterRequest) Reset() {
 	*x = UnmanageClusterRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[7]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1013,7 +1205,7 @@ func (x *UnmanageClusterRequest) String() string {
 func (*UnmanageClusterRequest) ProtoMessage() {}
 
 func (x *UnmanageClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[7]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1026,7 +1218,7 @@ func (x *UnmanageClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnmanageClusterRequest.ProtoReflect.Descriptor instead.
 func (*UnmanageClusterRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{7}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *UnmanageClusterRequest) GetName() string {
@@ -1043,6 +1235,62 @@ func (x *UnmanageClusterRequest) GetClusterIdentity() string {
 	return ""
 }
 
+// The request of ClusterService.ConfirmClusterConnector.
+type ConfirmClusterConnectorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the cluster, such as
+	// `organizations/my-organization/clusters/dev-east`.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The address in the cluster's pending_connector as the caller saw it.
+	Uri           string `protobuf:"bytes,2,opt,name=uri,proto3" json:"uri,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmClusterConnectorRequest) Reset() {
+	*x = ConfirmClusterConnectorRequest{}
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmClusterConnectorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmClusterConnectorRequest) ProtoMessage() {}
+
+func (x *ConfirmClusterConnectorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmClusterConnectorRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmClusterConnectorRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ConfirmClusterConnectorRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ConfirmClusterConnectorRequest) GetUri() string {
+	if x != nil {
+		return x.Uri
+	}
+	return ""
+}
+
 // The request of ClusterService.GetClaimPolicy.
 type GetClaimPolicyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1055,7 +1303,7 @@ type GetClaimPolicyRequest struct {
 
 func (x *GetClaimPolicyRequest) Reset() {
 	*x = GetClaimPolicyRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[8]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1067,7 +1315,7 @@ func (x *GetClaimPolicyRequest) String() string {
 func (*GetClaimPolicyRequest) ProtoMessage() {}
 
 func (x *GetClaimPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[8]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1080,7 +1328,7 @@ func (x *GetClaimPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetClaimPolicyRequest.ProtoReflect.Descriptor instead.
 func (*GetClaimPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{8}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetClaimPolicyRequest) GetName() string {
@@ -1108,7 +1356,7 @@ type DeleteClusterRequest struct {
 
 func (x *DeleteClusterRequest) Reset() {
 	*x = DeleteClusterRequest{}
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[9]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1120,7 +1368,7 @@ func (x *DeleteClusterRequest) String() string {
 func (*DeleteClusterRequest) ProtoMessage() {}
 
 func (x *DeleteClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_cluster_proto_msgTypes[9]
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1133,7 +1381,7 @@ func (x *DeleteClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteClusterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteClusterRequest) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{9}
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DeleteClusterRequest) GetName() string {
@@ -1147,7 +1395,7 @@ var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a'holos/console/v1/identity_renewal.proto\x1a%holos/console/v1/project_member.proto\"\xdc\v\n" +
+	"\x1eholos/console/v1/cluster.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a'holos/console/v1/identity_renewal.proto\x1a%holos/console/v1/project_member.proto\"\x81\x10\n" +
 	"\aCluster\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12'\n" +
@@ -1168,7 +1416,11 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x1abroker_emergency_update_id\x18\x0e \x01(\tB\x04\xe2A\x01\x03R\x17brokerEmergencyUpdateId\x12e\n" +
 	"\x17broker_emergency_update\x18\x0f \x01(\v2'.holos.console.v1.BrokerEmergencyUpdateB\x04\xe2A\x01\x03R\x15brokerEmergencyUpdate\x12_\n" +
 	"\x1bbroker_identity_expire_time\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x18brokerIdentityExpireTime\x12_\n" +
-	"\x17broker_identity_renewal\x18\x11 \x01(\v2!.holos.console.v1.IdentityRenewalB\x04\xe2A\x01\x03R\x15brokerIdentityRenewal\"F\n" +
+	"\x17broker_identity_renewal\x18\x11 \x01(\v2!.holos.console.v1.IdentityRenewalB\x04\xe2A\x01\x03R\x15brokerIdentityRenewal\x12F\n" +
+	"\tconnector\x18\x12 \x01(\v2\".holos.console.v1.ClusterConnectorB\x04\xe2A\x01\x03R\tconnector\x12U\n" +
+	"\x11pending_connector\x18\x13 \x01(\v2\".holos.console.v1.ClusterConnectorB\x04\xe2A\x01\x03R\x10pendingConnector\x12Q\n" +
+	"\rcatalog_state\x18\x14 \x01(\x0e2&.holos.console.v1.Cluster.CatalogStateB\x04\xe2A\x01\x03R\fcatalogState\x12R\n" +
+	"\x14catalog_receive_time\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x12catalogReceiveTime\"F\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSTATE_UNMANAGED\x10\x01\x12\x11\n" +
@@ -1178,8 +1430,19 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"!BROKER_CONNECTION_STATE_NO_BROKER\x10\x01\x12$\n" +
 	" BROKER_CONNECTION_STATE_NOT_SEEN\x10\x02\x12%\n" +
 	"!BROKER_CONNECTION_STATE_CONNECTED\x10\x03\x12!\n" +
-	"\x1dBROKER_CONNECTION_STATE_STALE\x10\x04:b\xeaA_\n" +
-	"\x19console.holos.run/Cluster\x12/organizations/{organization}/clusters/{cluster}*\bclusters2\acluster\"\x92\x05\n" +
+	"\x1dBROKER_CONNECTION_STATE_STALE\x10\x04\"\xdc\x01\n" +
+	"\fCatalogState\x12\x1d\n" +
+	"\x19CATALOG_STATE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17CATALOG_STATE_NO_BROKER\x10\x01\x12 \n" +
+	"\x1cCATALOG_STATE_BROKER_TOO_OLD\x10\x02\x12\x19\n" +
+	"\x15CATALOG_STATE_WAITING\x10\x03\x12\x1e\n" +
+	"\x1aCATALOG_STATE_NO_HOLOS_API\x10\x04\x12\x18\n" +
+	"\x14CATALOG_STATE_SILENT\x10\x05\x12\x19\n" +
+	"\x15CATALOG_STATE_CURRENT\x10\x06:b\xeaA_\n" +
+	"\x19console.holos.run/Cluster\x12/organizations/{organization}/clusters/{cluster}*\bclusters2\acluster\"Y\n" +
+	"\x10ClusterConnector\x12\x16\n" +
+	"\x03uri\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x03uri\x12-\n" +
+	"\x0fcloud_reachable\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\x0ecloudReachable\"\x92\x05\n" +
 	"\x15BrokerEmergencyUpdate\x12)\n" +
 	"\tupdate_id\x18\x01 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\bupdateId\x12I\n" +
 	"\x05state\x18\x02 \x01(\x0e2-.holos.console.v1.BrokerEmergencyUpdate.StateB\x04\xe2A\x01\x03R\x05state\x12\x1a\n" +
@@ -1233,20 +1496,25 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x16UnmanageClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19console.holos.run/ClusterR\x04name\x12/\n" +
-	"\x10cluster_identity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x0fclusterIdentity\"S\n" +
+	"\x10cluster_identity\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x0fclusterIdentity\"p\n" +
+	"\x1eConfirmClusterConnectorRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19console.holos.run/ClusterR\x04name\x12\x16\n" +
+	"\x03uri\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x03uri\"S\n" +
 	"\x15GetClaimPolicyRequest\x12:\n" +
 	"\x04name\x18\x01 \x01(\tB&\xe2A\x01\x02\xfaA\x1f\n" +
 	"\x1dconsole.holos.run/ClaimPolicyR\x04name\"N\n" +
 	"\x14DeleteClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
-	"\x19console.holos.run/ClusterR\x04name2\xbf\a\n" +
+	"\x19console.holos.run/ClusterR\x04name2\xf6\b\n" +
 	"\x0eClusterService\x12\x82\x01\n" +
 	"\n" +
 	"GetCluster\x12#.holos.console.v1.GetClusterRequest\x1a\x19.holos.console.v1.Cluster\"4\xdaA\x04name\x82\xd3\xe4\x93\x02'\x12%/v1/{name=organizations/*/clusters/*}\x12\x95\x01\n" +
 	"\fListClusters\x12%.holos.console.v1.ListClustersRequest\x1a&.holos.console.v1.ListClustersResponse\"6\xdaA\x06parent\x82\xd3\xe4\x93\x02'\x12%/v1/{parent=organizations/*}/clusters\x12\xa6\x01\n" +
 	"\rCreateCluster\x12&.holos.console.v1.CreateClusterRequest\x1a\x19.holos.console.v1.Cluster\"R\xdaA\x19parent,cluster,cluster_id\x82\xd3\xe4\x93\x020:\acluster\"%/v1/{parent=organizations/*}/clusters\x12\x85\x01\n" +
 	"\rDeleteCluster\x12&.holos.console.v1.DeleteClusterRequest\x1a\x16.google.protobuf.Empty\"4\xdaA\x04name\x82\xd3\xe4\x93\x02'*%/v1/{name=organizations/*/clusters/*}\x12\xa9\x01\n" +
-	"\x0fUnmanageCluster\x12(.holos.console.v1.UnmanageClusterRequest\x1a\x19.holos.console.v1.Cluster\"Q\xdaA\x15name,cluster_identity\x82\xd3\xe4\x93\x023:\x01*\"./v1/{name=organizations/*/clusters/*}:unmanage\x12\x9a\x01\n" +
+	"\x0fUnmanageCluster\x12(.holos.console.v1.UnmanageClusterRequest\x1a\x19.holos.console.v1.Cluster\"Q\xdaA\x15name,cluster_identity\x82\xd3\xe4\x93\x023:\x01*\"./v1/{name=organizations/*/clusters/*}:unmanage\x12\xb4\x01\n" +
+	"\x17ConfirmClusterConnector\x120.holos.console.v1.ConfirmClusterConnectorRequest\x1a\x19.holos.console.v1.Cluster\"L\xdaA\bname,uri\x82\xd3\xe4\x93\x02;:\x01*\"6/v1/{name=organizations/*/clusters/*}:confirmConnector\x12\x9a\x01\n" +
 	"\x0eGetClaimPolicy\x12'.holos.console.v1.GetClaimPolicyRequest\x1a\x1d.holos.console.v1.ClaimPolicy\"@\xdaA\x04name\x82\xd3\xe4\x93\x023\x121/v1/{name=organizations/*/clusters/*/claimPolicy}\x1a\x16\xcaA\x13console.holos.buildB_\n" +
 	"\x14run.holos.console.v1B\fClusterProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
@@ -1262,64 +1530,73 @@ func file_holos_console_v1_cluster_proto_rawDescGZIP() []byte {
 	return file_holos_console_v1_cluster_proto_rawDescData
 }
 
-var file_holos_console_v1_cluster_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_holos_console_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_holos_console_v1_cluster_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_holos_console_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_holos_console_v1_cluster_proto_goTypes = []any{
-	(Cluster_State)(0),                 // 0: holos.console.v1.Cluster.State
-	(Cluster_BrokerConnectionState)(0), // 1: holos.console.v1.Cluster.BrokerConnectionState
-	(BrokerEmergencyUpdate_State)(0),   // 2: holos.console.v1.BrokerEmergencyUpdate.State
-	(*Cluster)(nil),                    // 3: holos.console.v1.Cluster
-	(*BrokerEmergencyUpdate)(nil),      // 4: holos.console.v1.BrokerEmergencyUpdate
-	(*ClaimPolicy)(nil),                // 5: holos.console.v1.ClaimPolicy
-	(*GetClusterRequest)(nil),          // 6: holos.console.v1.GetClusterRequest
-	(*ListClustersRequest)(nil),        // 7: holos.console.v1.ListClustersRequest
-	(*ListClustersResponse)(nil),       // 8: holos.console.v1.ListClustersResponse
-	(*CreateClusterRequest)(nil),       // 9: holos.console.v1.CreateClusterRequest
-	(*UnmanageClusterRequest)(nil),     // 10: holos.console.v1.UnmanageClusterRequest
-	(*GetClaimPolicyRequest)(nil),      // 11: holos.console.v1.GetClaimPolicyRequest
-	(*DeleteClusterRequest)(nil),       // 12: holos.console.v1.DeleteClusterRequest
-	(*timestamppb.Timestamp)(nil),      // 13: google.protobuf.Timestamp
-	(*IdentityRenewal)(nil),            // 14: holos.console.v1.IdentityRenewal
-	(*durationpb.Duration)(nil),        // 15: google.protobuf.Duration
-	(ProjectRole)(0),                   // 16: holos.console.v1.ProjectRole
-	(*emptypb.Empty)(nil),              // 17: google.protobuf.Empty
+	(Cluster_State)(0),                     // 0: holos.console.v1.Cluster.State
+	(Cluster_BrokerConnectionState)(0),     // 1: holos.console.v1.Cluster.BrokerConnectionState
+	(Cluster_CatalogState)(0),              // 2: holos.console.v1.Cluster.CatalogState
+	(BrokerEmergencyUpdate_State)(0),       // 3: holos.console.v1.BrokerEmergencyUpdate.State
+	(*Cluster)(nil),                        // 4: holos.console.v1.Cluster
+	(*ClusterConnector)(nil),               // 5: holos.console.v1.ClusterConnector
+	(*BrokerEmergencyUpdate)(nil),          // 6: holos.console.v1.BrokerEmergencyUpdate
+	(*ClaimPolicy)(nil),                    // 7: holos.console.v1.ClaimPolicy
+	(*GetClusterRequest)(nil),              // 8: holos.console.v1.GetClusterRequest
+	(*ListClustersRequest)(nil),            // 9: holos.console.v1.ListClustersRequest
+	(*ListClustersResponse)(nil),           // 10: holos.console.v1.ListClustersResponse
+	(*CreateClusterRequest)(nil),           // 11: holos.console.v1.CreateClusterRequest
+	(*UnmanageClusterRequest)(nil),         // 12: holos.console.v1.UnmanageClusterRequest
+	(*ConfirmClusterConnectorRequest)(nil), // 13: holos.console.v1.ConfirmClusterConnectorRequest
+	(*GetClaimPolicyRequest)(nil),          // 14: holos.console.v1.GetClaimPolicyRequest
+	(*DeleteClusterRequest)(nil),           // 15: holos.console.v1.DeleteClusterRequest
+	(*timestamppb.Timestamp)(nil),          // 16: google.protobuf.Timestamp
+	(*IdentityRenewal)(nil),                // 17: holos.console.v1.IdentityRenewal
+	(*durationpb.Duration)(nil),            // 18: google.protobuf.Duration
+	(ProjectRole)(0),                       // 19: holos.console.v1.ProjectRole
+	(*emptypb.Empty)(nil),                  // 20: google.protobuf.Empty
 }
 var file_holos_console_v1_cluster_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Cluster.state:type_name -> holos.console.v1.Cluster.State
-	13, // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
-	13, // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
+	16, // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
+	16, // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
 	1,  // 3: holos.console.v1.Cluster.broker_connection_state:type_name -> holos.console.v1.Cluster.BrokerConnectionState
-	13, // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
-	13, // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
-	4,  // 6: holos.console.v1.Cluster.broker_emergency_update:type_name -> holos.console.v1.BrokerEmergencyUpdate
-	13, // 7: holos.console.v1.Cluster.broker_identity_expire_time:type_name -> google.protobuf.Timestamp
-	14, // 8: holos.console.v1.Cluster.broker_identity_renewal:type_name -> holos.console.v1.IdentityRenewal
-	2,  // 9: holos.console.v1.BrokerEmergencyUpdate.state:type_name -> holos.console.v1.BrokerEmergencyUpdate.State
-	13, // 10: holos.console.v1.BrokerEmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
-	13, // 11: holos.console.v1.BrokerEmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
-	13, // 12: holos.console.v1.BrokerEmergencyUpdate.deliver_time:type_name -> google.protobuf.Timestamp
-	15, // 13: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
-	13, // 14: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
-	16, // 15: holos.console.v1.ClaimPolicy.project_roles:type_name -> holos.console.v1.ProjectRole
-	3,  // 16: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
-	3,  // 17: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
-	6,  // 18: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
-	7,  // 19: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
-	9,  // 20: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
-	12, // 21: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
-	10, // 22: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
-	11, // 23: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
-	3,  // 24: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
-	8,  // 25: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
-	3,  // 26: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
-	17, // 27: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
-	3,  // 28: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
-	5,  // 29: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
-	24, // [24:30] is the sub-list for method output_type
-	18, // [18:24] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	16, // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
+	16, // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
+	6,  // 6: holos.console.v1.Cluster.broker_emergency_update:type_name -> holos.console.v1.BrokerEmergencyUpdate
+	16, // 7: holos.console.v1.Cluster.broker_identity_expire_time:type_name -> google.protobuf.Timestamp
+	17, // 8: holos.console.v1.Cluster.broker_identity_renewal:type_name -> holos.console.v1.IdentityRenewal
+	5,  // 9: holos.console.v1.Cluster.connector:type_name -> holos.console.v1.ClusterConnector
+	5,  // 10: holos.console.v1.Cluster.pending_connector:type_name -> holos.console.v1.ClusterConnector
+	2,  // 11: holos.console.v1.Cluster.catalog_state:type_name -> holos.console.v1.Cluster.CatalogState
+	16, // 12: holos.console.v1.Cluster.catalog_receive_time:type_name -> google.protobuf.Timestamp
+	3,  // 13: holos.console.v1.BrokerEmergencyUpdate.state:type_name -> holos.console.v1.BrokerEmergencyUpdate.State
+	16, // 14: holos.console.v1.BrokerEmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
+	16, // 15: holos.console.v1.BrokerEmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
+	16, // 16: holos.console.v1.BrokerEmergencyUpdate.deliver_time:type_name -> google.protobuf.Timestamp
+	18, // 17: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
+	16, // 18: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
+	19, // 19: holos.console.v1.ClaimPolicy.project_roles:type_name -> holos.console.v1.ProjectRole
+	4,  // 20: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
+	4,  // 21: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
+	8,  // 22: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
+	9,  // 23: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
+	11, // 24: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
+	15, // 25: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
+	12, // 26: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
+	13, // 27: holos.console.v1.ClusterService.ConfirmClusterConnector:input_type -> holos.console.v1.ConfirmClusterConnectorRequest
+	14, // 28: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
+	4,  // 29: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
+	10, // 30: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
+	4,  // 31: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
+	20, // 32: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
+	4,  // 33: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
+	4,  // 34: holos.console.v1.ClusterService.ConfirmClusterConnector:output_type -> holos.console.v1.Cluster
+	7,  // 35: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
+	29, // [29:36] is the sub-list for method output_type
+	22, // [22:29] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_proto_init() }
@@ -1334,8 +1611,8 @@ func file_holos_console_v1_cluster_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_cluster_proto_rawDesc), len(file_holos_console_v1_cluster_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   10,
+			NumEnums:      4,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
