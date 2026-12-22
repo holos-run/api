@@ -632,9 +632,14 @@ type ClaimPolicy struct {
 	// The console leaves a project's editors and viewers out of the owner
 	// change it signs for such a broker, so they have no access there until
 	// the broker is updated.
-	ProjectRoles  []ProjectRole `protobuf:"varint,8,rep,packed,name=project_roles,json=projectRoles,proto3,enum=holos.console.v1.ProjectRole" json:"project_roles,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ProjectRoles []ProjectRole `protobuf:"varint,8,rep,packed,name=project_roles,json=projectRoles,proto3,enum=holos.console.v1.ProjectRole" json:"project_roles,omitempty"`
+	// Whether the broker keeps a project's name and description on the
+	// project's namespace, as the annotations `holos.run/display-name` and
+	// `holos.run/description`. False for a broker from before them. The
+	// console leaves both out of the owner change it signs for such a broker.
+	ProjectDetails bool `protobuf:"varint,9,opt,name=project_details,json=projectDetails,proto3" json:"project_details,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ClaimPolicy) Reset() {
@@ -721,6 +726,13 @@ func (x *ClaimPolicy) GetProjectRoles() []ProjectRole {
 		return x.ProjectRoles
 	}
 	return nil
+}
+
+func (x *ClaimPolicy) GetProjectDetails() bool {
+	if x != nil {
+		return x.ProjectDetails
+	}
+	return false
 }
 
 // The request of ClusterService.GetCluster.
@@ -1188,7 +1200,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\xb9\x04\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xe8\x04\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1198,7 +1210,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rhold_duration\x18\x06 \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\fholdDuration\x12A\n" +
 	"\vreport_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"reportTime\x12H\n" +
-	"\rproject_roles\x18\b \x03(\x0e2\x1d.holos.console.v1.ProjectRoleB\x04\xe2A\x01\x03R\fprojectRoles:{\xeaAx\n" +
+	"\rproject_roles\x18\b \x03(\x0e2\x1d.holos.console.v1.ProjectRoleB\x04\xe2A\x01\x03R\fprojectRoles\x12-\n" +
+	"\x0fproject_details\x18\t \x01(\bB\x04\xe2A\x01\x03R\x0eprojectDetails:{\xeaAx\n" +
 	"\x1dconsole.holos.run/ClaimPolicy\x12;organizations/{organization}/clusters/{cluster}/claimPolicy*\rclaimPolicies2\vclaimPolicy\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +

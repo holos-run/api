@@ -70,7 +70,8 @@ const (
 	// `owner-change`: the console tells the broker the project's full lists of
 	// owners, editors and viewers, with one counter that only grows. The
 	// record names no object and carries no group; its owners, editors,
-	// viewers and generation claims carry the lists.
+	// viewers and generation claims carry the lists. It carries the project's
+	// name and description too, under the same counter.
 	Purpose_PURPOSE_OWNER_CHANGE Purpose = 3
 	// `contract-delete`: an owner of the project deletes one contract
 	// instance, the object the record names. Its envelope replaces the
@@ -503,8 +504,8 @@ func (x *ObjectRef) GetName() string {
 //   - first write: one group, the claimers group `/projects/claimers`, and
 //     the whole object.
 //   - owner change: no group, the project and placement only, the owners
-//     and owners_generation claims, and the editors and viewers claims when
-//     the project has any.
+//     and owners_generation claims, and the editors, viewers, display_name
+//     and description claims when the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -565,8 +566,8 @@ type Claims struct {
 	// record. JWT claim `holos_owners`, a JSON array of strings.
 	Owners []string `protobuf:"bytes,12,rep,name=owners,proto3" json:"owners,omitempty"`
 	// In an owner change only: a counter that only grows, 1 or more, for each
-	// change of the project's owners, editors or viewers. The broker refuses a record whose
-	// counter is lower than the one it holds. 0 in any other record. JWT claim
+	// change of the project's owners, editors, viewers, name or description. The
+	// broker refuses a record whose counter is lower than the one it holds. 0 in any other record. JWT claim
 	// `holos_owners_generation`, a JSON number.
 	OwnersGeneration int64 `protobuf:"varint,13,opt,name=owners_generation,json=ownersGeneration,proto3" json:"owners_generation,omitempty"`
 	// In a claim or a release only: a counter that only grows, 1 or more, for
@@ -597,7 +598,19 @@ type Claims struct {
 	// In an owner change only: the email addresses of every viewer of the
 	// project, as editors lists the editors. JWT claim `holos_viewers`, a
 	// JSON array of strings.
-	Viewers       []string `protobuf:"bytes,17,rep,name=viewers,proto3" json:"viewers,omitempty"`
+	Viewers []string `protobuf:"bytes,17,rep,name=viewers,proto3" json:"viewers,omitempty"`
+	// In an owner change only: the project's name, as its owners write it, up
+	// to 63 characters on one line. The claim is absent when the project has
+	// none. A broker that does not know the claim refuses the record, so the
+	// console sends it, and description, only to a broker whose
+	// holos.console.v1.ClaimPolicy sets project_details. JWT claim
+	// `holos_display_name`, a string.
+	DisplayName string `protobuf:"bytes,18,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// In an owner change only: what the project is for, as its owners write
+	// it, up to 500 characters. The broker has the platform put it on the
+	// project's namespace, as an annotation. Absent when the project has none,
+	// and sent as display_name is. JWT claim `holos_description`, a string.
+	Description   string `protobuf:"bytes,19,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -749,6 +762,20 @@ func (x *Claims) GetViewers() []string {
 		return x.Viewers
 	}
 	return nil
+}
+
+func (x *Claims) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *Claims) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
 }
 
 // Envelope carries a delegation record, with the contract instance it is
@@ -996,7 +1023,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\tplacement\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tplacement\x12!\n" +
 	"\tapi_group\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\bapiGroup\x12\x18\n" +
 	"\x04kind\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x04kind\x12\x18\n" +
-	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xf2\x05\n" +
+	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xc3\x06\n" +
 	"\x06Claims\x12\x1c\n" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12 \n" +
 	"\baudience\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\baudience\x12\x1e\n" +
@@ -1018,7 +1045,9 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x14placement_generation\x18\x0e \x01(\x03B\x04\xe2A\x01\x01R\x13placementGeneration\x12\x1a\n" +
 	"\x05adopt\x18\x0f \x01(\bB\x04\xe2A\x01\x01R\x05adopt\x12\x1e\n" +
 	"\aeditors\x18\x10 \x03(\tB\x04\xe2A\x01\x01R\aeditors\x12\x1e\n" +
-	"\aviewers\x18\x11 \x03(\tB\x04\xe2A\x01\x01R\aviewers\"c\n" +
+	"\aviewers\x18\x11 \x03(\tB\x04\xe2A\x01\x01R\aviewers\x12'\n" +
+	"\fdisplay_name\x18\x12 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12&\n" +
+	"\vdescription\x18\x13 \x01(\tB\x04\xe2A\x01\x01R\vdescription\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
 	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xb9\b\n" +

@@ -101,6 +101,8 @@ func (c Claims) Proto() *delegationv1.Claims {
 		Adopt:               c.Adopt,
 		Editors:             slices.Clone(c.Editors),
 		Viewers:             slices.Clone(c.Viewers),
+		DisplayName:         c.DisplayName,
+		Description:         c.Description,
 	}
 }
 
@@ -131,6 +133,8 @@ func ClaimsFromProto(m *delegationv1.Claims) (Claims, error) {
 		Adopt:               m.GetAdopt(),
 		Editors:             slices.Clone(m.GetEditors()),
 		Viewers:             slices.Clone(m.GetViewers()),
+		DisplayName:         m.GetDisplayName(),
+		Description:         m.GetDescription(),
 	}
 	return c, nil
 }

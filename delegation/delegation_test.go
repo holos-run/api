@@ -192,7 +192,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -251,6 +251,12 @@ func TestBadShapes(t *testing.T) {
 		{"viewer group on a delete", PurposeContractDelete, func(c *Claims) { c.Groups = []string{ProjectGroup("checkout", RoleViewer)} }},
 		{"editors on a write", PurposeContractWrite, func(c *Claims) { c.Editors = []string{"ed@example.com"} }},
 		{"viewers on a first write", PurposeFirstWrite, func(c *Claims) { c.Viewers = []string{"vi@example.com"} }},
+		{"a name on a claim", PurposeClaim, func(c *Claims) { c.DisplayName = "Checkout" }},
+		{"a description on a write", PurposeContractWrite, func(c *Claims) { c.Description = "Takes payments." }},
+		{"a long name", PurposeOwnerChange, func(c *Claims) { c.DisplayName = strings.Repeat("é", 64) }},
+		{"a name on two lines", PurposeOwnerChange, func(c *Claims) { c.DisplayName = "Check\nout" }},
+		{"a long description", PurposeOwnerChange, func(c *Claims) { c.Description = strings.Repeat("é", 501) }},
+		{"a description with an escape", PurposeOwnerChange, func(c *Claims) { c.Description = "\x1b[2J" }},
 		{"viewers on a claim", PurposeClaim, func(c *Claims) { c.Viewers = []string{"vi@example.com"} }},
 		{"editors on a release", PurposeRelease, func(c *Claims) { c.Editors = []string{"ed@example.com"} }},
 		{"no person on a contract write", PurposeContractWrite, func(c *Claims) { c.Subject, c.Email, c.EmailVerified = "", "", false }},
@@ -610,6 +616,16 @@ func TestProto(t *testing.T) {
 	}
 }
 
+// TestValidDescriptionUTF8 checks that a text that is not UTF-8 is refused
+// before it is signed: JSON would replace its bytes.
+func TestValidDescriptionUTF8(t *testing.T) {
+	c := claimsFor(PurposeOwnerChange)
+	c.Description = "\xff"
+	if err := c.ValidateShape(); !errors.Is(err, ErrInvalidRecord) {
+		t.Fatalf("ValidateShape = %v", err)
+	}
+}
+
 // TestMembersRoundTrip checks that an owner change with editors and viewers
 // signs, verifies and survives the proto, and that a person in two lists
 // keeps the highest role.
@@ -625,6 +641,7 @@ func TestMembersRoundTrip(t *testing.T) {
 	}
 	c := claimsFor(PurposeOwnerChange)
 	c.Owners, c.Editors, c.Viewers = m.Owners, m.Editors, m.Viewers
+	c.DisplayName, c.Description = strings.Repeat("é", 63), "Takes payments.\n\t<b>& refunds</b>"+strings.Repeat("é", 400)
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)

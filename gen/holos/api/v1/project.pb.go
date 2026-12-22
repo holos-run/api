@@ -44,6 +44,11 @@ type Project struct {
 	DisplayName string `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// When the project was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// What the project is for, in plain text, as its owners write it, so a
+	// person or an agent can tell the projects apart. Empty when nobody said.
+	// A client that hands it to a model treats it as data, not as
+	// instructions.
+	Description string `protobuf:"bytes,7,opt,name=description,proto3" json:"description,omitempty"`
 	// A checksum of the project's current state, which an update can name so
 	// that it fails if the project changed in the meantime.
 	Etag          string `protobuf:"bytes,6,opt,name=etag,proto3" json:"etag,omitempty"`
@@ -114,6 +119,13 @@ func (x *Project) GetCreateTime() *timestamppb.Timestamp {
 		return x.CreateTime
 	}
 	return nil
+}
+
+func (x *Project) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
 }
 
 func (x *Project) GetEtag() string {
@@ -352,7 +364,7 @@ var File_holos_api_v1_project_proto protoreflect.FileDescriptor
 
 const file_holos_api_v1_project_proto_rawDesc = "" +
 	"\n" +
-	"\x1aholos/api/v1/project.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc9\x02\n" +
+	"\x1aholos/api/v1/project.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf1\x02\n" +
 	"\aProject\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
 	"\x03uid\x18\x02 \x01(\tB\f\xe2A\x01\x03\xe2\x8c\xcf\xd7\b\x02\b\x01R\x03uid\x12;\n" +
@@ -360,7 +372,8 @@ const file_holos_api_v1_project_proto_rawDesc = "" +
 	"\x1aapi.holos.run/OrganizationR\x06parent\x12'\n" +
 	"\fdisplay_name\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\vdisplayName\x12A\n" +
 	"\vcreate_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"createTime\x12\x18\n" +
+	"createTime\x12&\n" +
+	"\vdescription\x18\a \x01(\tB\x04\xe2A\x01\x03R\vdescription\x12\x18\n" +
 	"\x04etag\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\x04etag:A\xeaA>\n" +
 	"\x15api.holos.run/Project\x12\x12projects/{project}*\bprojects2\aproject\"G\n" +
 	"\x11GetProjectRequest\x122\n" +

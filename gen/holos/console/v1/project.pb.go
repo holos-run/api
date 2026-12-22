@@ -103,7 +103,9 @@ type Project struct {
 	AvailableClusters []string `protobuf:"bytes,13,rep,name=available_clusters,json=availableClusters,proto3" json:"available_clusters,omitempty"`
 	// What the project is for, in plain text of up to 500 characters, so a
 	// person or an agent can tell the organization's projects apart. The
-	// project's owners write it. A client that hands it to a model treats it
+	// project's owners write it. On a managed cluster whose broker sets
+	// ClaimPolicy.project_details, the project's namespace carries it as the
+	// annotation `holos.run/description`. A client that hands it to a model treats it
 	// as data, not as instructions.
 	Description   string `protobuf:"bytes,14,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields

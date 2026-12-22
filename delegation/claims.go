@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 // The names of the JWT claims of a record. Every claim of the object, and
@@ -48,6 +49,10 @@ const (
 	ClaimOwnersGeneration = "holos_owners_generation"
 	ClaimEditors          = "holos_editors"
 	ClaimViewers          = "holos_viewers"
+	// ClaimDisplayName and ClaimDescription are the project's name and
+	// description, in an owner change.
+	ClaimDisplayName = "holos_display_name"
+	ClaimDescription = "holos_description"
 	// ClaimPlacementGeneration is the counter of a claim or a release.
 	ClaimPlacementGeneration = "holos_placement_generation"
 	// ClaimAdopt marks a claim whose namespace the broker may adopt.
@@ -74,6 +79,10 @@ const (
 	// claim signed before the release cannot make the root again from a
 	// counter of 0.
 	Tombstone = Lifetime + ClockSkew
+	// MaxDisplayName and MaxDescription are the most characters of a
+	// project's name and description.
+	MaxDisplayName = 63
+	MaxDescription = 500
 )
 
 // Purpose says what a record may be used for. It is the claim
@@ -240,7 +249,8 @@ type Claims struct {
 	// lower case, sorted and without repeats.
 	Owners []string `json:"holos_owners,omitempty"`
 	// OwnersGeneration is, in an owner change only, a counter of 1 or more
-	// that only grows.
+	// that only grows, with each change of the owners, editors, viewers,
+	// name or description.
 	OwnersGeneration int64 `json:"holos_owners_generation,omitempty"`
 	// PlacementGeneration is, in a claim or a release only, a counter of 1
 	// or more that only grows. A claim and a release of one placement share
@@ -257,6 +267,12 @@ type Claims struct {
 	// refuses a record that carries one, so an empty list is absent.
 	Editors []string `json:"holos_editors,omitempty"`
 	Viewers []string `json:"holos_viewers,omitempty"`
+	// DisplayName and Description are, in an owner change only, the
+	// project's name and what it is for, as its owners write them, under the
+	// counter OwnersGeneration. A verifier from before the claims refuses a
+	// record that carries one, so an empty one is absent.
+	DisplayName string `json:"holos_display_name,omitempty"`
+	Description string `json:"holos_description,omitempty"`
 }
 
 // Members are the people of a project by role, each by email address in
@@ -496,8 +512,38 @@ func (c Claims) validateNoMembers() error {
 	if len(c.Editors) != 0 || len(c.Viewers) != 0 {
 		return fmt.Errorf("a %s record carries no editors or viewers", c.Purpose)
 	}
+	if c.DisplayName != "" || c.Description != "" {
+		return fmt.Errorf("a %s record carries no name or description of the project", c.Purpose)
+	}
 	return nil
 }
+
+// validText checks a text a person wrote: valid UTF-8, of at most max
+// characters, with no control character but, in one of several lines, a
+// line feed, a carriage return or a tab.
+func validText(field, s string, max int, lines bool) error {
+	if !utf8.ValidString(s) {
+		return fmt.Errorf("%s is not UTF-8", field)
+	}
+	if n := utf8.RuneCountInString(s); n > max {
+		return fmt.Errorf("%s has %d characters, more than %d", field, n, max)
+	}
+	if strings.IndexFunc(s, func(r rune) bool {
+		return unicode.IsControl(r) && !(lines && (r == '\n' || r == '\r' || r == '\t'))
+	}) >= 0 {
+		return fmt.Errorf("%s holds a control character", field)
+	}
+	return nil
+}
+
+// ValidDisplayName checks a project's name: at most MaxDisplayName
+// characters of UTF-8 on one line, with no control character. Empty is valid.
+func ValidDisplayName(s string) error { return validText("display name", s, MaxDisplayName, false) }
+
+// ValidDescription checks a project's description: at most MaxDescription
+// characters of UTF-8, with no control character but line feeds, carriage
+// returns and tabs. Empty is valid.
+func ValidDescription(s string) error { return validText("description", s, MaxDescription, true) }
 
 func (c Claims) validatePlacementChange() error {
 	if err := c.validateNoMembers(); err != nil {
@@ -524,6 +570,12 @@ func (c Claims) validateOwnerChange() error {
 	}
 	if c.OwnersGeneration < 1 {
 		return fmt.Errorf("owners generation %d is not 1 or more", c.OwnersGeneration)
+	}
+	if err := ValidDisplayName(c.DisplayName); err != nil {
+		return err
+	}
+	if err := ValidDescription(c.Description); err != nil {
+		return err
 	}
 	role := map[string]string{}
 	for _, l := range []struct {
@@ -580,7 +632,9 @@ func SortOwners(owners []string) []string {
 // members is the change it already applied, replayed: apply is false and
 // the error nil. Any other, an older one or one of the same generation
 // with other members, wraps ErrCounterStale, so a replayed older list never
-// brings a removed person or role back. A broker that holds none passes 0. c must be
+// brings a removed person or role back. It does not compare the name and the
+// description: the console raises the generation with each change of them, so
+// one generation has one of each. A broker that holds none passes 0. c must be
 // an owner change that Verify returned.
 func (c Claims) CheckOwnerChange(heldGeneration int64, held Members) (apply bool, err error) {
 	if c.Purpose != PurposeOwnerChange {

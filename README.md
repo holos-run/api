@@ -393,8 +393,9 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `jti` | string | The request ID again. |
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
-| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors or viewers. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name or description. |
 | `holos_editors`, `holos_viewers` | strings | Owner change only: every editor's and every viewer's email, in the form of `holos_owners`, each address in one list alone. Absent when empty. |
+| `holos_display_name`, `holos_description` | string | Owner change only: the project's name, up to 63 characters on one line, and what it is for, up to 500. Absent when empty, and for a broker whose `ClaimPolicy.project_details` is false. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 | `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
@@ -510,6 +511,22 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.37.0
+
+A project's name and description reach its namespace. Every change is
+additive:
+
+- The claims `holos_display_name` and `holos_description` of an owner
+  change, absent when empty, under its one counter. A broker built from an
+  earlier version refuses a record that carries one.
+- `ClaimPolicy.project_details`, set by a broker that keeps both on the
+  project's namespace, as the annotations `holos.run/display-name` and
+  `holos.run/description`. The console sends them to such a broker alone.
+- `description` of `holos.api.v1.Project`, which the Holos API reads from the
+  annotation.
+- In the Go package `delegation`: `Claims.DisplayName`, `Claims.Description`,
+  `ValidDisplayName` and `ValidDescription`.
 
 ### v0.36.0
 

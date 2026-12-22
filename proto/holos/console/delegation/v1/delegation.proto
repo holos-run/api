@@ -84,8 +84,8 @@ message ObjectRef {
 //   - first write: one group, the claimers group `/projects/claimers`, and
 //     the whole object.
 //   - owner change: no group, the project and placement only, the owners
-//     and owners_generation claims, and the editors and viewers claims when
-//     the project has any.
+//     and owners_generation claims, and the editors, viewers, display_name
+//     and description claims when the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -160,8 +160,8 @@ message Claims {
   repeated string owners = 12 [(google.api.field_behavior) = OPTIONAL];
 
   // In an owner change only: a counter that only grows, 1 or more, for each
-  // change of the project's owners, editors or viewers. The broker refuses a record whose
-  // counter is lower than the one it holds. 0 in any other record. JWT claim
+  // change of the project's owners, editors, viewers, name or description. The
+  // broker refuses a record whose counter is lower than the one it holds. 0 in any other record. JWT claim
   // `holos_owners_generation`, a JSON number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
 
@@ -197,6 +197,20 @@ message Claims {
   // project, as editors lists the editors. JWT claim `holos_viewers`, a
   // JSON array of strings.
   repeated string viewers = 17 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: the project's name, as its owners write it, up
+  // to 63 characters on one line. The claim is absent when the project has
+  // none. A broker that does not know the claim refuses the record, so the
+  // console sends it, and description, only to a broker whose
+  // holos.console.v1.ClaimPolicy sets project_details. JWT claim
+  // `holos_display_name`, a string.
+  string display_name = 18 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: what the project is for, as its owners write
+  // it, up to 500 characters. The broker has the platform put it on the
+  // project's namespace, as an annotation. Absent when the project has none,
+  // and sent as display_name is. JWT claim `holos_description`, a string.
+  string description = 19 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Envelope carries a delegation record, with the contract instance it is
@@ -395,7 +409,8 @@ enum Purpose {
   // `owner-change`: the console tells the broker the project's full lists of
   // owners, editors and viewers, with one counter that only grows. The
   // record names no object and carries no group; its owners, editors,
-  // viewers and generation claims carry the lists.
+  // viewers and generation claims carry the lists. It carries the project's
+  // name and description too, under the same counter.
   PURPOSE_OWNER_CHANGE = 3;
 
   // `contract-delete`: an owner of the project deletes one contract
