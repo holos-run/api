@@ -4,8 +4,14 @@
 package delegation
 
 import (
+	"cmp"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"strings"
+
+	consolev1 "github.com/holos-run/api/gen/holos/console/v1"
 )
 
 const (
@@ -20,6 +26,10 @@ const (
 	// project's claim or release, a holos.console.v1.PlacementRecord. The
 	// full key is `holos.console.placements.{project}`.
 	PlacementKeyPrefix = "holos.console.placements"
+	// FormChangeKeyPrefix is the prefix of the CONFIG bucket key of a
+	// holos.console.v1.FormChangeRecord. The full key is
+	// `holos.console.forms.{project}.{digest}`.
+	FormChangeKeyPrefix = "holos.console.forms"
 	// PlacementReportSubject is the Machine Room submission subject of the
 	// broker's holos.console.v1.PlacementReport.
 	PlacementReportSubject = "holos.console.broker.placement"
@@ -118,15 +128,42 @@ func PlacementKey(project string) (string, error) {
 	return PlacementKeyPrefix + "." + project, nil
 }
 
+// FormChangeKey returns the CONFIG bucket key of a change that a person filled
+// in in a form, for the object o: `holos.console.forms.{project}.{digest}`. The
+// digest is of what the change is about: the object, and the capability and the
+// form, or for one entry of a list, whether it is added or removed and by
+// whichever form, the list and the entry. So a newer change of the same thing
+// has the same key, and the changes of two entries of one list have two.
+func FormChangeKey(o ObjectRef, change *consolev1.FormChange) (string, error) {
+	if err := o.ValidateFormObject(); err != nil {
+		return "", err
+	}
+	parts := []string{o.APIGroup, o.Kind, o.Name}
+	if e := cmp.Or(change.GetAddEntry(), change.GetRemoveEntry()); e != nil {
+		parts = append(parts, "entry", e.GetPath(), e.GetEmail())
+	} else {
+		parts = append(parts, "form", change.GetCapabilityId(), change.GetFormId())
+	}
+	b, err := json.Marshal(parts)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(b)
+	return FormChangeKeyPrefix + "." + o.Project + "." + hex.EncodeToString(sum[:16]), nil
+}
+
 // Key returns the CONFIG bucket key of the record: OwnersKey for an owner
 // change, PlacementKey for a claim or a release, and EnvelopeKey for any
-// other purpose.
+// other purpose but a form write, whose key FormChangeKey makes from the change
+// too.
 func (c Claims) Key() (string, error) {
 	switch c.Purpose {
 	case PurposeOwnerChange:
 		return OwnersKey(c.Project)
 	case PurposeClaim, PurposeRelease:
 		return PlacementKey(c.Project)
+	case PurposeFormWrite:
+		return "", fmt.Errorf("%w: the key of a %s record needs the change", ErrPurposeMismatch, c.Purpose)
 	}
 	return EnvelopeKey(c.ObjectRef)
 }
@@ -171,6 +208,8 @@ func CheckEnvelope(c Claims, instance map[string]any) error {
 		return nil
 	case PurposeClaim, PurposeRelease:
 		return fmt.Errorf("%w: a %s record travels in a placement record, not an envelope", ErrPurposeMismatch, c.Purpose)
+	case PurposeFormWrite:
+		return fmt.Errorf("%w: a %s record travels in a form change record, not an envelope", ErrPurposeMismatch, c.Purpose)
 	}
 	return fmt.Errorf("%w: purpose %q is not known", ErrInvalidRecord, c.Purpose)
 }

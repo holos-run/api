@@ -95,6 +95,150 @@ func (QueryProjectObjectsResponse_State) EnumDescriptor() ([]byte, []int) {
 	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{2, 0}
 }
 
+// State says whether the cluster made the change.
+type FormChangeStatus_State int32
+
+const (
+	// The state is not set.
+	FormChangeStatus_STATE_UNSPECIFIED FormChangeStatus_State = 0
+	// The change is on its way to the cluster.
+	FormChangeStatus_STATE_SAVING FormChangeStatus_State = 1
+	// The cluster made the change.
+	FormChangeStatus_STATE_SAVED FormChangeStatus_State = 2
+	// The change was refused. reason and message say why.
+	FormChangeStatus_STATE_REFUSED FormChangeStatus_State = 3
+	// A newer change of the same thing took its place.
+	FormChangeStatus_STATE_REPLACED FormChangeStatus_State = 4
+	// The cluster did not answer in time. Nothing will make the change now, and
+	// it may have been made: read the object to know.
+	FormChangeStatus_STATE_NOT_ANSWERED FormChangeStatus_State = 5
+)
+
+// Enum value maps for FormChangeStatus_State.
+var (
+	FormChangeStatus_State_name = map[int32]string{
+		0: "STATE_UNSPECIFIED",
+		1: "STATE_SAVING",
+		2: "STATE_SAVED",
+		3: "STATE_REFUSED",
+		4: "STATE_REPLACED",
+		5: "STATE_NOT_ANSWERED",
+	}
+	FormChangeStatus_State_value = map[string]int32{
+		"STATE_UNSPECIFIED":  0,
+		"STATE_SAVING":       1,
+		"STATE_SAVED":        2,
+		"STATE_REFUSED":      3,
+		"STATE_REPLACED":     4,
+		"STATE_NOT_ANSWERED": 5,
+	}
+)
+
+func (x FormChangeStatus_State) Enum() *FormChangeStatus_State {
+	p := new(FormChangeStatus_State)
+	*p = x
+	return p
+}
+
+func (x FormChangeStatus_State) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FormChangeStatus_State) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_project_object_proto_enumTypes[1].Descriptor()
+}
+
+func (FormChangeStatus_State) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_project_object_proto_enumTypes[1]
+}
+
+func (x FormChangeStatus_State) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FormChangeStatus_State.Descriptor instead.
+func (FormChangeStatus_State) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{4, 0}
+}
+
+// Reason says why a change was refused.
+type FormChangeStatus_Reason int32
+
+const (
+	// The change was not refused, or no reason is given.
+	FormChangeStatus_REASON_UNSPECIFIED FormChangeStatus_Reason = 0
+	// The person is no longer an owner or an editor of the project.
+	FormChangeStatus_REASON_NOT_A_MEMBER FormChangeStatus_Reason = 1
+	// The capability on the cluster no longer has the form.
+	FormChangeStatus_REASON_FORM_NOT_OFFERED FormChangeStatus_Reason = 2
+	// The project may not use the capability on the cluster now. Removing
+	// someone from a list still works for a static site.
+	FormChangeStatus_REASON_CAPABILITY_NOT_USABLE FormChangeStatus_Reason = 3
+	// The object is not on the cluster.
+	FormChangeStatus_REASON_OBJECT_NOT_FOUND FormChangeStatus_Reason = 4
+	// An object of the name is on the cluster already.
+	FormChangeStatus_REASON_OBJECT_EXISTS FormChangeStatus_Reason = 5
+	// The list holds as many entries as it may.
+	FormChangeStatus_REASON_LIST_FULL FormChangeStatus_Reason = 6
+	// The cluster does not accept a value.
+	FormChangeStatus_REASON_INVALID_VALUE FormChangeStatus_Reason = 7
+	// The cluster refused the change. Ask the capability's contact.
+	FormChangeStatus_REASON_CLUSTER_REFUSED FormChangeStatus_Reason = 8
+)
+
+// Enum value maps for FormChangeStatus_Reason.
+var (
+	FormChangeStatus_Reason_name = map[int32]string{
+		0: "REASON_UNSPECIFIED",
+		1: "REASON_NOT_A_MEMBER",
+		2: "REASON_FORM_NOT_OFFERED",
+		3: "REASON_CAPABILITY_NOT_USABLE",
+		4: "REASON_OBJECT_NOT_FOUND",
+		5: "REASON_OBJECT_EXISTS",
+		6: "REASON_LIST_FULL",
+		7: "REASON_INVALID_VALUE",
+		8: "REASON_CLUSTER_REFUSED",
+	}
+	FormChangeStatus_Reason_value = map[string]int32{
+		"REASON_UNSPECIFIED":           0,
+		"REASON_NOT_A_MEMBER":          1,
+		"REASON_FORM_NOT_OFFERED":      2,
+		"REASON_CAPABILITY_NOT_USABLE": 3,
+		"REASON_OBJECT_NOT_FOUND":      4,
+		"REASON_OBJECT_EXISTS":         5,
+		"REASON_LIST_FULL":             6,
+		"REASON_INVALID_VALUE":         7,
+		"REASON_CLUSTER_REFUSED":       8,
+	}
+)
+
+func (x FormChangeStatus_Reason) Enum() *FormChangeStatus_Reason {
+	p := new(FormChangeStatus_Reason)
+	*p = x
+	return p
+}
+
+func (x FormChangeStatus_Reason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FormChangeStatus_Reason) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_project_object_proto_enumTypes[2].Descriptor()
+}
+
+func (FormChangeStatus_Reason) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_project_object_proto_enumTypes[2]
+}
+
+func (x FormChangeStatus_Reason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FormChangeStatus_Reason.Descriptor instead.
+func (FormChangeStatus_Reason) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{4, 1}
+}
+
 // ProjectObject is one object that a project made on a cluster, with the
 // fields that the lists and the forms of a capability name and no other.
 type ProjectObject struct {
@@ -344,6 +488,420 @@ func (x *QueryProjectObjectsResponse) GetReportTime() *timestamppb.Timestamp {
 	return nil
 }
 
+// FormChange is what a person filled in in one form of a capability,
+// Capability.Form: the values of a new object or of fields of one, or one entry
+// to add to a list or to remove from it.
+type FormChange struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the capability, such as `static-sites`.
+	CapabilityId string `protobuf:"bytes,1,opt,name=capability_id,json=capabilityId,proto3" json:"capability_id,omitempty"`
+	// The form of the capability, its form_id, such as `share`.
+	FormId string `protobuf:"bytes,2,opt,name=form_id,json=formId,proto3" json:"form_id,omitempty"`
+	// The name of the object on the cluster: the one to change, or the name of
+	// the new one, which is what the field `metadata.name` of the form is for.
+	ObjectId string `protobuf:"bytes,3,opt,name=object_id,json=objectId,proto3" json:"object_id,omitempty"`
+	// The values, each of another field of the form, and never `metadata.name`. A
+	// field of the form that is not here stays as it is, or is left out of a new
+	// object. Empty when the change is one entry of a list.
+	Values []*FormChange_Value `protobuf:"bytes,4,rep,name=values,proto3" json:"values,omitempty"`
+	// One entry of a list, in a form that changes an object. The rest of the list
+	// stays as it is, whoever wrote it.
+	//
+	// Types that are valid to be assigned to EntryChange:
+	//
+	//	*FormChange_AddEntry
+	//	*FormChange_RemoveEntry
+	EntryChange   isFormChange_EntryChange `protobuf_oneof:"entry_change"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormChange) Reset() {
+	*x = FormChange{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormChange) ProtoMessage() {}
+
+func (x *FormChange) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormChange.ProtoReflect.Descriptor instead.
+func (*FormChange) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *FormChange) GetCapabilityId() string {
+	if x != nil {
+		return x.CapabilityId
+	}
+	return ""
+}
+
+func (x *FormChange) GetFormId() string {
+	if x != nil {
+		return x.FormId
+	}
+	return ""
+}
+
+func (x *FormChange) GetObjectId() string {
+	if x != nil {
+		return x.ObjectId
+	}
+	return ""
+}
+
+func (x *FormChange) GetValues() []*FormChange_Value {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+func (x *FormChange) GetEntryChange() isFormChange_EntryChange {
+	if x != nil {
+		return x.EntryChange
+	}
+	return nil
+}
+
+func (x *FormChange) GetAddEntry() *FormChange_Entry {
+	if x != nil {
+		if x, ok := x.EntryChange.(*FormChange_AddEntry); ok {
+			return x.AddEntry
+		}
+	}
+	return nil
+}
+
+func (x *FormChange) GetRemoveEntry() *FormChange_Entry {
+	if x != nil {
+		if x, ok := x.EntryChange.(*FormChange_RemoveEntry); ok {
+			return x.RemoveEntry
+		}
+	}
+	return nil
+}
+
+type isFormChange_EntryChange interface {
+	isFormChange_EntryChange()
+}
+
+type FormChange_AddEntry struct {
+	// Adds the entry. One that is there already changes nothing.
+	AddEntry *FormChange_Entry `protobuf:"bytes,5,opt,name=add_entry,json=addEntry,proto3,oneof"`
+}
+
+type FormChange_RemoveEntry struct {
+	// Removes the entry. One that is not there changes nothing.
+	RemoveEntry *FormChange_Entry `protobuf:"bytes,6,opt,name=remove_entry,json=removeEntry,proto3,oneof"`
+}
+
+func (*FormChange_AddEntry) isFormChange_EntryChange() {}
+
+func (*FormChange_RemoveEntry) isFormChange_EntryChange() {}
+
+// FormChangeStatus is what became of a change.
+type FormChangeStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the change, a UUID.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Whether the cluster made the change.
+	State FormChangeStatus_State `protobuf:"varint,2,opt,name=state,proto3,enum=holos.console.v1.FormChangeStatus_State" json:"state,omitempty"`
+	// Why it was refused.
+	Reason FormChangeStatus_Reason `protobuf:"varint,3,opt,name=reason,proto3,enum=holos.console.v1.FormChangeStatus_Reason" json:"reason,omitempty"`
+	// A sentence for the person that says what became of the change. The console
+	// wrote it.
+	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	// When the person sent the change.
+	SubmitTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=submit_time,json=submitTime,proto3" json:"submit_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormChangeStatus) Reset() {
+	*x = FormChangeStatus{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormChangeStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormChangeStatus) ProtoMessage() {}
+
+func (x *FormChangeStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormChangeStatus.ProtoReflect.Descriptor instead.
+func (*FormChangeStatus) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *FormChangeStatus) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *FormChangeStatus) GetState() FormChangeStatus_State {
+	if x != nil {
+		return x.State
+	}
+	return FormChangeStatus_STATE_UNSPECIFIED
+}
+
+func (x *FormChangeStatus) GetReason() FormChangeStatus_Reason {
+	if x != nil {
+		return x.Reason
+	}
+	return FormChangeStatus_REASON_UNSPECIFIED
+}
+
+func (x *FormChangeStatus) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *FormChangeStatus) GetSubmitTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SubmitTime
+	}
+	return nil
+}
+
+// The request of ProjectObjectService.SubmitFormChange.
+type SubmitFormChangeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The project on the cluster, as QueryProjectObjectsRequest.name names it.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// What the person filled in.
+	Change        *FormChange `protobuf:"bytes,2,opt,name=change,proto3" json:"change,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitFormChangeRequest) Reset() {
+	*x = SubmitFormChangeRequest{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitFormChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitFormChangeRequest) ProtoMessage() {}
+
+func (x *SubmitFormChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitFormChangeRequest.ProtoReflect.Descriptor instead.
+func (*SubmitFormChangeRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SubmitFormChangeRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SubmitFormChangeRequest) GetChange() *FormChange {
+	if x != nil {
+		return x.Change
+	}
+	return nil
+}
+
+// The response of ProjectObjectService.SubmitFormChange.
+type SubmitFormChangeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The change, with the ID to follow it by.
+	Status        *FormChangeStatus `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitFormChangeResponse) Reset() {
+	*x = SubmitFormChangeResponse{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitFormChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitFormChangeResponse) ProtoMessage() {}
+
+func (x *SubmitFormChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitFormChangeResponse.ProtoReflect.Descriptor instead.
+func (*SubmitFormChangeResponse) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SubmitFormChangeResponse) GetStatus() *FormChangeStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+// The request of ProjectObjectService.QueryFormChange.
+type QueryFormChangeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The project on the cluster, as SubmitFormChangeRequest.name named it.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The change, FormChangeStatus.change_id.
+	ChangeId      string `protobuf:"bytes,2,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryFormChangeRequest) Reset() {
+	*x = QueryFormChangeRequest{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryFormChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryFormChangeRequest) ProtoMessage() {}
+
+func (x *QueryFormChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryFormChangeRequest.ProtoReflect.Descriptor instead.
+func (*QueryFormChangeRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *QueryFormChangeRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *QueryFormChangeRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+// The response of ProjectObjectService.QueryFormChange.
+type QueryFormChangeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What became of the change.
+	Status        *FormChangeStatus `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryFormChangeResponse) Reset() {
+	*x = QueryFormChangeResponse{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryFormChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryFormChangeResponse) ProtoMessage() {}
+
+func (x *QueryFormChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryFormChangeResponse.ProtoReflect.Descriptor instead.
+func (*QueryFormChangeResponse) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *QueryFormChangeResponse) GetStatus() *FormChangeStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
 // TextList is a list of texts.
 type ProjectObject_TextList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -355,7 +913,7 @@ type ProjectObject_TextList struct {
 
 func (x *ProjectObject_TextList) Reset() {
 	*x = ProjectObject_TextList{}
-	mi := &file_holos_console_v1_project_object_proto_msgTypes[3]
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -367,7 +925,7 @@ func (x *ProjectObject_TextList) String() string {
 func (*ProjectObject_TextList) ProtoMessage() {}
 
 func (x *ProjectObject_TextList) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_project_object_proto_msgTypes[3]
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -415,7 +973,7 @@ type ProjectObject_Field struct {
 
 func (x *ProjectObject_Field) Reset() {
 	*x = ProjectObject_Field{}
-	mi := &file_holos_console_v1_project_object_proto_msgTypes[4]
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -427,7 +985,7 @@ func (x *ProjectObject_Field) String() string {
 func (*ProjectObject_Field) ProtoMessage() {}
 
 func (x *ProjectObject_Field) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_project_object_proto_msgTypes[4]
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -554,6 +1112,238 @@ func (*ProjectObject_Field_ListValue) isProjectObject_Field_Value() {}
 
 func (*ProjectObject_Field_EntryCount) isProjectObject_Field_Value() {}
 
+// Value is the value of one field of the form.
+type FormChange_Value struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The field, as the form names it, such as `spec.days`.
+	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	// The value, of the type that the field's input gives.
+	//
+	// Types that are valid to be assigned to Value:
+	//
+	//	*FormChange_Value_StringValue
+	//	*FormChange_Value_IntegerValue
+	//	*FormChange_Value_BoolValue
+	//	*FormChange_Value_EmailListValue
+	Value         isFormChange_Value_Value `protobuf_oneof:"value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormChange_Value) Reset() {
+	*x = FormChange_Value{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormChange_Value) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormChange_Value) ProtoMessage() {}
+
+func (x *FormChange_Value) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormChange_Value.ProtoReflect.Descriptor instead.
+func (*FormChange_Value) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{3, 0}
+}
+
+func (x *FormChange_Value) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *FormChange_Value) GetValue() isFormChange_Value_Value {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *FormChange_Value) GetStringValue() string {
+	if x != nil {
+		if x, ok := x.Value.(*FormChange_Value_StringValue); ok {
+			return x.StringValue
+		}
+	}
+	return ""
+}
+
+func (x *FormChange_Value) GetIntegerValue() int64 {
+	if x != nil {
+		if x, ok := x.Value.(*FormChange_Value_IntegerValue); ok {
+			return x.IntegerValue
+		}
+	}
+	return 0
+}
+
+func (x *FormChange_Value) GetBoolValue() bool {
+	if x != nil {
+		if x, ok := x.Value.(*FormChange_Value_BoolValue); ok {
+			return x.BoolValue
+		}
+	}
+	return false
+}
+
+func (x *FormChange_Value) GetEmailListValue() *FormChange_EmailList {
+	if x != nil {
+		if x, ok := x.Value.(*FormChange_Value_EmailListValue); ok {
+			return x.EmailListValue
+		}
+	}
+	return nil
+}
+
+type isFormChange_Value_Value interface {
+	isFormChange_Value_Value()
+}
+
+type FormChange_Value_StringValue struct {
+	// A text, or a choice that is a text.
+	StringValue string `protobuf:"bytes,2,opt,name=string_value,json=stringValue,proto3,oneof"`
+}
+
+type FormChange_Value_IntegerValue struct {
+	// A whole number, or a choice that is one.
+	IntegerValue int64 `protobuf:"varint,3,opt,name=integer_value,json=integerValue,proto3,oneof"`
+}
+
+type FormChange_Value_BoolValue struct {
+	// Yes or no.
+	BoolValue bool `protobuf:"varint,4,opt,name=bool_value,json=boolValue,proto3,oneof"`
+}
+
+type FormChange_Value_EmailListValue struct {
+	// The email addresses of a list, in a form that makes an object. A form
+	// that changes one adds and removes one address at a time.
+	EmailListValue *FormChange_EmailList `protobuf:"bytes,5,opt,name=email_list_value,json=emailListValue,proto3,oneof"`
+}
+
+func (*FormChange_Value_StringValue) isFormChange_Value_Value() {}
+
+func (*FormChange_Value_IntegerValue) isFormChange_Value_Value() {}
+
+func (*FormChange_Value_BoolValue) isFormChange_Value_Value() {}
+
+func (*FormChange_Value_EmailListValue) isFormChange_Value_Value() {}
+
+// EmailList is a list of email addresses.
+type FormChange_EmailList struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The addresses, each once, at most 100.
+	Emails        []string `protobuf:"bytes,1,rep,name=emails,proto3" json:"emails,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormChange_EmailList) Reset() {
+	*x = FormChange_EmailList{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormChange_EmailList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormChange_EmailList) ProtoMessage() {}
+
+func (x *FormChange_EmailList) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormChange_EmailList.ProtoReflect.Descriptor instead.
+func (*FormChange_EmailList) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{3, 1}
+}
+
+func (x *FormChange_EmailList) GetEmails() []string {
+	if x != nil {
+		return x.Emails
+	}
+	return nil
+}
+
+// Entry is one entry of a list, which a field of INPUT_EMAIL_LIST names.
+type FormChange_Entry struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The list, as the form names it, such as `spec.viewers`.
+	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	// The email address to add or to remove.
+	Email         string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormChange_Entry) Reset() {
+	*x = FormChange_Entry{}
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormChange_Entry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormChange_Entry) ProtoMessage() {}
+
+func (x *FormChange_Entry) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_project_object_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormChange_Entry.ProtoReflect.Descriptor instead.
+func (*FormChange_Entry) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_project_object_proto_rawDescGZIP(), []int{3, 2}
+}
+
+func (x *FormChange_Entry) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *FormChange_Entry) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
 var File_holos_console_v1_project_object_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_project_object_proto_rawDesc = "" +
@@ -600,9 +1390,71 @@ const file_holos_console_v1_project_object_proto_rawDesc = "" +
 	"\x12STATE_NOT_REPORTED\x10\x01\x12\x10\n" +
 	"\fSTATE_SILENT\x10\x02\x12\x16\n" +
 	"\x12STATE_NOT_READABLE\x10\x03\x12\x11\n" +
-	"\rSTATE_CURRENT\x10\x042\xd4\x02\n" +
+	"\rSTATE_CURRENT\x10\x04\"\xd3\x05\n" +
+	"\n" +
+	"FormChange\x12)\n" +
+	"\rcapability_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\fcapabilityId\x12\x1d\n" +
+	"\aform_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x06formId\x12!\n" +
+	"\tobject_id\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\bobjectId\x12@\n" +
+	"\x06values\x18\x04 \x03(\v2\".holos.console.v1.FormChange.ValueB\x04\xe2A\x01\x01R\x06values\x12G\n" +
+	"\tadd_entry\x18\x05 \x01(\v2\".holos.console.v1.FormChange.EntryB\x04\xe2A\x01\x01H\x00R\baddEntry\x12M\n" +
+	"\fremove_entry\x18\x06 \x01(\v2\".holos.console.v1.FormChange.EntryB\x04\xe2A\x01\x01H\x00R\vremoveEntry\x1a\x83\x02\n" +
+	"\x05Value\x12\x18\n" +
+	"\x04path\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x04path\x12)\n" +
+	"\fstring_value\x18\x02 \x01(\tB\x04\xe2A\x01\x01H\x00R\vstringValue\x12+\n" +
+	"\rinteger_value\x18\x03 \x01(\x03B\x04\xe2A\x01\x01H\x00R\fintegerValue\x12%\n" +
+	"\n" +
+	"bool_value\x18\x04 \x01(\bB\x04\xe2A\x01\x01H\x00R\tboolValue\x12X\n" +
+	"\x10email_list_value\x18\x05 \x01(\v2&.holos.console.v1.FormChange.EmailListB\x04\xe2A\x01\x01H\x00R\x0eemailListValueB\a\n" +
+	"\x05value\x1a)\n" +
+	"\tEmailList\x12\x1c\n" +
+	"\x06emails\x18\x01 \x03(\tB\x04\xe2A\x01\x02R\x06emails\x1a=\n" +
+	"\x05Entry\x12\x18\n" +
+	"\x04path\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x04path\x12\x1a\n" +
+	"\x05email\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05emailB\x0e\n" +
+	"\fentry_change\"\xa8\x05\n" +
+	"\x10FormChangeStatus\x12!\n" +
+	"\tchange_id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\bchangeId\x12D\n" +
+	"\x05state\x18\x02 \x01(\x0e2(.holos.console.v1.FormChangeStatus.StateB\x04\xe2A\x01\x03R\x05state\x12G\n" +
+	"\x06reason\x18\x03 \x01(\x0e2).holos.console.v1.FormChangeStatus.ReasonB\x04\xe2A\x01\x03R\x06reason\x12\x1e\n" +
+	"\amessage\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\amessage\x12A\n" +
+	"\vsubmit_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"submitTime\"\x80\x01\n" +
+	"\x05State\x12\x15\n" +
+	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
+	"\fSTATE_SAVING\x10\x01\x12\x0f\n" +
+	"\vSTATE_SAVED\x10\x02\x12\x11\n" +
+	"\rSTATE_REFUSED\x10\x03\x12\x12\n" +
+	"\x0eSTATE_REPLACED\x10\x04\x12\x16\n" +
+	"\x12STATE_NOT_ANSWERED\x10\x05\"\xfb\x01\n" +
+	"\x06Reason\x12\x16\n" +
+	"\x12REASON_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13REASON_NOT_A_MEMBER\x10\x01\x12\x1b\n" +
+	"\x17REASON_FORM_NOT_OFFERED\x10\x02\x12 \n" +
+	"\x1cREASON_CAPABILITY_NOT_USABLE\x10\x03\x12\x1b\n" +
+	"\x17REASON_OBJECT_NOT_FOUND\x10\x04\x12\x18\n" +
+	"\x14REASON_OBJECT_EXISTS\x10\x05\x12\x14\n" +
+	"\x10REASON_LIST_FULL\x10\x06\x12\x18\n" +
+	"\x14REASON_INVALID_VALUE\x10\a\x12\x1a\n" +
+	"\x16REASON_CLUSTER_REFUSED\x10\b\"u\n" +
+	"\x17SubmitFormChangeRequest\x12\x1e\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\xfaA\x03\n" +
+	"\x01*R\x04name\x12:\n" +
+	"\x06change\x18\x02 \x01(\v2\x1c.holos.console.v1.FormChangeB\x04\xe2A\x01\x02R\x06change\"V\n" +
+	"\x18SubmitFormChangeResponse\x12:\n" +
+	"\x06status\x18\x01 \x01(\v2\".holos.console.v1.FormChangeStatusR\x06status\"[\n" +
+	"\x16QueryFormChangeRequest\x12\x1e\n" +
+	"\x04name\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\xfaA\x03\n" +
+	"\x01*R\x04name\x12!\n" +
+	"\tchange_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\bchangeId\"U\n" +
+	"\x17QueryFormChangeResponse\x12:\n" +
+	"\x06status\x18\x01 \x01(\v2\".holos.console.v1.FormChangeStatusR\x06status2\xd9\x06\n" +
 	"\x14ProjectObjectService\x12\xa3\x02\n" +
-	"\x13QueryProjectObjects\x12,.holos.console.v1.QueryProjectObjectsRequest\x1a-.holos.console.v1.QueryProjectObjectsResponse\"\xae\x01\xdaA!name,capability_id,group,resource\x82\xd3\xe4\x93\x02\x83\x01ZI\x12G/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryProjectObjects\x126/v1/{name=projects/*/placements/*}:queryProjectObjects\x1a\x16\xcaA\x13console.holos.buildBe\n" +
+	"\x13QueryProjectObjects\x12,.holos.console.v1.QueryProjectObjectsRequest\x1a-.holos.console.v1.QueryProjectObjectsResponse\"\xae\x01\xdaA!name,capability_id,group,resource\x82\xd3\xe4\x93\x02\x83\x01ZI\x12G/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryProjectObjects\x126/v1/{name=projects/*/placements/*}:queryProjectObjects\x12\x84\x02\n" +
+	"\x10SubmitFormChange\x12).holos.console.v1.SubmitFormChangeRequest\x1a*.holos.console.v1.SubmitFormChangeResponse\"\x98\x01\xdaA\vname,change\x82\xd3\xe4\x93\x02\x83\x01:\x01*ZI:\x01*\"D/v1/{name=organizations/*/clusters/*/gitProjects/*}:submitFormChange\"3/v1/{name=projects/*/placements/*}:submitFormChange\x12\xfb\x01\n" +
+	"\x0fQueryFormChange\x12(.holos.console.v1.QueryFormChangeRequest\x1a).holos.console.v1.QueryFormChangeResponse\"\x92\x01\xdaA\x0ename,change_id\x82\xd3\xe4\x93\x02{ZE\x12C/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryFormChange\x122/v1/{name=projects/*/placements/*}:queryFormChange\x1a\x16\xcaA\x13console.holos.buildBe\n" +
 	"\x14run.holos.console.v1B\x12ProjectObjectProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
@@ -617,30 +1469,55 @@ func file_holos_console_v1_project_object_proto_rawDescGZIP() []byte {
 	return file_holos_console_v1_project_object_proto_rawDescData
 }
 
-var file_holos_console_v1_project_object_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_holos_console_v1_project_object_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_holos_console_v1_project_object_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_holos_console_v1_project_object_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_holos_console_v1_project_object_proto_goTypes = []any{
 	(QueryProjectObjectsResponse_State)(0), // 0: holos.console.v1.QueryProjectObjectsResponse.State
-	(*ProjectObject)(nil),                  // 1: holos.console.v1.ProjectObject
-	(*QueryProjectObjectsRequest)(nil),     // 2: holos.console.v1.QueryProjectObjectsRequest
-	(*QueryProjectObjectsResponse)(nil),    // 3: holos.console.v1.QueryProjectObjectsResponse
-	(*ProjectObject_TextList)(nil),         // 4: holos.console.v1.ProjectObject.TextList
-	(*ProjectObject_Field)(nil),            // 5: holos.console.v1.ProjectObject.Field
-	(*timestamppb.Timestamp)(nil),          // 6: google.protobuf.Timestamp
+	(FormChangeStatus_State)(0),            // 1: holos.console.v1.FormChangeStatus.State
+	(FormChangeStatus_Reason)(0),           // 2: holos.console.v1.FormChangeStatus.Reason
+	(*ProjectObject)(nil),                  // 3: holos.console.v1.ProjectObject
+	(*QueryProjectObjectsRequest)(nil),     // 4: holos.console.v1.QueryProjectObjectsRequest
+	(*QueryProjectObjectsResponse)(nil),    // 5: holos.console.v1.QueryProjectObjectsResponse
+	(*FormChange)(nil),                     // 6: holos.console.v1.FormChange
+	(*FormChangeStatus)(nil),               // 7: holos.console.v1.FormChangeStatus
+	(*SubmitFormChangeRequest)(nil),        // 8: holos.console.v1.SubmitFormChangeRequest
+	(*SubmitFormChangeResponse)(nil),       // 9: holos.console.v1.SubmitFormChangeResponse
+	(*QueryFormChangeRequest)(nil),         // 10: holos.console.v1.QueryFormChangeRequest
+	(*QueryFormChangeResponse)(nil),        // 11: holos.console.v1.QueryFormChangeResponse
+	(*ProjectObject_TextList)(nil),         // 12: holos.console.v1.ProjectObject.TextList
+	(*ProjectObject_Field)(nil),            // 13: holos.console.v1.ProjectObject.Field
+	(*FormChange_Value)(nil),               // 14: holos.console.v1.FormChange.Value
+	(*FormChange_EmailList)(nil),           // 15: holos.console.v1.FormChange.EmailList
+	(*FormChange_Entry)(nil),               // 16: holos.console.v1.FormChange.Entry
+	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
 }
 var file_holos_console_v1_project_object_proto_depIdxs = []int32{
-	5, // 0: holos.console.v1.ProjectObject.fields:type_name -> holos.console.v1.ProjectObject.Field
-	1, // 1: holos.console.v1.QueryProjectObjectsResponse.objects:type_name -> holos.console.v1.ProjectObject
-	0, // 2: holos.console.v1.QueryProjectObjectsResponse.state:type_name -> holos.console.v1.QueryProjectObjectsResponse.State
-	6, // 3: holos.console.v1.QueryProjectObjectsResponse.report_time:type_name -> google.protobuf.Timestamp
-	4, // 4: holos.console.v1.ProjectObject.Field.list_value:type_name -> holos.console.v1.ProjectObject.TextList
-	2, // 5: holos.console.v1.ProjectObjectService.QueryProjectObjects:input_type -> holos.console.v1.QueryProjectObjectsRequest
-	3, // 6: holos.console.v1.ProjectObjectService.QueryProjectObjects:output_type -> holos.console.v1.QueryProjectObjectsResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	13, // 0: holos.console.v1.ProjectObject.fields:type_name -> holos.console.v1.ProjectObject.Field
+	3,  // 1: holos.console.v1.QueryProjectObjectsResponse.objects:type_name -> holos.console.v1.ProjectObject
+	0,  // 2: holos.console.v1.QueryProjectObjectsResponse.state:type_name -> holos.console.v1.QueryProjectObjectsResponse.State
+	17, // 3: holos.console.v1.QueryProjectObjectsResponse.report_time:type_name -> google.protobuf.Timestamp
+	14, // 4: holos.console.v1.FormChange.values:type_name -> holos.console.v1.FormChange.Value
+	16, // 5: holos.console.v1.FormChange.add_entry:type_name -> holos.console.v1.FormChange.Entry
+	16, // 6: holos.console.v1.FormChange.remove_entry:type_name -> holos.console.v1.FormChange.Entry
+	1,  // 7: holos.console.v1.FormChangeStatus.state:type_name -> holos.console.v1.FormChangeStatus.State
+	2,  // 8: holos.console.v1.FormChangeStatus.reason:type_name -> holos.console.v1.FormChangeStatus.Reason
+	17, // 9: holos.console.v1.FormChangeStatus.submit_time:type_name -> google.protobuf.Timestamp
+	6,  // 10: holos.console.v1.SubmitFormChangeRequest.change:type_name -> holos.console.v1.FormChange
+	7,  // 11: holos.console.v1.SubmitFormChangeResponse.status:type_name -> holos.console.v1.FormChangeStatus
+	7,  // 12: holos.console.v1.QueryFormChangeResponse.status:type_name -> holos.console.v1.FormChangeStatus
+	12, // 13: holos.console.v1.ProjectObject.Field.list_value:type_name -> holos.console.v1.ProjectObject.TextList
+	15, // 14: holos.console.v1.FormChange.Value.email_list_value:type_name -> holos.console.v1.FormChange.EmailList
+	4,  // 15: holos.console.v1.ProjectObjectService.QueryProjectObjects:input_type -> holos.console.v1.QueryProjectObjectsRequest
+	8,  // 16: holos.console.v1.ProjectObjectService.SubmitFormChange:input_type -> holos.console.v1.SubmitFormChangeRequest
+	10, // 17: holos.console.v1.ProjectObjectService.QueryFormChange:input_type -> holos.console.v1.QueryFormChangeRequest
+	5,  // 18: holos.console.v1.ProjectObjectService.QueryProjectObjects:output_type -> holos.console.v1.QueryProjectObjectsResponse
+	9,  // 19: holos.console.v1.ProjectObjectService.SubmitFormChange:output_type -> holos.console.v1.SubmitFormChangeResponse
+	11, // 20: holos.console.v1.ProjectObjectService.QueryFormChange:output_type -> holos.console.v1.QueryFormChangeResponse
+	18, // [18:21] is the sub-list for method output_type
+	15, // [15:18] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_project_object_proto_init() }
@@ -648,20 +1525,30 @@ func file_holos_console_v1_project_object_proto_init() {
 	if File_holos_console_v1_project_object_proto != nil {
 		return
 	}
-	file_holos_console_v1_project_object_proto_msgTypes[4].OneofWrappers = []any{
+	file_holos_console_v1_project_object_proto_msgTypes[3].OneofWrappers = []any{
+		(*FormChange_AddEntry)(nil),
+		(*FormChange_RemoveEntry)(nil),
+	}
+	file_holos_console_v1_project_object_proto_msgTypes[10].OneofWrappers = []any{
 		(*ProjectObject_Field_StringValue)(nil),
 		(*ProjectObject_Field_IntegerValue)(nil),
 		(*ProjectObject_Field_BoolValue)(nil),
 		(*ProjectObject_Field_ListValue)(nil),
 		(*ProjectObject_Field_EntryCount)(nil),
 	}
+	file_holos_console_v1_project_object_proto_msgTypes[11].OneofWrappers = []any{
+		(*FormChange_Value_StringValue)(nil),
+		(*FormChange_Value_IntegerValue)(nil),
+		(*FormChange_Value_BoolValue)(nil),
+		(*FormChange_Value_EmailListValue)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_project_object_proto_rawDesc), len(file_holos_console_v1_project_object_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   5,
+			NumEnums:      3,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

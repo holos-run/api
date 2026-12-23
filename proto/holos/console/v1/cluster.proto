@@ -533,6 +533,11 @@ message ClaimPolicy {
   // console leaves them out of the owner change it signs for such a broker,
   // so a choice waits until the broker is updated.
   bool project_capabilities = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the broker makes the changes that a person fills in in a form of a
+  // capability, as that person. False for a broker from before them, and on a
+  // cluster whose platform does not let it. The console then shows no form.
+  bool form_changes = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

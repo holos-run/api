@@ -39,6 +39,12 @@ const (
 	// ProjectObjectServiceQueryProjectObjectsProcedure is the fully-qualified name of the
 	// ProjectObjectService's QueryProjectObjects RPC.
 	ProjectObjectServiceQueryProjectObjectsProcedure = "/holos.console.v1.ProjectObjectService/QueryProjectObjects"
+	// ProjectObjectServiceSubmitFormChangeProcedure is the fully-qualified name of the
+	// ProjectObjectService's SubmitFormChange RPC.
+	ProjectObjectServiceSubmitFormChangeProcedure = "/holos.console.v1.ProjectObjectService/SubmitFormChange"
+	// ProjectObjectServiceQueryFormChangeProcedure is the fully-qualified name of the
+	// ProjectObjectService's QueryFormChange RPC.
+	ProjectObjectServiceQueryFormChangeProcedure = "/holos.console.v1.ProjectObjectService/QueryFormChange"
 )
 
 // ProjectObjectServiceClient is a client for the holos.console.v1.ProjectObjectService service.
@@ -50,6 +56,28 @@ type ProjectObjectServiceClient interface {
 	// An empty list does not mean that the project made nothing: read state to
 	// know why it is empty.
 	QueryProjectObjects(context.Context, *connect.Request[v1.QueryProjectObjectsRequest]) (*connect.Response[v1.QueryProjectObjectsResponse], error)
+	// Sends what a person filled in in a form of a capability to the cluster,
+	// which makes the change as that person. An owner or an editor of the project
+	// may call it, signed in as themselves with a verified email address. A viewer
+	// is refused.
+	//
+	// The response says that the change is on its way, not that it is made: call
+	// QueryFormChange until its state is another than STATE_SAVING. The cluster
+	// decides, and answers within seconds.
+	//
+	// A newer change of the same thing takes the place of one that is on its way.
+	// Two people who add or remove two entries of a list at the same time are
+	// both served.
+	//
+	// It fails with FAILED_PRECONDITION when the cluster has no such form or its
+	// broker is not connected or takes no change from a form, with
+	// INVALID_ARGUMENT when a value does not fit its field, and with
+	// RESOURCE_EXHAUSTED when too many changes of the project are on their way.
+	SubmitFormChange(context.Context, *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error)
+	// Reads what became of a change that SubmitFormChange sent. The person who
+	// sent it alone may call it, while they are an owner or an editor of the
+	// project. The console forgets a change a day after it ended.
+	QueryFormChange(context.Context, *connect.Request[v1.QueryFormChangeRequest]) (*connect.Response[v1.QueryFormChangeResponse], error)
 }
 
 // NewProjectObjectServiceClient constructs a client for the holos.console.v1.ProjectObjectService
@@ -69,17 +97,41 @@ func NewProjectObjectServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(projectObjectServiceMethods.ByName("QueryProjectObjects")),
 			connect.WithClientOptions(opts...),
 		),
+		submitFormChange: connect.NewClient[v1.SubmitFormChangeRequest, v1.SubmitFormChangeResponse](
+			httpClient,
+			baseURL+ProjectObjectServiceSubmitFormChangeProcedure,
+			connect.WithSchema(projectObjectServiceMethods.ByName("SubmitFormChange")),
+			connect.WithClientOptions(opts...),
+		),
+		queryFormChange: connect.NewClient[v1.QueryFormChangeRequest, v1.QueryFormChangeResponse](
+			httpClient,
+			baseURL+ProjectObjectServiceQueryFormChangeProcedure,
+			connect.WithSchema(projectObjectServiceMethods.ByName("QueryFormChange")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // projectObjectServiceClient implements ProjectObjectServiceClient.
 type projectObjectServiceClient struct {
 	queryProjectObjects *connect.Client[v1.QueryProjectObjectsRequest, v1.QueryProjectObjectsResponse]
+	submitFormChange    *connect.Client[v1.SubmitFormChangeRequest, v1.SubmitFormChangeResponse]
+	queryFormChange     *connect.Client[v1.QueryFormChangeRequest, v1.QueryFormChangeResponse]
 }
 
 // QueryProjectObjects calls holos.console.v1.ProjectObjectService.QueryProjectObjects.
 func (c *projectObjectServiceClient) QueryProjectObjects(ctx context.Context, req *connect.Request[v1.QueryProjectObjectsRequest]) (*connect.Response[v1.QueryProjectObjectsResponse], error) {
 	return c.queryProjectObjects.CallUnary(ctx, req)
+}
+
+// SubmitFormChange calls holos.console.v1.ProjectObjectService.SubmitFormChange.
+func (c *projectObjectServiceClient) SubmitFormChange(ctx context.Context, req *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error) {
+	return c.submitFormChange.CallUnary(ctx, req)
+}
+
+// QueryFormChange calls holos.console.v1.ProjectObjectService.QueryFormChange.
+func (c *projectObjectServiceClient) QueryFormChange(ctx context.Context, req *connect.Request[v1.QueryFormChangeRequest]) (*connect.Response[v1.QueryFormChangeResponse], error) {
+	return c.queryFormChange.CallUnary(ctx, req)
 }
 
 // ProjectObjectServiceHandler is an implementation of the holos.console.v1.ProjectObjectService
@@ -92,6 +144,28 @@ type ProjectObjectServiceHandler interface {
 	// An empty list does not mean that the project made nothing: read state to
 	// know why it is empty.
 	QueryProjectObjects(context.Context, *connect.Request[v1.QueryProjectObjectsRequest]) (*connect.Response[v1.QueryProjectObjectsResponse], error)
+	// Sends what a person filled in in a form of a capability to the cluster,
+	// which makes the change as that person. An owner or an editor of the project
+	// may call it, signed in as themselves with a verified email address. A viewer
+	// is refused.
+	//
+	// The response says that the change is on its way, not that it is made: call
+	// QueryFormChange until its state is another than STATE_SAVING. The cluster
+	// decides, and answers within seconds.
+	//
+	// A newer change of the same thing takes the place of one that is on its way.
+	// Two people who add or remove two entries of a list at the same time are
+	// both served.
+	//
+	// It fails with FAILED_PRECONDITION when the cluster has no such form or its
+	// broker is not connected or takes no change from a form, with
+	// INVALID_ARGUMENT when a value does not fit its field, and with
+	// RESOURCE_EXHAUSTED when too many changes of the project are on their way.
+	SubmitFormChange(context.Context, *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error)
+	// Reads what became of a change that SubmitFormChange sent. The person who
+	// sent it alone may call it, while they are an owner or an editor of the
+	// project. The console forgets a change a day after it ended.
+	QueryFormChange(context.Context, *connect.Request[v1.QueryFormChangeRequest]) (*connect.Response[v1.QueryFormChangeResponse], error)
 }
 
 // NewProjectObjectServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -107,10 +181,26 @@ func NewProjectObjectServiceHandler(svc ProjectObjectServiceHandler, opts ...con
 		connect.WithSchema(projectObjectServiceMethods.ByName("QueryProjectObjects")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectObjectServiceSubmitFormChangeHandler := connect.NewUnaryHandler(
+		ProjectObjectServiceSubmitFormChangeProcedure,
+		svc.SubmitFormChange,
+		connect.WithSchema(projectObjectServiceMethods.ByName("SubmitFormChange")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectObjectServiceQueryFormChangeHandler := connect.NewUnaryHandler(
+		ProjectObjectServiceQueryFormChangeProcedure,
+		svc.QueryFormChange,
+		connect.WithSchema(projectObjectServiceMethods.ByName("QueryFormChange")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/holos.console.v1.ProjectObjectService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ProjectObjectServiceQueryProjectObjectsProcedure:
 			projectObjectServiceQueryProjectObjectsHandler.ServeHTTP(w, r)
+		case ProjectObjectServiceSubmitFormChangeProcedure:
+			projectObjectServiceSubmitFormChangeHandler.ServeHTTP(w, r)
+		case ProjectObjectServiceQueryFormChangeProcedure:
+			projectObjectServiceQueryFormChangeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -122,4 +212,12 @@ type UnimplementedProjectObjectServiceHandler struct{}
 
 func (UnimplementedProjectObjectServiceHandler) QueryProjectObjects(context.Context, *connect.Request[v1.QueryProjectObjectsRequest]) (*connect.Response[v1.QueryProjectObjectsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectObjectService.QueryProjectObjects is not implemented"))
+}
+
+func (UnimplementedProjectObjectServiceHandler) SubmitFormChange(context.Context, *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectObjectService.SubmitFormChange is not implemented"))
+}
+
+func (UnimplementedProjectObjectServiceHandler) QueryFormChange(context.Context, *connect.Request[v1.QueryFormChangeRequest]) (*connect.Response[v1.QueryFormChangeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectObjectService.QueryFormChange is not implemented"))
 }

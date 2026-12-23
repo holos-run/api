@@ -140,6 +140,33 @@ message ReleaseRecord {
   string record = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+// FormChangeRecord is what a person filled in in a form of a capability, at the
+// key `holos.console.forms.{project}.{digest}` of the broker's `CONFIG` bucket.
+//
+// The digest is of the thing that the change is about, FormChangeKey of the Go
+// package: the object and the form, or for one entry of a list the object, the
+// list and the entry, by whichever form. So a newer change of the same thing replaces the older one,
+// and two entries of one list are two records, which never replace each other.
+//
+// The record names the object, by the API group and the plural name of the
+// form's kind, and not the values: like an Envelope's, it is bound to the
+// object and not to the content. The broker holds the values to the form that
+// the cluster's own Capability has. It asks the cluster to make the change as
+// the person of the record, and answers with a
+// holos.console.delegation.v1.Answer.
+//
+// The console signs the record once, and not again: a change that the cluster
+// did not make in the record's lifetime is not made later. It deletes the key
+// once the change ended.
+message FormChangeRecord {
+  // The form write record, a delegation JWT in JWS compact serialization with
+  // the purpose `form-write`.
+  string record = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // What the person filled in.
+  FormChange change = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
 // PlacementReport is what a cluster's broker says about a placement after
 // it acts on a claim or a release: the state the placement reached, why,
 // and the broker's own words. The console sets the placement's state,
