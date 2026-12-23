@@ -11,8 +11,9 @@
 //
 // The one call a broker makes to the console directly, over HTTPS, is
 // PlacementService.MintSeedToken. The broker reports its claim policy as a
-// ClaimPolicy, with the subject `holos.console.broker.claimpolicy`, and
-// what the cluster offers as CapabilityReports.
+// ClaimPolicy, with the subject `holos.console.broker.claimpolicy`, what
+// the cluster offers as CapabilityReports, and the projects claimed in Git as
+// a GitProjectsReport.
 
 syntax = "proto3";
 
@@ -358,6 +359,67 @@ message CapabilityReport {
 
   // When the broker made the set, by the broker's clock, for people to read.
   google.protobuf.Timestamp report_time = 6 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GitProjectsReport says which projects the platform team claimed in Git on a
+// cluster, with their members. The broker reads them from the file that the
+// platform team's package renders beside it, never from the cluster's
+// objects. It sends the report when anything in it changes and once an hour.
+//
+// The broker sends it, encoded as protobuf JSON, as one Machine Room
+// submission with the subject `holos.console.broker.gitprojects`. The console
+// takes the cluster from the subject, never the payload.
+//
+// One message has all of the projects, so the console replaces what it knows
+// of the cluster with it at once: a project that is not in it is no longer
+// claimed in Git. The message has at most 2000 projects and at most 512 KiB,
+// under the hub's limit of 1 MiB. A broker with more sends nothing and says
+// so in its conditions on the cluster, since a part would read as the whole.
+// The console refuses a whole report that contradicts itself, such as one
+// with the same project twice.
+//
+// The report holds the email addresses of the members, which is the reason a
+// platform team can withhold it.
+message GitProjectsReport {
+  // ReportedProject is one project claimed in Git.
+  message ReportedProject {
+    // The project's ID, which is the name of its namespace.
+    string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The name for people, up to 63 characters. Empty when Git gives none.
+    string display_name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+    // What the project is for, up to 500 characters.
+    string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+    // The email addresses of the owners, in lower case and sorted.
+    repeated string owners = 4 [(google.api.field_behavior) = OPTIONAL];
+
+    // The email addresses of the editors, in lower case and sorted.
+    repeated string editors = 5 [(google.api.field_behavior) = OPTIONAL];
+
+    // The email addresses of the viewers, in lower case and sorted.
+    repeated string viewers = 6 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // The number of the report, 1 or more, higher with each report, made as
+  // CapabilityReport.set_number is and by its own count. The console ignores
+  // a report whose number is not above that of the one it holds, refuses one
+  // that is more than a day above its own clock, and forgets the number when
+  // another broker enrolls on the cluster.
+  int64 report_number = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Whether the platform team withholds the projects claimed in Git. When it
+  // is true, projects is empty, and the console deletes the ones it holds. An
+  // empty projects with withheld false says that Git claims none.
+  bool withheld = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The projects, sorted by ID.
+  repeated ReportedProject projects = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the broker made the report, by the broker's clock, for people to
+  // read.
+  google.protobuf.Timestamp report_time = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 // EmergencyUpdate is a security patch or critical update for the broker,

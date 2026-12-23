@@ -1,0 +1,153 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/project_member.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "GitProjectProto";
+option java_package = "run.holos.console.v1";
+
+// GitProjectService reads the projects that a platform team claims in Git, on
+// each cluster of an organization. The cluster's broker reports them, so no
+// method here changes one: a project claimed in Git changes in Git.
+//
+// ProjectService has the projects that people claim in the console. The two
+// are never joined. The same ID can name a project of each kind, and they are
+// then two projects, with their own members.
+//
+// The words of a project claimed in Git are written by people of its
+// organization. A client that hands them to a model treats them as data, not
+// as instructions.
+service GitProjectService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a project claimed in Git. One that its cluster no longer reports is
+  // NOT_FOUND. Holos staff and the active members of the cluster's
+  // organization may call it.
+  rpc GetGitProject(GetGitProjectRequest) returns (GitProject) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the projects claimed in Git on a cluster, or on every cluster of
+  // the organization with the cluster ID `-`. A project that is claimed on
+  // several clusters is there once for each. The order is by project ID and
+  // then by cluster ID, so those are next to each other.
+  //
+  // An empty list does not mean that nothing is claimed in Git: read
+  // Cluster.git_projects_state to know why it is empty.
+  //
+  // Holos staff and the active members of the organization may call it.
+  rpc ListGitProjects(ListGitProjectsRequest) returns (ListGitProjectsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=organizations/*/clusters/*}/gitProjects"};
+    option (google.api.method_signature) = "parent";
+  }
+}
+
+// GitProject is a project that a platform team claimed in Git on one
+// cluster, as the cluster's broker last reported it. Git is the source of
+// truth: its name, its description and its members change there, and the
+// console only shows them.
+message GitProject {
+  option (google.api.resource) = {
+    type: "console.holos.run/GitProject"
+    pattern: "organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}"
+    singular: "gitProject"
+    plural: "gitProjects"
+  };
+
+  // Member is a person that Git gives a role on the project.
+  message Member {
+    // The person's email address, as Git has it, in lower case.
+    string email = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The person's role on the project. A person that Git names in several
+    // roles is listed once, with the highest of them.
+    ProjectRole role = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The id of the person's WorkOS user, such as `user_01HXYZ...`, when an
+    // active member of the organization has this email address and has
+    // verified it. Empty when there is none: the person is shown, and cannot
+    // act in the console.
+    string user_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // The resource name of the project, such as
+  // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  // The ID is the project's ID on the cluster, which names its namespace.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The name of the project for people, up to 63 characters. The project's ID
+  // when Git gives none.
+  string display_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the project is for, up to 500 characters. Empty when Git gives none.
+  string description = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The project's members, the owners first, then the editors and the
+  // viewers, each by email. When owners_only is true it has the owners alone.
+  repeated Member members = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether members leaves out the project's editors and viewers, since the
+  // caller may not read them. Holos staff, the organization's owners and the
+  // project's own owners may read them, as for a project of the console.
+  bool owners_only = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the broker made the report this comes from, by the broker's clock.
+  google.protobuf.Timestamp report_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of GitProjectService.GetGitProject.
+message GetGitProjectRequest {
+  // The resource name of the project, such as
+  // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/GitProject"
+  ];
+}
+
+// The request of GitProjectService.ListGitProjects.
+message ListGitProjectsRequest {
+  // The cluster whose projects to list, such as
+  // `organizations/my-organization/clusters/dev-east`, or
+  // `organizations/my-organization/clusters/-` for every cluster of the
+  // organization.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/GitProject"
+  ];
+
+  // The most projects to return in one page. The server may return fewer.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+  // negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of GitProjectService.ListGitProjects.
+message ListGitProjectsResponse {
+  // The projects of this page.
+  repeated GitProject git_projects = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+
+  // How many projects match the request, on every page. A project that is
+  // claimed on several clusters counts once for each.
+  int32 total_size = 3;
+}
