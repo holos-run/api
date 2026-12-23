@@ -548,14 +548,14 @@ func (x *PlacementReport) GetPendingMembers() []string {
 type CapabilityReport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The number of the set, 1 or more, the same in each of its messages. It
-	// grows by 1 with each set, also when the set says what the last one said.
-	// The broker keeps it in its own state on the cluster. A broker that finds
-	// none there starts at its clock's time in seconds since the epoch, which
-	// is above any number counted up from 1, so the console does not take its
-	// sets for old ones. The console refuses a number that is more than a day
-	// above its own clock's time in the same unit, which would block every set
-	// after it, and forgets the number it holds when another broker enrolls on
-	// the cluster.
+	// is higher with each set, also when the set says what the last one said.
+	// It is the broker's clock in seconds since the epoch, or one more than the
+	// last number where that is higher, which the broker keeps in its own state
+	// on the cluster. A broker that lost that state, or has an old copy of it,
+	// so does not number a set below the last one. The console refuses a number
+	// that is more than a day above its own clock's time in the same unit,
+	// which would block every set after it, and forgets the number it holds
+	// when another broker enrolls on the cluster.
 	SetNumber int64 `protobuf:"varint,1,opt,name=set_number,json=setNumber,proto3" json:"set_number,omitempty"`
 	// How many capabilities the set has, at most 200, the same in each of its
 	// messages. The broker reports the first 200 by ID, and the console refuses
