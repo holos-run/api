@@ -153,9 +153,19 @@ service StaticSiteService {
   // not check that the account exists, so give the person who asked the
   // site's address to send on, and tell them about the account.
   //
+  // The person can open the site until RemoveStaticSiteViewer removes them,
+  // which is the default, or until `expire_time` when you set it. Set it only
+  // when the person who shares the site asks for an end, such as "until
+  // Friday" or "for a week". Do not ask them for one. Afterwards, tell them
+  // when the access ends, with the time zone.
+  //
+  // Adding a person who is on the list already sets their end again: a new
+  // `expire_time` replaces the one they had, and without one they can open the
+  // site until they are removed.
+  //
   // Only an owner or an editor of the project may call it, and an
-  // administrator of the platform, who can add themselves. Adding a person
-  // who is on the list already succeeds and changes nothing.
+  // administrator of the platform, who can add themselves, with an end or
+  // without one.
   rpc AddStaticSiteViewer(AddStaticSiteViewerRequest) returns (StaticSite) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*/staticSites/*}:addViewer"
@@ -259,6 +269,16 @@ message StaticSite {
     int32 file_count = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 
+  // TemporaryViewer is a person who can open the site until a time.
+  message TemporaryViewer {
+    // The email address of the person, as `viewers` has it.
+    string viewer = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When the person's access ends. From then on they cannot open the site,
+    // unless they are a member of its project.
+    google.protobuf.Timestamp expire_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
   // The resource name of the site, such as
   // `projects/my-project/staticSites/my-site`.
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
@@ -288,7 +308,8 @@ message StaticSite {
   // The email addresses of the people who can open this site besides the
   // members of its project, in lower case. The members are not listed.
   // AddStaticSiteViewer and RemoveStaticSiteViewer change it, one person at
-  // a time, and no other method does.
+  // a time, and no other method does. A person whose access has ended is not
+  // in it.
   repeated string viewers = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the site was created.
@@ -300,6 +321,10 @@ message StaticSite {
   // A checksum of the site's current state. An upload or a delete can name
   // it so that it fails if the site changed in the meantime.
   string etag = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // The people in `viewers` whose access ends by itself, and when. A person in
+  // `viewers` who is not here can open the site until they are removed.
+  repeated TemporaryViewer temporary_viewers = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of StaticSiteService.GetStaticSite.
@@ -438,6 +463,14 @@ message AddStaticSiteViewerRequest {
   // The case of its letters does not matter. A pattern, or a domain alone,
   // is refused with INVALID_ARGUMENT.
   string viewer = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // When the person's access ends, such as `2027-01-15T17:00:00-08:00`. Unset
+  // means that it does not end by itself. "Until Friday" includes Friday, so
+  // use the end of that day in the time zone of the person who shares the site.
+  // For a time from now, such as "for two hours", look up what time it is
+  // first. A time that has passed is refused with INVALID_ARGUMENT, and the
+  // message says what time it is.
+  google.protobuf.Timestamp expire_time = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of StaticSiteService.RemoveStaticSiteViewer.

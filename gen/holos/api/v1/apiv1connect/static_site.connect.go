@@ -171,9 +171,19 @@ type StaticSiteServiceClient interface {
 	// not check that the account exists, so give the person who asked the
 	// site's address to send on, and tell them about the account.
 	//
+	// The person can open the site until RemoveStaticSiteViewer removes them,
+	// which is the default, or until `expire_time` when you set it. Set it only
+	// when the person who shares the site asks for an end, such as "until
+	// Friday" or "for a week". Do not ask them for one. Afterwards, tell them
+	// when the access ends, with the time zone.
+	//
+	// Adding a person who is on the list already sets their end again: a new
+	// `expire_time` replaces the one they had, and without one they can open the
+	// site until they are removed.
+	//
 	// Only an owner or an editor of the project may call it, and an
-	// administrator of the platform, who can add themselves. Adding a person
-	// who is on the list already succeeds and changes nothing.
+	// administrator of the platform, who can add themselves, with an end or
+	// without one.
 	AddStaticSiteViewer(context.Context, *connect.Request[v1.AddStaticSiteViewerRequest]) (*connect.Response[v1.StaticSite], error)
 	// Takes one person off the extra viewers of a static site, by email
 	// address. Nobody else is removed. A member of the project can still open
@@ -374,9 +384,19 @@ type StaticSiteServiceHandler interface {
 	// not check that the account exists, so give the person who asked the
 	// site's address to send on, and tell them about the account.
 	//
+	// The person can open the site until RemoveStaticSiteViewer removes them,
+	// which is the default, or until `expire_time` when you set it. Set it only
+	// when the person who shares the site asks for an end, such as "until
+	// Friday" or "for a week". Do not ask them for one. Afterwards, tell them
+	// when the access ends, with the time zone.
+	//
+	// Adding a person who is on the list already sets their end again: a new
+	// `expire_time` replaces the one they had, and without one they can open the
+	// site until they are removed.
+	//
 	// Only an owner or an editor of the project may call it, and an
-	// administrator of the platform, who can add themselves. Adding a person
-	// who is on the list already succeeds and changes nothing.
+	// administrator of the platform, who can add themselves, with an end or
+	// without one.
 	AddStaticSiteViewer(context.Context, *connect.Request[v1.AddStaticSiteViewerRequest]) (*connect.Response[v1.StaticSite], error)
 	// Takes one person off the extra viewers of a static site, by email
 	// address. Nobody else is removed. A member of the project can still open
