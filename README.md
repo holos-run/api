@@ -85,6 +85,7 @@ The comments of the methods and requests in `static_site.proto` and
 | ClaimPolicy | `organizations/{organization}/clusters/{cluster}/claimPolicy`, a singleton | Get, read only |
 | Capability | `organizations/{organization}/clusters/{cluster}/capabilities/{capability}` | Get, List, EnableCapability and DisableCapability (an owner of the project they name) |
 | GitProject | `organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}` | Get, List, read only |
+| ProjectObject | no name of its own: read by its project on a cluster | QueryProjectObjects (the project's members) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Update (`billing_account` staff only), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
@@ -189,6 +190,13 @@ of the organization has verified that email address. Every member of the
 organization sees the owners. The editors and viewers are for the project's
 owners, the organization's owners and staff, and `owners_only` says when they
 are left out. `Cluster.git_projects_state` says why a cluster lists none.
+
+A `ProjectObject` is one object that a project made on a cluster with a
+capability, such as a static site: its name, and the fields that the
+capability's lists and forms name. The members of the project alone read them,
+and not an owner of the organization who is none of them, nor staff. The state in the answer
+says why a list is empty, and `object_count` above `total_size` says that the
+report was cut.
 
 `ClaimProject` claims a project on a list of cluster IDs, read in the
 project's organization. It makes the project when it does not exist, adds
@@ -529,6 +537,10 @@ The projects claimed in Git go as one `holos.console.v1.GitProjectsReport` with
 the subject `holos.console.broker.gitprojects`. A platform team that withholds
 them has the broker send a report that says so and holds no project.
 
+What each project made goes as one `holos.console.v1.ProjectObjectsReport` for
+each project, with the subject `holos.console.broker.objects`. It has the fields
+that a capability's lists and forms name, and no other.
+
 ## Layout
 
 - `proto/holos/api/v1/`, `proto/holos/console/v1/` and
@@ -579,6 +591,17 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.46.0
+
+A broker reports what each project made with the cluster's capabilities, and
+the project's members read it. Every change is additive:
+
+- In `holos.console.v1`, `project_object.proto`, with `ProjectObject` and
+  `ProjectObjectService`, and `ProjectObjectsReport`, which a broker sends.
+- In the Go package `delegation`: `ProjectObjectsSubject`.
+- In the Go package `catalog`: `NamedPaths`, the fields that a broker may
+  report of an object, `CheckReportedList`, and the limits of a report.
 
 ### v0.45.0
 

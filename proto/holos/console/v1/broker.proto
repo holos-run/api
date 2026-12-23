@@ -12,8 +12,8 @@
 // The one call a broker makes to the console directly, over HTTPS, is
 // PlacementService.MintSeedToken. The broker reports its claim policy as a
 // ClaimPolicy, with the subject `holos.console.broker.claimpolicy`, what
-// the cluster offers as CapabilityReports, and the projects claimed in Git as
-// a GitProjectsReport.
+// the cluster offers as CapabilityReports, the projects claimed in Git as
+// a GitProjectsReport, and what each project made as a ProjectObjectsReport.
 
 syntax = "proto3";
 
@@ -27,6 +27,7 @@ import "holos/console/delegation/v1/delegation.proto";
 import "holos/console/v1/capability.proto";
 import "holos/console/v1/cluster.proto";
 import "holos/console/v1/placement.proto";
+import "holos/console/v1/project_object.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
@@ -434,6 +435,97 @@ message GitProjectsReport {
   // When the broker made the report, by the broker's clock, for people to
   // read.
   google.protobuf.Timestamp report_time = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ProjectObjectsReport says what one project made on a cluster with the
+// cluster's capabilities. For each list of each capability, Capability.lists,
+// it has the objects of the kind in the project's namespace: the name of each,
+// and the fields that the columns of the list and the capability's forms of
+// ACTION_CHANGE for the kind name. No other field of an object leaves the
+// cluster.
+//
+// The broker sends it, encoded as protobuf JSON, as one Machine Room
+// submission with the subject `holos.console.broker.objects`: for each project
+// that it manages, and each that it reports as claimed in Git, within seconds
+// of a change of an object and once an hour. A platform team that withholds
+// the projects claimed in Git withholds these reports of them too. The console
+// takes the cluster from the subject, never the payload.
+//
+// One message has all of the project, so the console replaces what it knows of
+// the project on the cluster with it at once. A list that is not in it is one
+// that no capability has now. The console drops a report of a project that is
+// not on the cluster, and deletes what it holds of a project that is released.
+//
+// The message has at most 500 objects in a list, and at most 256 KiB, so that
+// one project cannot fill the part of the hub that keeps a broker's messages.
+// The broker leaves out the objects that were made first, and object_count
+// says how many there are.
+//
+// The console refuses a whole report that contradicts itself, such as one with
+// the same list twice.
+message ProjectObjectsReport {
+  // Source says which kind of project it is. The same ID can name a project of
+  // each kind, and their members differ, so the console never guesses.
+  enum Source {
+    // The source is not set. The console refuses the report.
+    SOURCE_UNSPECIFIED = 0;
+    // The project was claimed in the console, and the broker manages it.
+    SOURCE_CONSOLE = 1;
+    // The project was claimed in Git.
+    SOURCE_GIT = 2;
+  }
+
+  // ReportedObject is one object.
+  message ReportedObject {
+    // The object's name on the cluster.
+    string object_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The fields that have a value, sorted by path, each path once.
+    repeated ProjectObject.Field fields = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // ReportedList has the objects of one list of a capability.
+  message ReportedList {
+    // The ID of the capability.
+    string capability_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The API group of the kind.
+    string group = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The plural name of the kind.
+    string resource = 3 [(google.api.field_behavior) = REQUIRED];
+
+    // Whether the broker cannot read the kind, since it has no right to it or
+    // the cluster does not serve it. There is no object then.
+    bool unreadable = 4 [(google.api.field_behavior) = OPTIONAL];
+
+    // How many objects of the kind the project has, also the ones left out.
+    int32 object_count = 5 [(google.api.field_behavior) = OPTIONAL];
+
+    // The objects, sorted by name.
+    repeated ReportedObject objects = 6 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // The number of the report, 1 or more, higher with each report of the
+  // project. It is the broker's clock in seconds since the epoch, or one more
+  // than the project's last number where that is higher. The console ignores a
+  // report whose number is not above that of the one it holds of the project,
+  // refuses one that is more than a day above its own clock, and forgets the
+  // number when another broker enrolls on the cluster.
+  int64 report_number = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The project's ID, which is the name of its namespace.
+  string project_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Which kind of project it is.
+  Source source = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The lists, by capability, group and resource.
+  repeated ReportedList lists = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the broker made the report, by the broker's clock, for people to
+  // read.
+  google.protobuf.Timestamp report_time = 5 [(google.api.field_behavior) = REQUIRED];
 }
 
 // EmergencyUpdate is a security patch or critical update for the broker,
