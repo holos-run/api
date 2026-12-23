@@ -590,6 +590,8 @@ made with it.
   field of the object by its path.
 - The same two fields in `CapabilityReport.ReportedCapability`, which a broker
   sends, and in `CapabilityDraft`.
+- The Go package `catalog`, with the rules of a list and of a form, for a
+  broker and a console.
 
 ### v0.44.0
 
