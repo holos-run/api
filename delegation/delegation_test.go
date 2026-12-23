@@ -1055,13 +1055,17 @@ func TestFormChangeKey(t *testing.T) {
 	}
 	ann := key(o, add("ann@example.com"))
 	// The key is in the console and in the broker, so it never changes.
-	if want := "holos.console.forms.checkout.4bd4fbfe2dc1d951803d7ed47d83535b"; ann != want {
+	if want := "holos.console.forms.checkout.e823085fe56abc701664d61f1393fb3b"; ann != want {
 		t.Errorf("key %s, want %s", ann, want)
 	}
 	remove := add("ann@example.com")
 	remove.EntryChange = &consolev1.FormChange_RemoveEntry{RemoveEntry: &consolev1.FormChange_Entry{Path: "spec.viewers", Email: "ann@example.com"}}
 	if key(o, remove) != ann {
 		t.Error("the add and the remove of one entry have two keys")
+	}
+	remove.CapabilityId, remove.FormId = "other", "unshare"
+	if key(o, remove) != ann {
+		t.Error("the change of one entry has a key for each form")
 	}
 	other := o
 	other.Name = "docs2"

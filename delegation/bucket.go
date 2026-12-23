@@ -130,17 +130,19 @@ func PlacementKey(project string) (string, error) {
 
 // FormChangeKey returns the CONFIG bucket key of a change that a person filled
 // in in a form, for the object o: `holos.console.forms.{project}.{digest}`. The
-// digest is of what the change is about: the object, the capability and the
-// form, and for one entry of a list the list and the entry, whether it is added
-// or removed. So a newer change of the same thing has the same key, and the
-// changes of two entries of one list have two.
+// digest is of what the change is about: the object, and the capability and the
+// form, or for one entry of a list, whether it is added or removed and by
+// whichever form, the list and the entry. So a newer change of the same thing
+// has the same key, and the changes of two entries of one list have two.
 func FormChangeKey(o ObjectRef, change *consolev1.FormChange) (string, error) {
 	if err := o.ValidateFormObject(); err != nil {
 		return "", err
 	}
-	parts := []string{o.APIGroup, o.Kind, o.Name, change.GetCapabilityId(), change.GetFormId()}
+	parts := []string{o.APIGroup, o.Kind, o.Name}
 	if e := cmp.Or(change.GetAddEntry(), change.GetRemoveEntry()); e != nil {
-		parts = append(parts, e.GetPath(), e.GetEmail())
+		parts = append(parts, "entry", e.GetPath(), e.GetEmail())
+	} else {
+		parts = append(parts, "form", change.GetCapabilityId(), change.GetFormId())
 	}
 	b, err := json.Marshal(parts)
 	if err != nil {

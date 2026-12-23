@@ -428,8 +428,8 @@ func (x *ReleaseRecord) GetRecord() string {
 // key `holos.console.forms.{project}.{digest}` of the broker's `CONFIG` bucket.
 //
 // The digest is of the thing that the change is about, FormChangeKey of the Go
-// package: the object and the form, and for one entry of a list the list and
-// the entry too. So a newer change of the same thing replaces the older one,
+// package: the object and the form, or for one entry of a list the object, the
+// list and the entry, by whichever form. So a newer change of the same thing replaces the older one,
 // and two entries of one list are two records, which never replace each other.
 //
 // The record names the object, by the API group and the plural name of the
