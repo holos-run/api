@@ -116,6 +116,13 @@ type StaticSiteServiceClient interface {
 	// file of its site as a style, a script or an image, so keep those inside
 	// the HTML. Other files are for a link to open, such as a second page.
 	//
+	// A page keeps nothing in the reader's browser unless the platform team
+	// allows it for the project. Where they do not, a script that uses
+	// `localStorage`, `sessionStorage` or `document.cookie` stops with an error,
+	// so have it catch the error and go on without them. Where they do,
+	// `localStorage` and `sessionStorage` are the site's own, and the sites of
+	// the project share their cookies. IndexedDB and service workers never work.
+	//
 	// Every member of the project can open the site: its owners, its editors
 	// and its viewers. Nobody else can, until AddStaticSiteViewer adds them.
 	// Tell the person who asked for the site who can open it. Only an owner or
@@ -306,6 +313,13 @@ type StaticSiteServiceHandler interface {
 	// 100 files and 1 MiB (1,048,576 bytes) in all. A page cannot load another
 	// file of its site as a style, a script or an image, so keep those inside
 	// the HTML. Other files are for a link to open, such as a second page.
+	//
+	// A page keeps nothing in the reader's browser unless the platform team
+	// allows it for the project. Where they do not, a script that uses
+	// `localStorage`, `sessionStorage` or `document.cookie` stops with an error,
+	// so have it catch the error and go on without them. Where they do,
+	// `localStorage` and `sessionStorage` are the site's own, and the sites of
+	// the project share their cookies. IndexedDB and service workers never work.
 	//
 	// Every member of the project can open the site: its owners, its editors
 	// and its viewers. Nobody else can, until AddStaticSiteViewer adds them.
