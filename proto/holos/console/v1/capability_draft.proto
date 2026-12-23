@@ -1,0 +1,242 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+// (-- api-linter: core::0140::prepositions=disabled
+// aip.dev/not-precedent: enabled_by_default is the field's name on the
+// cluster's Capability object, enabledByDefault. --)
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/capability.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "CapabilityDraftProto";
+option java_package = "run.holos.console.v1";
+
+// CapabilityDraftService keeps the definitions of capabilities that a
+// platform team has written in the console and not committed to Git yet.
+//
+// A draft offers nothing. The platform team commits the file that the web
+// pages make of it, and the cluster that applies the file reports the
+// capability. The console then deletes the draft of that ID, and
+// CapabilityService has the capability.
+//
+// The members of the organization who may enroll a cluster's broker, its
+// Cluster Admins and owners, may call every method. Anyone else is refused
+// with PERMISSION_DENIED, Holos staff too. No other method returns a draft
+// or says that there is one.
+service CapabilityDraftService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a draft. One whose capability a cluster has reported is gone.
+  rpc GetCapabilityDraft(GetCapabilityDraftRequest) returns (CapabilityDraft) {
+    option (google.api.http) = {get: "/v1/{name=organizations/*/capabilityDrafts/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the drafts of an organization, in order of ID.
+  rpc ListCapabilityDrafts(ListCapabilityDraftsRequest) returns (ListCapabilityDraftsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=organizations/*}/capabilityDrafts"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Keeps a new draft. An ID that has a draft is refused with
+  // ALREADY_EXISTS. One that a cluster of the organization offers is refused
+  // with FAILED_PRECONDITION, since the next report would delete the draft. So
+  // is a draft past the 200 that an organization can have.
+  //
+  // The console checks the lengths and the counts that the fields say. It does
+  // not check everything that a cluster does, so a draft it keeps can still
+  // be refused there.
+  rpc CreateCapabilityDraft(CreateCapabilityDraftRequest) returns (CapabilityDraft) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*}/capabilityDrafts"
+      body: "capability_draft"
+    };
+    option (google.api.method_signature) = "parent,capability_draft,capability_draft_id";
+  }
+
+  // Replaces a draft, all of its fields at once. An etag that is not the
+  // draft's own is refused with ABORTED: someone changed it since.
+  rpc UpdateCapabilityDraft(UpdateCapabilityDraftRequest) returns (CapabilityDraft) {
+    option (google.api.http) = {
+      patch: "/v1/{capability_draft.name=organizations/*/capabilityDrafts/*}"
+      body: "capability_draft"
+    };
+    option (google.api.method_signature) = "capability_draft,update_mask";
+  }
+
+  // Deletes a draft. Nothing changes on a cluster.
+  rpc DeleteCapabilityDraft(DeleteCapabilityDraftRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/v1/{name=organizations/*/capabilityDrafts/*}"};
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// CapabilityDraft is a definition of a capability that waits to be committed
+// to Git: the spec of the Capability object that a cluster takes. Unlike a
+// Capability, it holds the lists of projects and the instructions.
+message CapabilityDraft {
+  option (google.api.resource) = {
+    type: "console.holos.run/CapabilityDraft"
+    pattern: "organizations/{organization}/capabilityDrafts/{capability_draft}"
+    singular: "capabilityDraft"
+    plural: "capabilityDrafts"
+  };
+
+  // Resource is a kind of object that the capability offers.
+  message Resource {
+    // The API group of the kind, such as `example.com`, up to 253
+    // characters.
+    string group = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The plural name of the kind, such as `databases`, up to 63 characters.
+    string resource = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // The resource name of the draft, such as
+  // `organizations/my-organization/capabilityDrafts/static-sites`. The ID is
+  // the name that the Capability object will have.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The name of the capability for people, up to 63 characters.
+  string display_name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // What a project can do with it, in a sentence or two, up to 1024
+  // characters.
+  string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // One word or two for search, such as `publishing`, up to 63 characters.
+  string category = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Who to ask about it, such as a team's name or a channel, up to 253
+  // characters.
+  string contact = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Which projects it is available to.
+  Capability.Access access = 6 [(google.api.field_behavior) = REQUIRED];
+
+  // The IDs of the projects it is available to, at most 1000, when access is
+  // ACCESS_LIMITED. Refused with INVALID_ARGUMENT with any other access.
+  repeated string projects = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether each project it is available to has it enabled with no step of
+  // its own. False unless set, while the cluster's object is true unless set,
+  // so set it outright.
+  bool enabled_by_default = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // The IDs of the projects that the platform team enables it for, at most
+  // 1000, when enabled_by_default is false. Refused with INVALID_ARGUMENT
+  // when it is true.
+  repeated string enabled_projects = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // How to use it with `kubectl`: one Agent Skills document, the text of a
+  // `SKILL.md`, up to 8 KiB. Empty for a capability that the cluster's
+  // connector has tools for.
+  string instructions = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // The kinds of object that it offers, at most 16.
+  repeated Resource resources = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the draft was made.
+  google.protobuf.Timestamp create_time = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the draft was last changed.
+  google.protobuf.Timestamp update_time = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email of the person who last changed it, for display. Empty when the
+  // console did not know it.
+  string updater_email = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Changes with each change of the draft. Send the one you read with an
+  // update, so that it does not undo what someone else changed since. An
+  // update without one replaces whatever is there.
+  string etag = 15 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of CapabilityDraftService.GetCapabilityDraft.
+message GetCapabilityDraftRequest {
+  // The resource name of the draft, such as
+  // `organizations/my-organization/capabilityDrafts/static-sites`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/CapabilityDraft"
+  ];
+}
+
+// The request of CapabilityDraftService.ListCapabilityDrafts.
+message ListCapabilityDraftsRequest {
+  // The organization whose drafts to list, such as
+  // `organizations/my-organization`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/CapabilityDraft"
+  ];
+
+  // The most drafts to return in one page. The server may return fewer. Unset
+  // or 0 means a default of 50; values above 1000 are read as 1000. A negative
+  // value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of CapabilityDraftService.ListCapabilityDrafts.
+message ListCapabilityDraftsResponse {
+  // The drafts of this page.
+  repeated CapabilityDraft capability_drafts = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+}
+
+// The request of CapabilityDraftService.CreateCapabilityDraft.
+message CreateCapabilityDraftRequest {
+  // The organization to keep the draft for, such as
+  // `organizations/my-organization`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/CapabilityDraft"
+  ];
+
+  // The ID of the draft, which is the name that the Capability object will
+  // have: 1 to 63 lower-case letters, digits or hyphens, starting with a
+  // letter and not ending with a hyphen.
+  string capability_draft_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The draft to keep. Its name and etag are ignored.
+  CapabilityDraft capability_draft = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of CapabilityDraftService.UpdateCapabilityDraft.
+message UpdateCapabilityDraftRequest {
+  // The draft as it is to be. Its name names it.
+  CapabilityDraft capability_draft = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Only `*`, or unset, which means the same: a draft is replaced whole. Any
+  // other path is refused with INVALID_ARGUMENT.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of CapabilityDraftService.DeleteCapabilityDraft.
+message DeleteCapabilityDraftRequest {
+  // The resource name of the draft, such as
+  // `organizations/my-organization/capabilityDrafts/static-sites`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/CapabilityDraft"
+  ];
+}
