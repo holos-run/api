@@ -10,6 +10,7 @@ import "google/api/client.proto";
 import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "holos/console/v1/project_member.proto";
 
 option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
 option java_multiple_files = true;
@@ -208,6 +209,11 @@ message QueryProjectObjectsResponse {
   // When the broker made the report, by the broker's clock. Unset when there
   // is no report.
   google.protobuf.Timestamp report_time = 6;
+
+  // The role that the caller has on the project itself. An owner and an editor
+  // may send a change with SubmitFormChange, and a viewer may not. Unset from a
+  // console that does not say it, which a client reads as a viewer.
+  ProjectRole caller_role = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // FormChange is what a person filled in in one form of a capability,

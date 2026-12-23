@@ -411,7 +411,11 @@ type QueryProjectObjectsResponse struct {
 	State QueryProjectObjectsResponse_State `protobuf:"varint,5,opt,name=state,proto3,enum=holos.console.v1.QueryProjectObjectsResponse_State" json:"state,omitempty"`
 	// When the broker made the report, by the broker's clock. Unset when there
 	// is no report.
-	ReportTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	ReportTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	// The role that the caller has on the project itself. An owner and an editor
+	// may send a change with SubmitFormChange, and a viewer may not. Unset from a
+	// console that does not say it, which a client reads as a viewer.
+	CallerRole    ProjectRole `protobuf:"varint,7,opt,name=caller_role,json=callerRole,proto3,enum=holos.console.v1.ProjectRole" json:"caller_role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -486,6 +490,13 @@ func (x *QueryProjectObjectsResponse) GetReportTime() *timestamppb.Timestamp {
 		return x.ReportTime
 	}
 	return nil
+}
+
+func (x *QueryProjectObjectsResponse) GetCallerRole() ProjectRole {
+	if x != nil {
+		return x.CallerRole
+	}
+	return ProjectRole_PROJECT_ROLE_UNSPECIFIED
 }
 
 // FormChange is what a person filled in in one form of a capability,
@@ -1348,7 +1359,7 @@ var File_holos_console_v1_project_object_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_project_object_proto_rawDesc = "" +
 	"\n" +
-	"%holos/console/v1/project_object.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xed\x03\n" +
+	"%holos/console/v1/project_object.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a%holos/console/v1/project_member.proto\"\xed\x03\n" +
 	"\rProjectObject\x12!\n" +
 	"\tobject_id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\bobjectId\x12C\n" +
 	"\x06fields\x18\x02 \x03(\v2%.holos.console.v1.ProjectObject.FieldB\x04\xe2A\x01\x03R\x06fields\x1a*\n" +
@@ -1375,7 +1386,7 @@ const file_holos_console_v1_project_object_proto_rawDesc = "" +
 	"\bresource\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\bresource\x12!\n" +
 	"\tpage_size\x18\x05 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\xc5\x03\n" +
+	"page_token\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x8b\x04\n" +
 	"\x1bQueryProjectObjectsResponse\x129\n" +
 	"\aobjects\x18\x01 \x03(\v2\x1f.holos.console.v1.ProjectObjectR\aobjects\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1d\n" +
@@ -1384,7 +1395,9 @@ const file_holos_console_v1_project_object_proto_rawDesc = "" +
 	"\fobject_count\x18\x04 \x01(\x05R\vobjectCount\x12O\n" +
 	"\x05state\x18\x05 \x01(\x0e23.holos.console.v1.QueryProjectObjectsResponse.StateB\x04\xe2A\x01\x03R\x05state\x12;\n" +
 	"\vreport_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"reportTime\"s\n" +
+	"reportTime\x12D\n" +
+	"\vcaller_role\x18\a \x01(\x0e2\x1d.holos.console.v1.ProjectRoleB\x04\xe2A\x01\x03R\n" +
+	"callerRole\"s\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12STATE_NOT_REPORTED\x10\x01\x12\x10\n" +
@@ -1490,34 +1503,36 @@ var file_holos_console_v1_project_object_proto_goTypes = []any{
 	(*FormChange_EmailList)(nil),           // 15: holos.console.v1.FormChange.EmailList
 	(*FormChange_Entry)(nil),               // 16: holos.console.v1.FormChange.Entry
 	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
+	(ProjectRole)(0),                       // 18: holos.console.v1.ProjectRole
 }
 var file_holos_console_v1_project_object_proto_depIdxs = []int32{
 	13, // 0: holos.console.v1.ProjectObject.fields:type_name -> holos.console.v1.ProjectObject.Field
 	3,  // 1: holos.console.v1.QueryProjectObjectsResponse.objects:type_name -> holos.console.v1.ProjectObject
 	0,  // 2: holos.console.v1.QueryProjectObjectsResponse.state:type_name -> holos.console.v1.QueryProjectObjectsResponse.State
 	17, // 3: holos.console.v1.QueryProjectObjectsResponse.report_time:type_name -> google.protobuf.Timestamp
-	14, // 4: holos.console.v1.FormChange.values:type_name -> holos.console.v1.FormChange.Value
-	16, // 5: holos.console.v1.FormChange.add_entry:type_name -> holos.console.v1.FormChange.Entry
-	16, // 6: holos.console.v1.FormChange.remove_entry:type_name -> holos.console.v1.FormChange.Entry
-	1,  // 7: holos.console.v1.FormChangeStatus.state:type_name -> holos.console.v1.FormChangeStatus.State
-	2,  // 8: holos.console.v1.FormChangeStatus.reason:type_name -> holos.console.v1.FormChangeStatus.Reason
-	17, // 9: holos.console.v1.FormChangeStatus.submit_time:type_name -> google.protobuf.Timestamp
-	6,  // 10: holos.console.v1.SubmitFormChangeRequest.change:type_name -> holos.console.v1.FormChange
-	7,  // 11: holos.console.v1.SubmitFormChangeResponse.status:type_name -> holos.console.v1.FormChangeStatus
-	7,  // 12: holos.console.v1.QueryFormChangeResponse.status:type_name -> holos.console.v1.FormChangeStatus
-	12, // 13: holos.console.v1.ProjectObject.Field.list_value:type_name -> holos.console.v1.ProjectObject.TextList
-	15, // 14: holos.console.v1.FormChange.Value.email_list_value:type_name -> holos.console.v1.FormChange.EmailList
-	4,  // 15: holos.console.v1.ProjectObjectService.QueryProjectObjects:input_type -> holos.console.v1.QueryProjectObjectsRequest
-	8,  // 16: holos.console.v1.ProjectObjectService.SubmitFormChange:input_type -> holos.console.v1.SubmitFormChangeRequest
-	10, // 17: holos.console.v1.ProjectObjectService.QueryFormChange:input_type -> holos.console.v1.QueryFormChangeRequest
-	5,  // 18: holos.console.v1.ProjectObjectService.QueryProjectObjects:output_type -> holos.console.v1.QueryProjectObjectsResponse
-	9,  // 19: holos.console.v1.ProjectObjectService.SubmitFormChange:output_type -> holos.console.v1.SubmitFormChangeResponse
-	11, // 20: holos.console.v1.ProjectObjectService.QueryFormChange:output_type -> holos.console.v1.QueryFormChangeResponse
-	18, // [18:21] is the sub-list for method output_type
-	15, // [15:18] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	18, // 4: holos.console.v1.QueryProjectObjectsResponse.caller_role:type_name -> holos.console.v1.ProjectRole
+	14, // 5: holos.console.v1.FormChange.values:type_name -> holos.console.v1.FormChange.Value
+	16, // 6: holos.console.v1.FormChange.add_entry:type_name -> holos.console.v1.FormChange.Entry
+	16, // 7: holos.console.v1.FormChange.remove_entry:type_name -> holos.console.v1.FormChange.Entry
+	1,  // 8: holos.console.v1.FormChangeStatus.state:type_name -> holos.console.v1.FormChangeStatus.State
+	2,  // 9: holos.console.v1.FormChangeStatus.reason:type_name -> holos.console.v1.FormChangeStatus.Reason
+	17, // 10: holos.console.v1.FormChangeStatus.submit_time:type_name -> google.protobuf.Timestamp
+	6,  // 11: holos.console.v1.SubmitFormChangeRequest.change:type_name -> holos.console.v1.FormChange
+	7,  // 12: holos.console.v1.SubmitFormChangeResponse.status:type_name -> holos.console.v1.FormChangeStatus
+	7,  // 13: holos.console.v1.QueryFormChangeResponse.status:type_name -> holos.console.v1.FormChangeStatus
+	12, // 14: holos.console.v1.ProjectObject.Field.list_value:type_name -> holos.console.v1.ProjectObject.TextList
+	15, // 15: holos.console.v1.FormChange.Value.email_list_value:type_name -> holos.console.v1.FormChange.EmailList
+	4,  // 16: holos.console.v1.ProjectObjectService.QueryProjectObjects:input_type -> holos.console.v1.QueryProjectObjectsRequest
+	8,  // 17: holos.console.v1.ProjectObjectService.SubmitFormChange:input_type -> holos.console.v1.SubmitFormChangeRequest
+	10, // 18: holos.console.v1.ProjectObjectService.QueryFormChange:input_type -> holos.console.v1.QueryFormChangeRequest
+	5,  // 19: holos.console.v1.ProjectObjectService.QueryProjectObjects:output_type -> holos.console.v1.QueryProjectObjectsResponse
+	9,  // 20: holos.console.v1.ProjectObjectService.SubmitFormChange:output_type -> holos.console.v1.SubmitFormChangeResponse
+	11, // 21: holos.console.v1.ProjectObjectService.QueryFormChange:output_type -> holos.console.v1.QueryFormChangeResponse
+	19, // [19:22] is the sub-list for method output_type
+	16, // [16:19] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_project_object_proto_init() }
@@ -1525,6 +1540,7 @@ func file_holos_console_v1_project_object_proto_init() {
 	if File_holos_console_v1_project_object_proto != nil {
 		return
 	}
+	file_holos_console_v1_project_member_proto_init()
 	file_holos_console_v1_project_object_proto_msgTypes[3].OneofWrappers = []any{
 		(*FormChange_AddEntry)(nil),
 		(*FormChange_RemoveEntry)(nil),
