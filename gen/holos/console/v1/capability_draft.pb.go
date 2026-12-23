@@ -80,7 +80,13 @@ type CapabilityDraft struct {
 	// Changes with each change of the draft. Send the one you read with an
 	// update, so that it does not undo what someone else changed since. An
 	// update without one replaces whatever is there.
-	Etag          string `protobuf:"bytes,15,opt,name=etag,proto3" json:"etag,omitempty"`
+	Etag string `protobuf:"bytes,15,opt,name=etag,proto3" json:"etag,omitempty"`
+	// How the console shows what a project made with it, at most 16, each of a
+	// kind in resources.
+	Lists []*Capability_ObjectList `protobuf:"bytes,16,rep,name=lists,proto3" json:"lists,omitempty"`
+	// The forms that make or change an object of it, at most 16, each of a kind
+	// in resources.
+	Forms         []*Capability_Form `protobuf:"bytes,17,rep,name=forms,proto3" json:"forms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -218,6 +224,20 @@ func (x *CapabilityDraft) GetEtag() string {
 		return x.Etag
 	}
 	return ""
+}
+
+func (x *CapabilityDraft) GetLists() []*Capability_ObjectList {
+	if x != nil {
+		return x.Lists
+	}
+	return nil
+}
+
+func (x *CapabilityDraft) GetForms() []*Capability_Form {
+	if x != nil {
+		return x.Forms
+	}
+	return nil
 }
 
 // The request of CapabilityDraftService.GetCapabilityDraft.
@@ -621,7 +641,7 @@ var File_holos_console_v1_capability_draft_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_capability_draft_proto_rawDesc = "" +
 	"\n" +
-	"'holos/console/v1/capability_draft.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!holos/console/v1/capability.proto\"\xa6\a\n" +
+	"'holos/console/v1/capability_draft.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!holos/console/v1/capability.proto\"\xaa\b\n" +
 	"\x0fCapabilityDraft\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12'\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12&\n" +
@@ -640,7 +660,9 @@ const file_holos_console_v1_capability_draft_proto_rawDesc = "" +
 	"\vupdate_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12)\n" +
 	"\rupdater_email\x18\x0e \x01(\tB\x04\xe2A\x01\x03R\fupdaterEmail\x12\x18\n" +
-	"\x04etag\x18\x0f \x01(\tB\x04\xe2A\x01\x01R\x04etag\x1aH\n" +
+	"\x04etag\x18\x0f \x01(\tB\x04\xe2A\x01\x01R\x04etag\x12C\n" +
+	"\x05lists\x18\x10 \x03(\v2'.holos.console.v1.Capability.ObjectListB\x04\xe2A\x01\x01R\x05lists\x12=\n" +
+	"\x05forms\x18\x11 \x03(\v2!.holos.console.v1.Capability.FormB\x04\xe2A\x01\x01R\x05forms\x1aH\n" +
 	"\bResource\x12\x1a\n" +
 	"\x05group\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x05group\x12 \n" +
 	"\bresource\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\bresource:\x8c\x01\xeaA\x88\x01\n" +
@@ -699,33 +721,37 @@ var file_holos_console_v1_capability_draft_proto_goTypes = []any{
 	(*CapabilityDraft_Resource)(nil),     // 7: holos.console.v1.CapabilityDraft.Resource
 	(Capability_Access)(0),               // 8: holos.console.v1.Capability.Access
 	(*timestamppb.Timestamp)(nil),        // 9: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),        // 10: google.protobuf.FieldMask
-	(*emptypb.Empty)(nil),                // 11: google.protobuf.Empty
+	(*Capability_ObjectList)(nil),        // 10: holos.console.v1.Capability.ObjectList
+	(*Capability_Form)(nil),              // 11: holos.console.v1.Capability.Form
+	(*fieldmaskpb.FieldMask)(nil),        // 12: google.protobuf.FieldMask
+	(*emptypb.Empty)(nil),                // 13: google.protobuf.Empty
 }
 var file_holos_console_v1_capability_draft_proto_depIdxs = []int32{
 	8,  // 0: holos.console.v1.CapabilityDraft.access:type_name -> holos.console.v1.Capability.Access
 	7,  // 1: holos.console.v1.CapabilityDraft.resources:type_name -> holos.console.v1.CapabilityDraft.Resource
 	9,  // 2: holos.console.v1.CapabilityDraft.create_time:type_name -> google.protobuf.Timestamp
 	9,  // 3: holos.console.v1.CapabilityDraft.update_time:type_name -> google.protobuf.Timestamp
-	0,  // 4: holos.console.v1.ListCapabilityDraftsResponse.capability_drafts:type_name -> holos.console.v1.CapabilityDraft
-	0,  // 5: holos.console.v1.CreateCapabilityDraftRequest.capability_draft:type_name -> holos.console.v1.CapabilityDraft
-	0,  // 6: holos.console.v1.UpdateCapabilityDraftRequest.capability_draft:type_name -> holos.console.v1.CapabilityDraft
-	10, // 7: holos.console.v1.UpdateCapabilityDraftRequest.update_mask:type_name -> google.protobuf.FieldMask
-	1,  // 8: holos.console.v1.CapabilityDraftService.GetCapabilityDraft:input_type -> holos.console.v1.GetCapabilityDraftRequest
-	2,  // 9: holos.console.v1.CapabilityDraftService.ListCapabilityDrafts:input_type -> holos.console.v1.ListCapabilityDraftsRequest
-	4,  // 10: holos.console.v1.CapabilityDraftService.CreateCapabilityDraft:input_type -> holos.console.v1.CreateCapabilityDraftRequest
-	5,  // 11: holos.console.v1.CapabilityDraftService.UpdateCapabilityDraft:input_type -> holos.console.v1.UpdateCapabilityDraftRequest
-	6,  // 12: holos.console.v1.CapabilityDraftService.DeleteCapabilityDraft:input_type -> holos.console.v1.DeleteCapabilityDraftRequest
-	0,  // 13: holos.console.v1.CapabilityDraftService.GetCapabilityDraft:output_type -> holos.console.v1.CapabilityDraft
-	3,  // 14: holos.console.v1.CapabilityDraftService.ListCapabilityDrafts:output_type -> holos.console.v1.ListCapabilityDraftsResponse
-	0,  // 15: holos.console.v1.CapabilityDraftService.CreateCapabilityDraft:output_type -> holos.console.v1.CapabilityDraft
-	0,  // 16: holos.console.v1.CapabilityDraftService.UpdateCapabilityDraft:output_type -> holos.console.v1.CapabilityDraft
-	11, // 17: holos.console.v1.CapabilityDraftService.DeleteCapabilityDraft:output_type -> google.protobuf.Empty
-	13, // [13:18] is the sub-list for method output_type
-	8,  // [8:13] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	10, // 4: holos.console.v1.CapabilityDraft.lists:type_name -> holos.console.v1.Capability.ObjectList
+	11, // 5: holos.console.v1.CapabilityDraft.forms:type_name -> holos.console.v1.Capability.Form
+	0,  // 6: holos.console.v1.ListCapabilityDraftsResponse.capability_drafts:type_name -> holos.console.v1.CapabilityDraft
+	0,  // 7: holos.console.v1.CreateCapabilityDraftRequest.capability_draft:type_name -> holos.console.v1.CapabilityDraft
+	0,  // 8: holos.console.v1.UpdateCapabilityDraftRequest.capability_draft:type_name -> holos.console.v1.CapabilityDraft
+	12, // 9: holos.console.v1.UpdateCapabilityDraftRequest.update_mask:type_name -> google.protobuf.FieldMask
+	1,  // 10: holos.console.v1.CapabilityDraftService.GetCapabilityDraft:input_type -> holos.console.v1.GetCapabilityDraftRequest
+	2,  // 11: holos.console.v1.CapabilityDraftService.ListCapabilityDrafts:input_type -> holos.console.v1.ListCapabilityDraftsRequest
+	4,  // 12: holos.console.v1.CapabilityDraftService.CreateCapabilityDraft:input_type -> holos.console.v1.CreateCapabilityDraftRequest
+	5,  // 13: holos.console.v1.CapabilityDraftService.UpdateCapabilityDraft:input_type -> holos.console.v1.UpdateCapabilityDraftRequest
+	6,  // 14: holos.console.v1.CapabilityDraftService.DeleteCapabilityDraft:input_type -> holos.console.v1.DeleteCapabilityDraftRequest
+	0,  // 15: holos.console.v1.CapabilityDraftService.GetCapabilityDraft:output_type -> holos.console.v1.CapabilityDraft
+	3,  // 16: holos.console.v1.CapabilityDraftService.ListCapabilityDrafts:output_type -> holos.console.v1.ListCapabilityDraftsResponse
+	0,  // 17: holos.console.v1.CapabilityDraftService.CreateCapabilityDraft:output_type -> holos.console.v1.CapabilityDraft
+	0,  // 18: holos.console.v1.CapabilityDraftService.UpdateCapabilityDraft:output_type -> holos.console.v1.CapabilityDraft
+	13, // 19: holos.console.v1.CapabilityDraftService.DeleteCapabilityDraft:output_type -> google.protobuf.Empty
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_capability_draft_proto_init() }

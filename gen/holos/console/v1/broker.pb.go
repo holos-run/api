@@ -1017,8 +1017,19 @@ type CapabilityReport_ReportedCapability struct {
 	EnabledProjects []string `protobuf:"bytes,15,rep,name=enabled_projects,json=enabledProjects,proto3" json:"enabled_projects,omitempty"`
 	// How many entries of that list name no such project.
 	UnknownEnabledProjectCount int32 `protobuf:"varint,16,opt,name=unknown_enabled_project_count,json=unknownEnabledProjectCount,proto3" json:"unknown_enabled_project_count,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	// How to show what a project made with it, from the object. The console
+	// drops one that breaks a rule of Capability.ObjectList, and keeps the
+	// others.
+	//
+	// The broker sends neither lists nor forms when the two together are more
+	// than 64 KiB as protobuf JSON. It says so in its condition
+	// `CapabilitiesReported` on the cluster.
+	Lists []*Capability_ObjectList `protobuf:"bytes,17,rep,name=lists,proto3" json:"lists,omitempty"`
+	// The forms, from the object, as for lists. A form is dropped whole, since
+	// a part of one could write an object that nobody meant.
+	Forms         []*Capability_Form `protobuf:"bytes,18,rep,name=forms,proto3" json:"forms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CapabilityReport_ReportedCapability) Reset() {
@@ -1163,6 +1174,20 @@ func (x *CapabilityReport_ReportedCapability) GetUnknownEnabledProjectCount() in
 	return 0
 }
 
+func (x *CapabilityReport_ReportedCapability) GetLists() []*Capability_ObjectList {
+	if x != nil {
+		return x.Lists
+	}
+	return nil
+}
+
+func (x *CapabilityReport_ReportedCapability) GetForms() []*Capability_Form {
+	if x != nil {
+		return x.Forms
+	}
+	return nil
+}
+
 // ReportedProject is one project claimed in Git.
 type GitProjectsReport_ReportedProject struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1280,8 +1305,7 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"purge_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\tpurgeTime\x12A\n" +
 	"\vreport_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
 	"reportTime\x12-\n" +
-	"\x0fpending_members\x18\b \x03(\tB\x04\xe2A\x01\x01R\x0ependingMembers\"\x9c\n" +
-	"\n" +
+	"\x0fpending_members\x18\b \x03(\tB\x04\xe2A\x01\x01R\x0ependingMembers\"\xa0\v\n" +
 	"\x10CapabilityReport\x12#\n" +
 	"\n" +
 	"set_number\x18\x01 \x01(\x03B\x04\xe2A\x01\x02R\tsetNumber\x12\x1f\n" +
@@ -1292,7 +1316,7 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"capability\x12F\n" +
 	"\tconnector\x18\x05 \x01(\v2\".holos.console.v1.ClusterConnectorB\x04\xe2A\x01\x01R\tconnector\x12A\n" +
 	"\vreport_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
-	"reportTime\x1a\xa8\x06\n" +
+	"reportTime\x1a\xac\a\n" +
 	"\x12ReportedCapability\x12)\n" +
 	"\rcapability_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\fcapabilityId\x12'\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12&\n" +
@@ -1311,7 +1335,9 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\x12available_projects\x18\r \x03(\tB\x04\xe2A\x01\x01R\x11availableProjects\x12K\n" +
 	"\x1funknown_available_project_count\x18\x0e \x01(\x05B\x04\xe2A\x01\x01R\x1cunknownAvailableProjectCount\x12/\n" +
 	"\x10enabled_projects\x18\x0f \x03(\tB\x04\xe2A\x01\x01R\x0fenabledProjects\x12G\n" +
-	"\x1dunknown_enabled_project_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x01R\x1aunknownEnabledProjectCount\"c\n" +
+	"\x1dunknown_enabled_project_count\x18\x10 \x01(\x05B\x04\xe2A\x01\x01R\x1aunknownEnabledProjectCount\x12C\n" +
+	"\x05lists\x18\x11 \x03(\v2'.holos.console.v1.Capability.ObjectListB\x04\xe2A\x01\x01R\x05lists\x12=\n" +
+	"\x05forms\x18\x12 \x03(\v2!.holos.console.v1.Capability.FormB\x04\xe2A\x01\x01R\x05forms\"c\n" +
 	"\aCatalog\x12\x17\n" +
 	"\x13CATALOG_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eCATALOG_SERVED\x10\x01\x12\x18\n" +
@@ -1380,6 +1406,8 @@ var file_holos_console_v1_broker_proto_goTypes = []any{
 	(*ClusterConnector)(nil),                    // 15: holos.console.v1.ClusterConnector
 	(Capability_Access)(0),                      // 16: holos.console.v1.Capability.Access
 	(Capability_UseMethod)(0),                   // 17: holos.console.v1.Capability.UseMethod
+	(*Capability_ObjectList)(nil),               // 18: holos.console.v1.Capability.ObjectList
+	(*Capability_Form)(nil),                     // 19: holos.console.v1.Capability.Form
 }
 var file_holos_console_v1_broker_proto_depIdxs = []int32{
 	2,  // 0: holos.console.v1.PlacementRecord.claim:type_name -> holos.console.v1.ClaimRecord
@@ -1399,11 +1427,13 @@ var file_holos_console_v1_broker_proto_depIdxs = []int32{
 	14, // 14: holos.console.v1.EmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
 	16, // 15: holos.console.v1.CapabilityReport.ReportedCapability.access:type_name -> holos.console.v1.Capability.Access
 	17, // 16: holos.console.v1.CapabilityReport.ReportedCapability.use_method:type_name -> holos.console.v1.Capability.UseMethod
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	18, // 17: holos.console.v1.CapabilityReport.ReportedCapability.lists:type_name -> holos.console.v1.Capability.ObjectList
+	19, // 18: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_broker_proto_init() }

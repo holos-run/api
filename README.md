@@ -166,6 +166,9 @@ cannot use one, `reasons` says why:
 | `REASON_NOT_ENABLED` | An owner of the project enables it. |
 | `REASON_NEEDS_KUBECTL`, `REASON_CONNECTOR_NOT_REACHABLE` | Use Claude Code. With these two alone, the capability is usable. |
 
+`lists` and `forms` of a capability say how the console shows what a project
+made with it, and how a person makes or changes one. They hold no object.
+
 The cluster's own `holos.api.v1.Capability` has the same reasons, with the
 same numbers, for what a cluster can know. It knows one cluster and has the
 instructions; the console knows every cluster and has none.
@@ -576,6 +579,17 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.45.0
+
+A capability's definition says how the console shows and changes what a project
+made with it.
+
+- `Capability.lists` and `Capability.forms`, with the messages
+  `Capability.ObjectList` and `Capability.Form`. A column, or an input, names one
+  field of the object by its path.
+- The same two fields in `CapabilityReport.ReportedCapability`, which a broker
+  sends, and in `CapabilityDraft`.
 
 ### v0.44.0
 
