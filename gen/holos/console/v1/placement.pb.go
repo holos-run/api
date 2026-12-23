@@ -33,8 +33,10 @@ const (
 	// The state is not set.
 	Placement_STATE_UNSPECIFIED Placement_State = 0
 	// The placement is on an unmanaged cluster and no agent of it has
-	// connected to the hub yet. An owner issues a provisioning token for
-	// it and applies the install URI to the namespace.
+	// connected to the hub. Only a placement made before a claim needed a
+	// broker has this state, or one whose cluster was returned to unmanaged
+	// before it was ever ready. An owner releases it, or a Cluster Admin
+	// enrolls a broker on the cluster.
 	Placement_STATE_WAITING_FOR_AGENT Placement_State = 1
 	// The placement is on a managed cluster. The console asked the
 	// cluster's broker to make the project's ProjectRoot, and waits for it

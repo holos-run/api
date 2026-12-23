@@ -169,6 +169,15 @@ type ProjectServiceClient interface {
 	//     may not make a project in the parent.
 	//  4. Each cluster ID names a cluster of the project's organization. Any
 	//     other is refused with NOT_FOUND.
+	//  5. Each cluster has an enrolled broker, since nothing else answers a
+	//     claim. A cluster whose broker_connection_state is NO_BROKER is
+	//     refused with FAILED_PRECONDITION. The error holds a
+	//     google.rpc.ErrorInfo with the domain `console.holos.run`, the reason
+	//     `CLUSTER_HAS_NO_BROKER` and the cluster's ID in the metadata key
+	//     `cluster`, and its message says that the platform team enrolls the
+	//     broker. A broker that is enrolled and not connected does not refuse
+	//     a claim. This holds for a cluster the project is placed on already
+	//     too: a cluster that lost its broker takes no claim.
 	ClaimProject(context.Context, *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error)
 	// Releases a project from clusters. On an unmanaged cluster the placement
 	// is released at once and its agents are cut off; the console deletes
@@ -421,6 +430,15 @@ type ProjectServiceHandler interface {
 	//     may not make a project in the parent.
 	//  4. Each cluster ID names a cluster of the project's organization. Any
 	//     other is refused with NOT_FOUND.
+	//  5. Each cluster has an enrolled broker, since nothing else answers a
+	//     claim. A cluster whose broker_connection_state is NO_BROKER is
+	//     refused with FAILED_PRECONDITION. The error holds a
+	//     google.rpc.ErrorInfo with the domain `console.holos.run`, the reason
+	//     `CLUSTER_HAS_NO_BROKER` and the cluster's ID in the metadata key
+	//     `cluster`, and its message says that the platform team enrolls the
+	//     broker. A broker that is enrolled and not connected does not refuse
+	//     a claim. This holds for a cluster the project is placed on already
+	//     too: a cluster that lost its broker takes no claim.
 	ClaimProject(context.Context, *connect.Request[v1.ClaimProjectRequest]) (*connect.Response[v1.Project], error)
 	// Releases a project from clusters. On an unmanaged cluster the placement
 	// is released at once and its agents are cut off; the console deletes
