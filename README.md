@@ -196,7 +196,8 @@ capability, such as a static site: its name, and the fields that the
 capability's lists and forms name. The members of the project alone read them,
 and not an owner of the organization who is none of them, nor staff. The state in the answer
 says why a list is empty, and `object_count` above `total_size` says that the
-report was cut.
+report was cut. `caller_role` says whether the caller may change one with a form: an
+owner and an editor may, and a viewer may not.
 
 `ClaimProject` claims a project on a list of cluster IDs, read in the
 project's organization. It makes the project when it does not exist, adds
