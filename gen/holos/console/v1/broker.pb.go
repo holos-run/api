@@ -100,7 +100,7 @@ func (x CapabilityReport_Catalog) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CapabilityReport_Catalog.Descriptor instead.
 func (CapabilityReport_Catalog) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{4, 0}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{5, 0}
 }
 
 // Source says which kind of project it is. The same ID can name a project of
@@ -154,7 +154,7 @@ func (x ProjectObjectsReport_Source) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ProjectObjectsReport_Source.Descriptor instead.
 func (ProjectObjectsReport_Source) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{6, 0}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{7, 0}
 }
 
 // PlacementRecord is a project's claim or release on the broker's cluster,
@@ -424,6 +424,79 @@ func (x *ReleaseRecord) GetRecord() string {
 	return ""
 }
 
+// FormChangeRecord is what a person filled in in a form of a capability, at the
+// key `holos.console.forms.{project}.{digest}` of the broker's `CONFIG` bucket.
+//
+// The digest is of the thing that the change is about, FormChangeKey of the Go
+// package: the object and the form, and for one entry of a list the list and
+// the entry too. So a newer change of the same thing replaces the older one,
+// and two entries of one list are two records, which never replace each other.
+//
+// The record names the object, by the API group and the plural name of the
+// form's kind, and not the values: like an Envelope's, it is bound to the
+// object and not to the content. The broker holds the values to the form that
+// the cluster's own Capability has. It asks the cluster to make the change as
+// the person of the record, and answers with a
+// holos.console.delegation.v1.Answer.
+//
+// The console signs the record once, and not again: a change that the cluster
+// did not make in the record's lifetime is not made later. It deletes the key
+// once the change ended.
+type FormChangeRecord struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The form write record, a delegation JWT in JWS compact serialization with
+	// the purpose `form-write`.
+	Record string `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
+	// What the person filled in.
+	Change        *FormChange `protobuf:"bytes,2,opt,name=change,proto3" json:"change,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormChangeRecord) Reset() {
+	*x = FormChangeRecord{}
+	mi := &file_holos_console_v1_broker_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormChangeRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormChangeRecord) ProtoMessage() {}
+
+func (x *FormChangeRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_broker_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormChangeRecord.ProtoReflect.Descriptor instead.
+func (*FormChangeRecord) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *FormChangeRecord) GetRecord() string {
+	if x != nil {
+		return x.Record
+	}
+	return ""
+}
+
+func (x *FormChangeRecord) GetChange() *FormChange {
+	if x != nil {
+		return x.Change
+	}
+	return nil
+}
+
 // PlacementReport is what a cluster's broker says about a placement after
 // it acts on a claim or a release: the state the placement reached, why,
 // and the broker's own words. The console sets the placement's state,
@@ -489,7 +562,7 @@ type PlacementReport struct {
 
 func (x *PlacementReport) Reset() {
 	*x = PlacementReport{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[3]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -501,7 +574,7 @@ func (x *PlacementReport) String() string {
 func (*PlacementReport) ProtoMessage() {}
 
 func (x *PlacementReport) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[3]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -514,7 +587,7 @@ func (x *PlacementReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlacementReport.ProtoReflect.Descriptor instead.
 func (*PlacementReport) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PlacementReport) GetPlacement() string {
@@ -634,7 +707,7 @@ type CapabilityReport struct {
 
 func (x *CapabilityReport) Reset() {
 	*x = CapabilityReport{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[4]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -646,7 +719,7 @@ func (x *CapabilityReport) String() string {
 func (*CapabilityReport) ProtoMessage() {}
 
 func (x *CapabilityReport) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[4]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -659,7 +732,7 @@ func (x *CapabilityReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityReport.ProtoReflect.Descriptor instead.
 func (*CapabilityReport) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CapabilityReport) GetSetNumber() int64 {
@@ -746,7 +819,7 @@ type GitProjectsReport struct {
 
 func (x *GitProjectsReport) Reset() {
 	*x = GitProjectsReport{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[5]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +831,7 @@ func (x *GitProjectsReport) String() string {
 func (*GitProjectsReport) ProtoMessage() {}
 
 func (x *GitProjectsReport) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[5]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,7 +844,7 @@ func (x *GitProjectsReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitProjectsReport.ProtoReflect.Descriptor instead.
 func (*GitProjectsReport) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{5}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GitProjectsReport) GetReportNumber() int64 {
@@ -852,7 +925,7 @@ type ProjectObjectsReport struct {
 
 func (x *ProjectObjectsReport) Reset() {
 	*x = ProjectObjectsReport{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[6]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -864,7 +937,7 @@ func (x *ProjectObjectsReport) String() string {
 func (*ProjectObjectsReport) ProtoMessage() {}
 
 func (x *ProjectObjectsReport) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[6]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -877,7 +950,7 @@ func (x *ProjectObjectsReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectObjectsReport.ProtoReflect.Descriptor instead.
 func (*ProjectObjectsReport) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{6}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ProjectObjectsReport) GetReportNumber() int64 {
@@ -961,7 +1034,7 @@ type EmergencyUpdate struct {
 
 func (x *EmergencyUpdate) Reset() {
 	*x = EmergencyUpdate{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[7]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -973,7 +1046,7 @@ func (x *EmergencyUpdate) String() string {
 func (*EmergencyUpdate) ProtoMessage() {}
 
 func (x *EmergencyUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[7]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -986,7 +1059,7 @@ func (x *EmergencyUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmergencyUpdate.ProtoReflect.Descriptor instead.
 func (*EmergencyUpdate) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{7}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *EmergencyUpdate) GetUpdateId() string {
@@ -1083,7 +1156,7 @@ type EmergencyUpdateDirective struct {
 
 func (x *EmergencyUpdateDirective) Reset() {
 	*x = EmergencyUpdateDirective{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[8]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1095,7 +1168,7 @@ func (x *EmergencyUpdateDirective) String() string {
 func (*EmergencyUpdateDirective) ProtoMessage() {}
 
 func (x *EmergencyUpdateDirective) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[8]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1108,7 +1181,7 @@ func (x *EmergencyUpdateDirective) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmergencyUpdateDirective.ProtoReflect.Descriptor instead.
 func (*EmergencyUpdateDirective) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{8}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *EmergencyUpdateDirective) GetUpdate() []byte {
@@ -1201,7 +1274,7 @@ type CapabilityReport_ReportedCapability struct {
 
 func (x *CapabilityReport_ReportedCapability) Reset() {
 	*x = CapabilityReport_ReportedCapability{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[9]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1213,7 +1286,7 @@ func (x *CapabilityReport_ReportedCapability) String() string {
 func (*CapabilityReport_ReportedCapability) ProtoMessage() {}
 
 func (x *CapabilityReport_ReportedCapability) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[9]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1226,7 +1299,7 @@ func (x *CapabilityReport_ReportedCapability) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use CapabilityReport_ReportedCapability.ProtoReflect.Descriptor instead.
 func (*CapabilityReport_ReportedCapability) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{4, 0}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{5, 0}
 }
 
 func (x *CapabilityReport_ReportedCapability) GetCapabilityId() string {
@@ -1376,7 +1449,7 @@ type GitProjectsReport_ReportedProject struct {
 
 func (x *GitProjectsReport_ReportedProject) Reset() {
 	*x = GitProjectsReport_ReportedProject{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[10]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1388,7 +1461,7 @@ func (x *GitProjectsReport_ReportedProject) String() string {
 func (*GitProjectsReport_ReportedProject) ProtoMessage() {}
 
 func (x *GitProjectsReport_ReportedProject) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[10]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1401,7 +1474,7 @@ func (x *GitProjectsReport_ReportedProject) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GitProjectsReport_ReportedProject.ProtoReflect.Descriptor instead.
 func (*GitProjectsReport_ReportedProject) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{5, 0}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{6, 0}
 }
 
 func (x *GitProjectsReport_ReportedProject) GetProjectId() string {
@@ -1459,7 +1532,7 @@ type ProjectObjectsReport_ReportedObject struct {
 
 func (x *ProjectObjectsReport_ReportedObject) Reset() {
 	*x = ProjectObjectsReport_ReportedObject{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[11]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1471,7 +1544,7 @@ func (x *ProjectObjectsReport_ReportedObject) String() string {
 func (*ProjectObjectsReport_ReportedObject) ProtoMessage() {}
 
 func (x *ProjectObjectsReport_ReportedObject) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[11]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1484,7 +1557,7 @@ func (x *ProjectObjectsReport_ReportedObject) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ProjectObjectsReport_ReportedObject.ProtoReflect.Descriptor instead.
 func (*ProjectObjectsReport_ReportedObject) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{6, 0}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{7, 0}
 }
 
 func (x *ProjectObjectsReport_ReportedObject) GetObjectId() string {
@@ -1523,7 +1596,7 @@ type ProjectObjectsReport_ReportedList struct {
 
 func (x *ProjectObjectsReport_ReportedList) Reset() {
 	*x = ProjectObjectsReport_ReportedList{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[12]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1535,7 +1608,7 @@ func (x *ProjectObjectsReport_ReportedList) String() string {
 func (*ProjectObjectsReport_ReportedList) ProtoMessage() {}
 
 func (x *ProjectObjectsReport_ReportedList) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[12]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1548,7 +1621,7 @@ func (x *ProjectObjectsReport_ReportedList) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ProjectObjectsReport_ReportedList.ProtoReflect.Descriptor instead.
 func (*ProjectObjectsReport_ReportedList) Descriptor() ([]byte, []int) {
-	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{6, 1}
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{7, 1}
 }
 
 func (x *ProjectObjectsReport_ReportedList) GetCapabilityId() string {
@@ -1607,7 +1680,10 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\vfirst_write\x18\x02 \x01(\v2%.holos.console.delegation.v1.EnvelopeB\x04\xe2A\x01\x02R\n" +
 	"firstWrite\"-\n" +
 	"\rReleaseRecord\x12\x1c\n" +
-	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\"\xe2\x03\n" +
+	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\"l\n" +
+	"\x10FormChangeRecord\x12\x1c\n" +
+	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x12:\n" +
+	"\x06change\x18\x02 \x01(\v2\x1c.holos.console.v1.FormChangeB\x04\xe2A\x01\x02R\x06change\"\xe2\x03\n" +
 	"\x0fPlacementReport\x12B\n" +
 	"\tplacement\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bconsole.holos.run/PlacementR\tplacement\x127\n" +
@@ -1725,64 +1801,67 @@ func file_holos_console_v1_broker_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_console_v1_broker_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_holos_console_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_holos_console_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_holos_console_v1_broker_proto_goTypes = []any{
 	(CapabilityReport_Catalog)(0),               // 0: holos.console.v1.CapabilityReport.Catalog
 	(ProjectObjectsReport_Source)(0),            // 1: holos.console.v1.ProjectObjectsReport.Source
 	(*PlacementRecord)(nil),                     // 2: holos.console.v1.PlacementRecord
 	(*ClaimRecord)(nil),                         // 3: holos.console.v1.ClaimRecord
 	(*ReleaseRecord)(nil),                       // 4: holos.console.v1.ReleaseRecord
-	(*PlacementReport)(nil),                     // 5: holos.console.v1.PlacementReport
-	(*CapabilityReport)(nil),                    // 6: holos.console.v1.CapabilityReport
-	(*GitProjectsReport)(nil),                   // 7: holos.console.v1.GitProjectsReport
-	(*ProjectObjectsReport)(nil),                // 8: holos.console.v1.ProjectObjectsReport
-	(*EmergencyUpdate)(nil),                     // 9: holos.console.v1.EmergencyUpdate
-	(*EmergencyUpdateDirective)(nil),            // 10: holos.console.v1.EmergencyUpdateDirective
-	(*CapabilityReport_ReportedCapability)(nil), // 11: holos.console.v1.CapabilityReport.ReportedCapability
-	(*GitProjectsReport_ReportedProject)(nil),   // 12: holos.console.v1.GitProjectsReport.ReportedProject
-	(*ProjectObjectsReport_ReportedObject)(nil), // 13: holos.console.v1.ProjectObjectsReport.ReportedObject
-	(*ProjectObjectsReport_ReportedList)(nil),   // 14: holos.console.v1.ProjectObjectsReport.ReportedList
-	(*v1.Envelope)(nil),                         // 15: holos.console.delegation.v1.Envelope
-	(Placement_State)(0),                        // 16: holos.console.v1.Placement.State
-	(Placement_Reason)(0),                       // 17: holos.console.v1.Placement.Reason
-	(*timestamppb.Timestamp)(nil),               // 18: google.protobuf.Timestamp
-	(*ClusterConnector)(nil),                    // 19: holos.console.v1.ClusterConnector
-	(Capability_Access)(0),                      // 20: holos.console.v1.Capability.Access
-	(Capability_UseMethod)(0),                   // 21: holos.console.v1.Capability.UseMethod
-	(*Capability_ObjectList)(nil),               // 22: holos.console.v1.Capability.ObjectList
-	(*Capability_Form)(nil),                     // 23: holos.console.v1.Capability.Form
-	(*ProjectObject_Field)(nil),                 // 24: holos.console.v1.ProjectObject.Field
+	(*FormChangeRecord)(nil),                    // 5: holos.console.v1.FormChangeRecord
+	(*PlacementReport)(nil),                     // 6: holos.console.v1.PlacementReport
+	(*CapabilityReport)(nil),                    // 7: holos.console.v1.CapabilityReport
+	(*GitProjectsReport)(nil),                   // 8: holos.console.v1.GitProjectsReport
+	(*ProjectObjectsReport)(nil),                // 9: holos.console.v1.ProjectObjectsReport
+	(*EmergencyUpdate)(nil),                     // 10: holos.console.v1.EmergencyUpdate
+	(*EmergencyUpdateDirective)(nil),            // 11: holos.console.v1.EmergencyUpdateDirective
+	(*CapabilityReport_ReportedCapability)(nil), // 12: holos.console.v1.CapabilityReport.ReportedCapability
+	(*GitProjectsReport_ReportedProject)(nil),   // 13: holos.console.v1.GitProjectsReport.ReportedProject
+	(*ProjectObjectsReport_ReportedObject)(nil), // 14: holos.console.v1.ProjectObjectsReport.ReportedObject
+	(*ProjectObjectsReport_ReportedList)(nil),   // 15: holos.console.v1.ProjectObjectsReport.ReportedList
+	(*v1.Envelope)(nil),                         // 16: holos.console.delegation.v1.Envelope
+	(*FormChange)(nil),                          // 17: holos.console.v1.FormChange
+	(Placement_State)(0),                        // 18: holos.console.v1.Placement.State
+	(Placement_Reason)(0),                       // 19: holos.console.v1.Placement.Reason
+	(*timestamppb.Timestamp)(nil),               // 20: google.protobuf.Timestamp
+	(*ClusterConnector)(nil),                    // 21: holos.console.v1.ClusterConnector
+	(Capability_Access)(0),                      // 22: holos.console.v1.Capability.Access
+	(Capability_UseMethod)(0),                   // 23: holos.console.v1.Capability.UseMethod
+	(*Capability_ObjectList)(nil),               // 24: holos.console.v1.Capability.ObjectList
+	(*Capability_Form)(nil),                     // 25: holos.console.v1.Capability.Form
+	(*ProjectObject_Field)(nil),                 // 26: holos.console.v1.ProjectObject.Field
 }
 var file_holos_console_v1_broker_proto_depIdxs = []int32{
 	3,  // 0: holos.console.v1.PlacementRecord.claim:type_name -> holos.console.v1.ClaimRecord
 	4,  // 1: holos.console.v1.PlacementRecord.release:type_name -> holos.console.v1.ReleaseRecord
-	15, // 2: holos.console.v1.ClaimRecord.first_write:type_name -> holos.console.delegation.v1.Envelope
-	16, // 3: holos.console.v1.PlacementReport.state:type_name -> holos.console.v1.Placement.State
-	17, // 4: holos.console.v1.PlacementReport.reason:type_name -> holos.console.v1.Placement.Reason
-	18, // 5: holos.console.v1.PlacementReport.purge_time:type_name -> google.protobuf.Timestamp
-	18, // 6: holos.console.v1.PlacementReport.report_time:type_name -> google.protobuf.Timestamp
-	0,  // 7: holos.console.v1.CapabilityReport.catalog:type_name -> holos.console.v1.CapabilityReport.Catalog
-	11, // 8: holos.console.v1.CapabilityReport.capability:type_name -> holos.console.v1.CapabilityReport.ReportedCapability
-	19, // 9: holos.console.v1.CapabilityReport.connector:type_name -> holos.console.v1.ClusterConnector
-	18, // 10: holos.console.v1.CapabilityReport.report_time:type_name -> google.protobuf.Timestamp
-	12, // 11: holos.console.v1.GitProjectsReport.projects:type_name -> holos.console.v1.GitProjectsReport.ReportedProject
-	18, // 12: holos.console.v1.GitProjectsReport.report_time:type_name -> google.protobuf.Timestamp
-	1,  // 13: holos.console.v1.ProjectObjectsReport.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
-	14, // 14: holos.console.v1.ProjectObjectsReport.lists:type_name -> holos.console.v1.ProjectObjectsReport.ReportedList
-	18, // 15: holos.console.v1.ProjectObjectsReport.report_time:type_name -> google.protobuf.Timestamp
-	18, // 16: holos.console.v1.EmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
-	18, // 17: holos.console.v1.EmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
-	20, // 18: holos.console.v1.CapabilityReport.ReportedCapability.access:type_name -> holos.console.v1.Capability.Access
-	21, // 19: holos.console.v1.CapabilityReport.ReportedCapability.use_method:type_name -> holos.console.v1.Capability.UseMethod
-	22, // 20: holos.console.v1.CapabilityReport.ReportedCapability.lists:type_name -> holos.console.v1.Capability.ObjectList
-	23, // 21: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
-	24, // 22: holos.console.v1.ProjectObjectsReport.ReportedObject.fields:type_name -> holos.console.v1.ProjectObject.Field
-	13, // 23: holos.console.v1.ProjectObjectsReport.ReportedList.objects:type_name -> holos.console.v1.ProjectObjectsReport.ReportedObject
-	24, // [24:24] is the sub-list for method output_type
-	24, // [24:24] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	16, // 2: holos.console.v1.ClaimRecord.first_write:type_name -> holos.console.delegation.v1.Envelope
+	17, // 3: holos.console.v1.FormChangeRecord.change:type_name -> holos.console.v1.FormChange
+	18, // 4: holos.console.v1.PlacementReport.state:type_name -> holos.console.v1.Placement.State
+	19, // 5: holos.console.v1.PlacementReport.reason:type_name -> holos.console.v1.Placement.Reason
+	20, // 6: holos.console.v1.PlacementReport.purge_time:type_name -> google.protobuf.Timestamp
+	20, // 7: holos.console.v1.PlacementReport.report_time:type_name -> google.protobuf.Timestamp
+	0,  // 8: holos.console.v1.CapabilityReport.catalog:type_name -> holos.console.v1.CapabilityReport.Catalog
+	12, // 9: holos.console.v1.CapabilityReport.capability:type_name -> holos.console.v1.CapabilityReport.ReportedCapability
+	21, // 10: holos.console.v1.CapabilityReport.connector:type_name -> holos.console.v1.ClusterConnector
+	20, // 11: holos.console.v1.CapabilityReport.report_time:type_name -> google.protobuf.Timestamp
+	13, // 12: holos.console.v1.GitProjectsReport.projects:type_name -> holos.console.v1.GitProjectsReport.ReportedProject
+	20, // 13: holos.console.v1.GitProjectsReport.report_time:type_name -> google.protobuf.Timestamp
+	1,  // 14: holos.console.v1.ProjectObjectsReport.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
+	15, // 15: holos.console.v1.ProjectObjectsReport.lists:type_name -> holos.console.v1.ProjectObjectsReport.ReportedList
+	20, // 16: holos.console.v1.ProjectObjectsReport.report_time:type_name -> google.protobuf.Timestamp
+	20, // 17: holos.console.v1.EmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
+	20, // 18: holos.console.v1.EmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
+	22, // 19: holos.console.v1.CapabilityReport.ReportedCapability.access:type_name -> holos.console.v1.Capability.Access
+	23, // 20: holos.console.v1.CapabilityReport.ReportedCapability.use_method:type_name -> holos.console.v1.Capability.UseMethod
+	24, // 21: holos.console.v1.CapabilityReport.ReportedCapability.lists:type_name -> holos.console.v1.Capability.ObjectList
+	25, // 22: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
+	26, // 23: holos.console.v1.ProjectObjectsReport.ReportedObject.fields:type_name -> holos.console.v1.ProjectObject.Field
+	14, // 24: holos.console.v1.ProjectObjectsReport.ReportedList.objects:type_name -> holos.console.v1.ProjectObjectsReport.ReportedObject
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_broker_proto_init() }
@@ -1804,7 +1883,7 @@ func file_holos_console_v1_broker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_broker_proto_rawDesc), len(file_holos_console_v1_broker_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

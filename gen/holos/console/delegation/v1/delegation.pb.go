@@ -53,7 +53,7 @@ const (
 // cluster's admission must enforce `holos_purpose` against the verb: no
 // backend ever accepts an owner change, a claim or a release, a delete is
 // allowed only with contract delete, and a create or update only with
-// contract write or first write.
+// contract write, first write or form write.
 type Purpose int32
 
 const (
@@ -95,6 +95,13 @@ const (
 	// travels in a holos.console.v1.ReleaseRecord, at the key of the claim
 	// it replaces.
 	Purpose_PURPOSE_RELEASE Purpose = 6
+	// `form-write`: an owner or an editor of the project filled in a form of a
+	// capability, which makes one object or changes fields of one, the object the
+	// record names. The record's one group is the group of the person's role. It
+	// travels in a holos.console.v1.FormChangeRecord. A broker from before it
+	// refuses it, so the console sends it only to a broker whose
+	// holos.console.v1.ClaimPolicy sets form_changes.
+	Purpose_PURPOSE_FORM_WRITE Purpose = 7
 )
 
 // Enum value maps for Purpose.
@@ -107,6 +114,7 @@ var (
 		4: "PURPOSE_CONTRACT_DELETE",
 		5: "PURPOSE_CLAIM",
 		6: "PURPOSE_RELEASE",
+		7: "PURPOSE_FORM_WRITE",
 	}
 	Purpose_value = map[string]int32{
 		"PURPOSE_UNSPECIFIED":     0,
@@ -116,6 +124,7 @@ var (
 		"PURPOSE_CONTRACT_DELETE": 4,
 		"PURPOSE_CLAIM":           5,
 		"PURPOSE_RELEASE":         6,
+		"PURPOSE_FORM_WRITE":      7,
 	}
 )
 
@@ -148,9 +157,10 @@ func (Purpose) EnumDescriptor() ([]byte, []int) {
 
 // Role is a person's role on a project, as a record's group names it:
 // `/projects/{project}/roles/{role}`. A person holds one role. Only an owner
-// may ask a broker to write, so the one group of a contract write or delete
-// is always the owner group; the groups of the other roles are the ones the
-// cluster gives the project's editors and viewers.
+// may ask a broker to write a contract instance, so the one group of a contract
+// write or delete is always the owner group. An owner or an editor may fill in a
+// form. No record carries the viewer group, which is the one the cluster gives
+// the project's viewers.
 type Role int32
 
 const (
@@ -322,6 +332,21 @@ const (
 	// The cluster could not be reached or did not answer. The state is
 	// FAILED.
 	Answer_REASON_CLUSTER_UNAVAILABLE Answer_Reason = 15
+	// The person is neither an owner nor an editor of the project on the
+	// cluster.
+	Answer_REASON_NOT_A_MEMBER Answer_Reason = 16
+	// The capability on the cluster has no such form, the form has no such
+	// field, or the broker writes no object of the form's kind.
+	Answer_REASON_FORM_NOT_OFFERED Answer_Reason = 17
+	// The project may not use the capability on the cluster now: it is
+	// withdrawn, not available to the project or not enabled for it.
+	Answer_REASON_CAPABILITY_NOT_USABLE Answer_Reason = 18
+	// The object that the form changes is not on the cluster.
+	Answer_REASON_OBJECT_NOT_FOUND Answer_Reason = 19
+	// An object of the name that the form gives a new one is on the cluster.
+	Answer_REASON_OBJECT_EXISTS Answer_Reason = 20
+	// The list that the form adds an entry to holds as many as it may.
+	Answer_REASON_LIST_FULL Answer_Reason = 21
 )
 
 // Enum value maps for Answer_Reason.
@@ -343,6 +368,12 @@ var (
 		13: "REASON_COUNTER_STALE",
 		14: "REASON_INVALID_RECORD",
 		15: "REASON_CLUSTER_UNAVAILABLE",
+		16: "REASON_NOT_A_MEMBER",
+		17: "REASON_FORM_NOT_OFFERED",
+		18: "REASON_CAPABILITY_NOT_USABLE",
+		19: "REASON_OBJECT_NOT_FOUND",
+		20: "REASON_OBJECT_EXISTS",
+		21: "REASON_LIST_FULL",
 	}
 	Answer_Reason_value = map[string]int32{
 		"REASON_UNSPECIFIED":           0,
@@ -361,6 +392,12 @@ var (
 		"REASON_COUNTER_STALE":         13,
 		"REASON_INVALID_RECORD":        14,
 		"REASON_CLUSTER_UNAVAILABLE":   15,
+		"REASON_NOT_A_MEMBER":          16,
+		"REASON_FORM_NOT_OFFERED":      17,
+		"REASON_CAPABILITY_NOT_USABLE": 18,
+		"REASON_OBJECT_NOT_FOUND":      19,
+		"REASON_OBJECT_EXISTS":         20,
+		"REASON_LIST_FULL":             21,
 	}
 )
 
@@ -413,8 +450,9 @@ type ObjectRef struct {
 	// version. A contract instance is a custom resource, so the group is never
 	// empty. Empty in an owner change. JWT claim `holos_api_group`.
 	ApiGroup string `protobuf:"bytes,3,opt,name=api_group,json=apiGroup,proto3" json:"api_group,omitempty"`
-	// The kind of the object, such as `ProjectContract`. Empty in an owner
-	// change. JWT claim `holos_kind`.
+	// The kind of the object, such as `ProjectContract`. In a form write, the
+	// plural name of the kind, such as `staticsites`, which is what a form of a
+	// capability names. Empty in an owner change. JWT claim `holos_kind`.
 	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
 	// The name of the object in the project's namespace, a DNS subdomain.
 	// Empty in an owner change. JWT claim `holos_name`.
@@ -507,6 +545,8 @@ func (x *ObjectRef) GetName() string {
 //     group, and the whole object.
 //   - first write: one group, the claimers group `/projects/claimers`, and
 //     the whole object.
+//   - form write: one group, the project's owner group or its editor group, and
+//     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
 //     description and enabled_capabilities claims when the project has any.
@@ -540,7 +580,9 @@ type Claims struct {
 	// that names no person. JWT claim `email_verified`, a JSON boolean.
 	EmailVerified bool `protobuf:"varint,5,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
 	// The groups of the person, exactly one entry: the project's owner group
-	// `/projects/{project}/roles/owner` for a contract write or delete, or the
+	// `/projects/{project}/roles/owner` for a contract write or delete, that
+	// group or the editor group `/projects/{project}/roles/editor` for a form
+	// write, by the role the person has, or the
 	// claimers group `/projects/claimers` for a first write. Empty for an
 	// owner change, a claim and a release. One project per record is what
 	// binds the record to its project. JWT claim `groups`, a JSON array of
@@ -821,6 +863,10 @@ func (x *Claims) GetEnabledCapabilities() []string {
 // release on the cluster. It holds a holos.console.v1.PlacementRecord, not
 // an Envelope.
 //
+// The key `holos.console.forms.{project}.{digest}` holds what a person filled in
+// in a form of a capability. It holds a holos.console.v1.FormChangeRecord, not
+// an Envelope.
+//
 // The bucket is the broker's, so the key does not name the cluster; the
 // record's audience and placement do. The whole bucket, every envelope and
 // every directive in it, holds at most 1 MiB, so an envelope carries the
@@ -1085,7 +1131,8 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x14enabled_capabilities\x18\x14 \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
-	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xf2\b\n" +
+	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\x97\n" +
+	"\n" +
 	"\x06Answer\x12+\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x12E\n" +
@@ -1104,7 +1151,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_APPLIED\x10\x01\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x02\x12\x10\n" +
-	"\fSTATE_FAILED\x10\x03\"\xbd\x03\n" +
+	"\fSTATE_FAILED\x10\x03\"\xe2\x04\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15REASON_RECORD_EXPIRED\x10\x01\x12\x18\n" +
@@ -1122,7 +1169,13 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x17REASON_INVALID_INSTANCE\x10\f\x12\x18\n" +
 	"\x14REASON_COUNTER_STALE\x10\r\x12\x19\n" +
 	"\x15REASON_INVALID_RECORD\x10\x0e\x12\x1e\n" +
-	"\x1aREASON_CLUSTER_UNAVAILABLE\x10\x0f*\xb6\x01\n" +
+	"\x1aREASON_CLUSTER_UNAVAILABLE\x10\x0f\x12\x17\n" +
+	"\x13REASON_NOT_A_MEMBER\x10\x10\x12\x1b\n" +
+	"\x17REASON_FORM_NOT_OFFERED\x10\x11\x12 \n" +
+	"\x1cREASON_CAPABILITY_NOT_USABLE\x10\x12\x12\x1b\n" +
+	"\x17REASON_OBJECT_NOT_FOUND\x10\x13\x12\x18\n" +
+	"\x14REASON_OBJECT_EXISTS\x10\x14\x12\x14\n" +
+	"\x10REASON_LIST_FULL\x10\x15*\xce\x01\n" +
 	"\aPurpose\x12\x17\n" +
 	"\x13PURPOSE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16PURPOSE_CONTRACT_WRITE\x10\x01\x12\x17\n" +
@@ -1130,7 +1183,8 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x14PURPOSE_OWNER_CHANGE\x10\x03\x12\x1b\n" +
 	"\x17PURPOSE_CONTRACT_DELETE\x10\x04\x12\x11\n" +
 	"\rPURPOSE_CLAIM\x10\x05\x12\x13\n" +
-	"\x0fPURPOSE_RELEASE\x10\x06*N\n" +
+	"\x0fPURPOSE_RELEASE\x10\x06\x12\x16\n" +
+	"\x12PURPOSE_FORM_WRITE\x10\a*N\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +

@@ -448,12 +448,12 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `sub` | string | The person's WorkOS user id: who asked, claimed or released. Empty only in an owner change that names no person. |
 | `email` | string | The person's email address, in lower case. Empty only in an owner change that names no person. |
 | `email_verified` | boolean | True, in every record of a person, claims and releases included; false only in an owner change that names no person. |
-| `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/claimers` for a first write. None for an owner change, a claim or a release. |
-| `holos_purpose` | string | `contract-write`, `first-write`, `owner-change`, `contract-delete`, `claim` or `release`. |
+| `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/{project}/roles/editor` in a form write of an editor, or `/projects/claimers` for a first write. None for an owner change, a claim or a release. |
+| `holos_purpose` | string | `contract-write`, `first-write`, `owner-change`, `contract-delete`, `claim`, `release` or `form-write`. |
 | `holos_project` | string | The project's ID, the object's namespace. |
 | `holos_placement` | string | The placement's ID, the cluster's ID. |
 | `holos_api_group` | string | The object's API group, without its version. |
-| `holos_kind` | string | The object's kind. |
+| `holos_kind` | string | The object's kind. In a form write, the plural name of the kind, which is what a form names. |
 | `holos_name` | string | The object's name. |
 | `holos_request_id` | string | A lowercase UUID4 the console picks for the request. |
 | `jti` | string | The request ID again. |
@@ -471,7 +471,8 @@ authenticator can map each to an `Impersonate-Extra-` header and an
 admission policy can match the namespace, kind and name against them. Each
 purpose has one shape, and `Validate` refuses any other: one group, the
 project's owner group for a contract write or delete and the claimers group
-for a first write, and the whole object; or, for an owner change, no group,
+for a first write, and the whole object; or, for a form write, the owner or the
+editor group by the person's role, and the whole object; or, for an owner change, no group,
 no object but the project and placement, and the lists of owners, editors
 and viewers with their one counter; or, for a claim or a release, no group, no object but the project
 and placement, the person, and the placement counter. Only an owner change
@@ -504,6 +505,7 @@ which Machine Room copies down to the site:
 | `holos.console.delegations.{project}.{api_group}.{kind}.{name}` | The record for one object, with every `.` of the API group and the name written as `_`. A contract delete replaces the write's envelope, so the bucket's replay does not apply the instance again. |
 | `holos.console.owners.{project}` | The project's newest owner change, with no instance. It lists at least one owner. The console lists the editors and viewers only for a broker whose `ClaimPolicy.project_roles` names the roles, since an older one refuses a claim it does not know; when a broker starts to name them, the counter grows. The broker applies it with `CheckOwnerChange`: a higher counter than the one it holds applies, the same change again does nothing, and anything else is `REASON_COUNTER_STALE`. |
 | `holos.console.placements.{project}` | A `holos.console.v1.PlacementRecord`, not an `Envelope`: the project's `ClaimRecord`, with the first-write record of its root, or its `ReleaseRecord`. A release replaces the claim, and a claim again the release. The broker applies it with `CheckPlacementChange`, and checks a claim's first write, and that it is for the root's kind, with `CheckClaim`. It keeps the counter in its own state, not on the root alone, and for at least `Tombstone`, 11 minutes, after it deletes the root. A missing key is never read as a release. |
+| `holos.console.forms.{project}.{digest}` | A `holos.console.v1.FormChangeRecord`, not an `Envelope`: what a person filled in in a form of a capability. `FormChangeKey` makes the digest from the object, the form and, for one entry of a list, the entry. The console signs it once, so a change that the cluster did not make in 10 minutes is not made later, and sends it only to a broker whose `ClaimPolicy.form_changes` is true. |
 | `holos.console.broker.update` | A `holos.console.v1.EmergencyUpdateDirective`: an `EmergencyUpdate`, an image digest, the versions it replaces and an expiry, in signed bytes, with a Sigstore bundle whose DSSE envelope has the payloadType `application/vnd.holos.broker-emergency-update+protobuf`, by the offline Holos release key. The broker verifies it with no network call. The expiry stops new uses only: a broker on the image leaves it when git pins a version not in the list. |
 | `holos.console.broker.renewal` | A `holos.console.v1.IdentityRenewalDirective`: a renewal token for the broker's own identity. An agent's is at `holos.console.agents.{agent}.renewal` of its placement's bucket. |
 
@@ -591,6 +593,23 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.47.0
+
+A person changes what a project made on a cluster with a form of a capability,
+and the cluster makes the change as that person. Every change is additive:
+
+- `ProjectObjectService.SubmitFormChange` and `QueryFormChange`, with `FormChange`
+  and `FormChangeStatus`. A change is the values of a form, or one entry to add to
+  a list or to remove from it.
+- The purpose `form-write` of a delegation record, whose one group is the
+  project's owner or editor group and whose `holos_kind` is a plural name, and
+  `FormChangeRecord`, which carries it.
+- `ClaimPolicy.form_changes`, set by a broker that makes such changes, and six
+  reasons of an `Answer`.
+- In the Go package `delegation`: `PurposeFormWrite`, `FormChangeKey` and
+  `ObjectRef.ValidateFormObject`.
+- In the Go package `catalog`: `CheckFormChange` and `NormalEmail`.
 
 ### v0.46.0
 

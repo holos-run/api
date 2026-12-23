@@ -17,8 +17,9 @@ option java_outer_classname = "ProjectObjectProto";
 option java_package = "run.holos.console.v1";
 
 // ProjectObjectService reads what a project made on a cluster with the
-// cluster's capabilities, such as its static sites. The cluster's broker
-// reports the objects, so no method here changes one.
+// cluster's capabilities, such as its static sites, and changes it through the
+// forms of a capability. The cluster's broker reports the objects, and makes
+// each change on the cluster as the person who asked.
 //
 // The project's members alone may call it: its owners, editors and viewers.
 // An owner of the organization who is not one of them, and Holos staff, may
@@ -41,6 +42,46 @@ service ProjectObjectService {
       additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryProjectObjects"}
     };
     option (google.api.method_signature) = "name,capability_id,group,resource";
+  }
+
+  // Sends what a person filled in in a form of a capability to the cluster,
+  // which makes the change as that person. An owner or an editor of the project
+  // may call it, signed in as themselves with a verified email address. A viewer
+  // is refused.
+  //
+  // The response says that the change is on its way, not that it is made: call
+  // QueryFormChange until its state is another than STATE_SAVING. The cluster
+  // decides, and answers within seconds.
+  //
+  // A newer change of the same thing takes the place of one that is on its way.
+  // Two people who add or remove two entries of a list at the same time are
+  // both served.
+  //
+  // It fails with FAILED_PRECONDITION when the cluster has no such form or its
+  // broker is not connected or takes no change from a form, with
+  // INVALID_ARGUMENT when a value does not fit its field, and with
+  // RESOURCE_EXHAUSTED when too many changes of the project are on their way.
+  rpc SubmitFormChange(SubmitFormChangeRequest) returns (SubmitFormChangeResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*}:submitFormChange"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:submitFormChange"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name,change";
+  }
+
+  // Reads what became of a change that SubmitFormChange sent. The person who
+  // sent it alone may call it, while they are an owner or an editor of the
+  // project. The console forgets a change a day after it ended.
+  rpc QueryFormChange(QueryFormChangeRequest) returns (QueryFormChangeResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/placements/*}:queryFormChange"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryFormChange"}
+    };
+    option (google.api.method_signature) = "name,change_id";
   }
 }
 
@@ -167,4 +208,162 @@ message QueryProjectObjectsResponse {
   // When the broker made the report, by the broker's clock. Unset when there
   // is no report.
   google.protobuf.Timestamp report_time = 6;
+}
+
+// FormChange is what a person filled in in one form of a capability,
+// Capability.Form: the values of a new object or of fields of one, or one entry
+// to add to a list or to remove from it.
+message FormChange {
+  // Value is the value of one field of the form.
+  message Value {
+    // The field, as the form names it, such as `spec.days`.
+    string path = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The value, of the type that the field's input gives.
+    oneof value {
+      // A text, or a choice that is a text.
+      string string_value = 2 [(google.api.field_behavior) = OPTIONAL];
+      // A whole number, or a choice that is one.
+      int64 integer_value = 3 [(google.api.field_behavior) = OPTIONAL];
+      // Yes or no.
+      bool bool_value = 4 [(google.api.field_behavior) = OPTIONAL];
+      // The email addresses of a list, in a form that makes an object. A form
+      // that changes one adds and removes one address at a time.
+      EmailList email_list_value = 5 [(google.api.field_behavior) = OPTIONAL];
+    }
+  }
+
+  // EmailList is a list of email addresses.
+  message EmailList {
+    // The addresses, each once, at most 100.
+    repeated string emails = 1 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // Entry is one entry of a list, which a field of INPUT_EMAIL_LIST names.
+  message Entry {
+    // The list, as the form names it, such as `spec.viewers`.
+    string path = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The email address to add or to remove.
+    string email = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // The ID of the capability, such as `static-sites`.
+  string capability_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The form of the capability, its form_id, such as `share`.
+  string form_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The name of the object on the cluster: the one to change, or the name of
+  // the new one, which is what the field `metadata.name` of the form is for.
+  string object_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The values, each of another field of the form, and never `metadata.name`. A
+  // field of the form that is not here stays as it is, or is left out of a new
+  // object. Empty when the change is one entry of a list.
+  repeated Value values = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // One entry of a list, in a form that changes an object. The rest of the list
+  // stays as it is, whoever wrote it.
+  oneof entry_change {
+    // Adds the entry. One that is there already changes nothing.
+    Entry add_entry = 5 [(google.api.field_behavior) = OPTIONAL];
+    // Removes the entry. One that is not there changes nothing.
+    Entry remove_entry = 6 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// FormChangeStatus is what became of a change.
+message FormChangeStatus {
+  // State says whether the cluster made the change.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The change is on its way to the cluster.
+    STATE_SAVING = 1;
+    // The cluster made the change.
+    STATE_SAVED = 2;
+    // The change was refused. reason and message say why.
+    STATE_REFUSED = 3;
+    // A newer change of the same thing took its place.
+    STATE_REPLACED = 4;
+    // The cluster did not answer in time. Nothing will make the change now, and
+    // it may have been made: read the object to know.
+    STATE_NOT_ANSWERED = 5;
+  }
+
+  // Reason says why a change was refused.
+  enum Reason {
+    // The change was not refused, or no reason is given.
+    REASON_UNSPECIFIED = 0;
+    // The person is no longer an owner or an editor of the project.
+    REASON_NOT_A_MEMBER = 1;
+    // The capability on the cluster no longer has the form.
+    REASON_FORM_NOT_OFFERED = 2;
+    // The project may not use the capability on the cluster now. Removing
+    // someone from a list still works for a static site.
+    REASON_CAPABILITY_NOT_USABLE = 3;
+    // The object is not on the cluster.
+    REASON_OBJECT_NOT_FOUND = 4;
+    // An object of the name is on the cluster already.
+    REASON_OBJECT_EXISTS = 5;
+    // The list holds as many entries as it may.
+    REASON_LIST_FULL = 6;
+    // The cluster does not accept a value.
+    REASON_INVALID_VALUE = 7;
+    // The cluster refused the change. Ask the capability's contact.
+    REASON_CLUSTER_REFUSED = 8;
+  }
+
+  // The ID of the change, a UUID.
+  string change_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the cluster made the change.
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why it was refused.
+  Reason reason = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A sentence for the person that says what became of the change. The console
+  // wrote it.
+  string message = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the person sent the change.
+  google.protobuf.Timestamp submit_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ProjectObjectService.SubmitFormChange.
+message SubmitFormChangeRequest {
+  // The project on the cluster, as QueryProjectObjectsRequest.name names it.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+
+  // What the person filled in.
+  FormChange change = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ProjectObjectService.SubmitFormChange.
+message SubmitFormChangeResponse {
+  // The change, with the ID to follow it by.
+  FormChangeStatus status = 1;
+}
+
+// The request of ProjectObjectService.QueryFormChange.
+message QueryFormChangeRequest {
+  // The project on the cluster, as SubmitFormChangeRequest.name named it.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+
+  // The change, FormChangeStatus.change_id.
+  string change_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ProjectObjectService.QueryFormChange.
+message QueryFormChangeResponse {
+  // What became of the change.
+  FormChangeStatus status = 1;
 }

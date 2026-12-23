@@ -115,16 +115,21 @@ const (
 	// PurposeRelease: a person released the project from the cluster, with
 	// the next placement counter. It names no object and carries no group.
 	PurposeRelease Purpose = "release"
+	// PurposeFormWrite: an owner or an editor of the project filled in a form of
+	// a capability, for one object. Its one group is the group of the person's
+	// role, and the object's Kind is the plural name of the kind, as the form
+	// names it.
+	PurposeFormWrite Purpose = "form-write"
 )
 
 // Purposes lists every purpose.
-var Purposes = []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeOwnerChange, PurposeContractDelete, PurposeClaim, PurposeRelease}
+var Purposes = []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeOwnerChange, PurposeContractDelete, PurposeClaim, PurposeRelease, PurposeFormWrite}
 
 // namesObject reports whether a record of the purpose names one object and
 // carries one group. An owner change, a claim and a release name only the
 // project and the placement.
 func (p Purpose) namesObject() bool {
-	return p == PurposeContractWrite || p == PurposeFirstWrite || p == PurposeContractDelete
+	return p == PurposeContractWrite || p == PurposeFirstWrite || p == PurposeContractDelete || p == PurposeFormWrite
 }
 
 // Valid reports whether p is one of Purposes.
@@ -134,10 +139,10 @@ func (p Purpose) Valid() bool { return slices.Contains(Purposes, p) }
 type Role string
 
 const (
-	// RoleOwner is an owner of the project, direct or inherited. Only an
-	// owner's group may be in a record.
+	// RoleOwner is an owner of the project, direct or inherited.
 	RoleOwner Role = "owner"
-	// RoleEditor may change what is in the project, and not its members.
+	// RoleEditor may change what is in the project, and not its members. Only
+	// a form write carries the editor group, and no record the viewer group.
 	RoleEditor Role = "editor"
 	// RoleViewer may see what is in the project, and change nothing.
 	RoleViewer Role = "viewer"
@@ -210,8 +215,8 @@ type ObjectRef struct {
 	// APIGroup is the object's API group, without its version. Empty in an
 	// owner change. Claim holos_api_group.
 	APIGroup string `json:"holos_api_group,omitempty"`
-	// Kind is the object's kind. Empty in an owner change. Claim
-	// holos_kind.
+	// Kind is the object's kind, and in a form write the plural name of its
+	// kind. Empty in an owner change. Claim holos_kind.
 	Kind string `json:"holos_kind,omitempty"`
 	// Name is the object's name. Empty in an owner change. Claim
 	// holos_name.
@@ -341,6 +346,7 @@ var (
 	subjectPattern  = regexp.MustCompile(`^user_[0-9A-Za-z]+$`)
 	uuid4Pattern    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 	kindPattern     = regexp.MustCompile(`^[A-Z][A-Za-z0-9]{0,62}$`)
+	resourcePattern = regexp.MustCompile(`^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$`)
 	dnsLabel        = `[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?`
 	apiGroupPattern = regexp.MustCompile(`^` + dnsLabel + `(\.` + dnsLabel + `)+$`)
 	// capabilityPattern is the name of a Capability object.
@@ -426,8 +432,31 @@ func validToken(field, v string) error {
 
 // Validate checks that the object names one object: the project and
 // placement follow the ID rule, the API group is a DNS subdomain with a
-// dot, the kind is a Kubernetes kind and the name a DNS subdomain.
+// dot, the kind is a Kubernetes kind and the name a DNS subdomain. The object
+// of a form write is not one: ValidateFormObject checks it.
 func (o ObjectRef) Validate() error {
+	if err := o.validateNames(); err != nil {
+		return err
+	}
+	if !kindPattern.MatchString(o.Kind) {
+		return fmt.Errorf("kind %q is not a Kubernetes kind", o.Kind)
+	}
+	return nil
+}
+
+// ValidateFormObject checks the object of a form write, as Validate does, but
+// that its Kind is the plural name of a kind, such as staticsites.
+func (o ObjectRef) ValidateFormObject() error {
+	if err := o.validateNames(); err != nil {
+		return err
+	}
+	if !resourcePattern.MatchString(o.Kind) {
+		return fmt.Errorf("kind %q is not the plural name of a kind", o.Kind)
+	}
+	return nil
+}
+
+func (o ObjectRef) validateNames() error {
 	if err := ValidID(o.Project); err != nil {
 		return fmt.Errorf("project: %w", err)
 	}
@@ -436,9 +465,6 @@ func (o ObjectRef) Validate() error {
 	}
 	if len(o.APIGroup) > 253 || !apiGroupPattern.MatchString(o.APIGroup) {
 		return fmt.Errorf("api group %q is not a DNS subdomain with a dot", o.APIGroup)
-	}
-	if !kindPattern.MatchString(o.Kind) {
-		return fmt.Errorf("kind %q is not a Kubernetes kind", o.Kind)
 	}
 	if len(o.Name) > 253 || !namePattern.MatchString(o.Name) {
 		return fmt.Errorf("name %q is not a DNS subdomain", o.Name)
@@ -503,15 +529,19 @@ func (c Claims) validateShape() error {
 		return c.validatePlacementChange()
 	}
 
-	if err := c.ObjectRef.Validate(); err != nil {
+	validate, want := c.ObjectRef.Validate, []string{OwnerGroup(c.Project)}
+	switch c.Purpose {
+	case PurposeFirstWrite:
+		want = []string{ClaimersGroup}
+	case PurposeFormWrite:
+		validate = c.ObjectRef.ValidateFormObject
+		want = append(want, ProjectGroup(c.Project, RoleEditor))
+	}
+	if err := validate(); err != nil {
 		return err
 	}
-	want := OwnerGroup(c.Project)
-	if c.Purpose == PurposeFirstWrite {
-		want = ClaimersGroup
-	}
-	if len(c.Groups) != 1 || c.Groups[0] != want {
-		return fmt.Errorf("groups %q: a %s record holds exactly %q", c.Groups, c.Purpose, want)
+	if len(c.Groups) != 1 || !slices.Contains(want, c.Groups[0]) {
+		return fmt.Errorf("groups %q: a %s record holds exactly one of %q", c.Groups, c.Purpose, want)
 	}
 	if err := c.validateNoMembers(); err != nil {
 		return err

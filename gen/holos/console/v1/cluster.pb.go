@@ -928,8 +928,12 @@ type ClaimPolicy struct {
 	// console leaves them out of the owner change it signs for such a broker,
 	// so a choice waits until the broker is updated.
 	ProjectCapabilities bool `protobuf:"varint,10,opt,name=project_capabilities,json=projectCapabilities,proto3" json:"project_capabilities,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Whether the broker makes the changes that a person fills in in a form of a
+	// capability, as that person. False for a broker from before them, and on a
+	// cluster whose platform does not let it. The console then shows no form.
+	FormChanges   bool `protobuf:"varint,11,opt,name=form_changes,json=formChanges,proto3" json:"form_changes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ClaimPolicy) Reset() {
@@ -1028,6 +1032,13 @@ func (x *ClaimPolicy) GetProjectDetails() bool {
 func (x *ClaimPolicy) GetProjectCapabilities() bool {
 	if x != nil {
 		return x.ProjectCapabilities
+	}
+	return false
+}
+
+func (x *ClaimPolicy) GetFormChanges() bool {
+	if x != nil {
+		return x.FormChanges
 	}
 	return false
 }
@@ -1576,7 +1587,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\xa1\x05\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xca\x05\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1589,7 +1600,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rproject_roles\x18\b \x03(\x0e2\x1d.holos.console.v1.ProjectRoleB\x04\xe2A\x01\x03R\fprojectRoles\x12-\n" +
 	"\x0fproject_details\x18\t \x01(\bB\x04\xe2A\x01\x03R\x0eprojectDetails\x127\n" +
 	"\x14project_capabilities\x18\n" +
-	" \x01(\bB\x04\xe2A\x01\x03R\x13projectCapabilities:{\xeaAx\n" +
+	" \x01(\bB\x04\xe2A\x01\x03R\x13projectCapabilities\x12'\n" +
+	"\fform_changes\x18\v \x01(\bB\x04\xe2A\x01\x03R\vformChanges:{\xeaAx\n" +
 	"\x1dconsole.holos.run/ClaimPolicy\x12;organizations/{organization}/clusters/{cluster}/claimPolicy*\rclaimPolicies2\vclaimPolicy\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +

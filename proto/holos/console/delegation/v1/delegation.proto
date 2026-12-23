@@ -55,8 +55,9 @@ message ObjectRef {
   // empty. Empty in an owner change. JWT claim `holos_api_group`.
   string api_group = 3 [(google.api.field_behavior) = OPTIONAL];
 
-  // The kind of the object, such as `ProjectContract`. Empty in an owner
-  // change. JWT claim `holos_kind`.
+  // The kind of the object, such as `ProjectContract`. In a form write, the
+  // plural name of the kind, such as `staticsites`, which is what a form of a
+  // capability names. Empty in an owner change. JWT claim `holos_kind`.
   string kind = 4 [(google.api.field_behavior) = OPTIONAL];
 
   // The name of the object in the project's namespace, a DNS subdomain.
@@ -83,6 +84,8 @@ message ObjectRef {
 //     group, and the whole object.
 //   - first write: one group, the claimers group `/projects/claimers`, and
 //     the whole object.
+//   - form write: one group, the project's owner group or its editor group, and
+//     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
 //     description and enabled_capabilities claims when the project has any.
@@ -120,7 +123,9 @@ message Claims {
   bool email_verified = 5 [(google.api.field_behavior) = OPTIONAL];
 
   // The groups of the person, exactly one entry: the project's owner group
-  // `/projects/{project}/roles/owner` for a contract write or delete, or the
+  // `/projects/{project}/roles/owner` for a contract write or delete, that
+  // group or the editor group `/projects/{project}/roles/editor` for a form
+  // write, by the role the person has, or the
   // claimers group `/projects/claimers` for a first write. Empty for an
   // owner change, a claim and a release. One project per record is what
   // binds the record to its project. JWT claim `groups`, a JSON array of
@@ -246,6 +251,10 @@ message Claims {
 // release on the cluster. It holds a holos.console.v1.PlacementRecord, not
 // an Envelope.
 //
+// The key `holos.console.forms.{project}.{digest}` holds what a person filled in
+// in a form of a capability. It holds a holos.console.v1.FormChangeRecord, not
+// an Envelope.
+//
 // The bucket is the broker's, so the key does not name the cluster; the
 // record's audience and placement do. The whole bucket, every envelope and
 // every directive in it, holds at most 1 MiB, so an envelope carries the
@@ -346,6 +355,21 @@ message Answer {
     // The cluster could not be reached or did not answer. The state is
     // FAILED.
     REASON_CLUSTER_UNAVAILABLE = 15;
+    // The person is neither an owner nor an editor of the project on the
+    // cluster.
+    REASON_NOT_A_MEMBER = 16;
+    // The capability on the cluster has no such form, the form has no such
+    // field, or the broker writes no object of the form's kind.
+    REASON_FORM_NOT_OFFERED = 17;
+    // The project may not use the capability on the cluster now: it is
+    // withdrawn, not available to the project or not enabled for it.
+    REASON_CAPABILITY_NOT_USABLE = 18;
+    // The object that the form changes is not on the cluster.
+    REASON_OBJECT_NOT_FOUND = 19;
+    // An object of the name that the form gives a new one is on the cluster.
+    REASON_OBJECT_EXISTS = 20;
+    // The list that the form adds an entry to holds as many as it may.
+    REASON_LIST_FULL = 21;
   }
 
   // The request the answer is for, the record's `holos_request_id`.
@@ -409,7 +433,7 @@ message Answer {
 // cluster's admission must enforce `holos_purpose` against the verb: no
 // backend ever accepts an owner change, a claim or a release, a delete is
 // allowed only with contract delete, and a create or update only with
-// contract write or first write.
+// contract write, first write or form write.
 enum Purpose {
   // The purpose is not set. A record without a purpose is refused.
   PURPOSE_UNSPECIFIED = 0;
@@ -455,13 +479,22 @@ enum Purpose {
   // travels in a holos.console.v1.ReleaseRecord, at the key of the claim
   // it replaces.
   PURPOSE_RELEASE = 6;
+
+  // `form-write`: an owner or an editor of the project filled in a form of a
+  // capability, which makes one object or changes fields of one, the object the
+  // record names. The record's one group is the group of the person's role. It
+  // travels in a holos.console.v1.FormChangeRecord. A broker from before it
+  // refuses it, so the console sends it only to a broker whose
+  // holos.console.v1.ClaimPolicy sets form_changes.
+  PURPOSE_FORM_WRITE = 7;
 }
 
 // Role is a person's role on a project, as a record's group names it:
 // `/projects/{project}/roles/{role}`. A person holds one role. Only an owner
-// may ask a broker to write, so the one group of a contract write or delete
-// is always the owner group; the groups of the other roles are the ones the
-// cluster gives the project's editors and viewers.
+// may ask a broker to write a contract instance, so the one group of a contract
+// write or delete is always the owner group. An owner or an editor may fill in a
+// form. No record carries the viewer group, which is the one the cluster gives
+// the project's viewers.
 enum Role {
   // The role is not set.
   ROLE_UNSPECIFIED = 0;

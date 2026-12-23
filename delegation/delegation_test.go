@@ -14,12 +14,14 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	jose "github.com/go-jose/go-jose/v4"
 	delegationv1 "github.com/holos-run/api/gen/holos/console/delegation/v1"
+	consolev1 "github.com/holos-run/api/gen/holos/console/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -93,6 +95,9 @@ func claimsFor(p Purpose) Claims {
 	case PurposeRelease:
 		c.APIGroup, c.Kind, c.Name = "", "", ""
 		c.PlacementGeneration = 4
+	case PurposeFormWrite:
+		c.APIGroup, c.Kind, c.Name = "api.holos.run", "staticsites", "docs"
+		c.Groups = []string{ProjectGroup("checkout", RoleEditor)}
 	}
 	return c
 }
@@ -129,7 +134,7 @@ func TestRoundTrip(t *testing.T) {
 					t.Fatalf("got %+v, want %+v", got, want)
 				}
 				if p.namesObject() {
-					if err := got.MatchesObject("contracts.holos.run", "ProjectContract", "checkout", "default"); err != nil {
+					if err := got.MatchesObject(want.APIGroup, want.Kind, "checkout", want.Name); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -701,7 +706,7 @@ func TestVerifyPurposes(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = Verify(token, keys, objectKey)
-		if !p.namesObject() {
+		if !slices.Contains(objectKey.Purposes, p) {
 			if !errors.Is(err, ErrPurposeMismatch) {
 				t.Errorf("%s at an object key: %v", p, err)
 			}
@@ -998,5 +1003,78 @@ func TestCheckClaim(t *testing.T) {
 	}
 	if err := claim.CheckClaim(fw, "", ""); err == nil {
 		t.Fatal("CheckClaim with no root kind")
+	}
+}
+
+func TestFormWrite(t *testing.T) {
+	owner := claimsFor(PurposeFormWrite)
+	owner.Groups = []string{OwnerGroup("checkout")}
+	if err := owner.ValidateShape(); err != nil {
+		t.Errorf("an owner: %v", err)
+	}
+	for name, change := range map[string]func(*Claims){
+		"a viewer":                    func(c *Claims) { c.Groups = []string{ProjectGroup("checkout", RoleViewer)} },
+		"an editor of another":        func(c *Claims) { c.Groups = []string{ProjectGroup("billing", RoleEditor)} },
+		"the claimers":                func(c *Claims) { c.Groups = []string{ClaimersGroup} },
+		"both roles":                  func(c *Claims) { c.Groups = append(c.Groups, OwnerGroup("checkout")) },
+		"no group":                    func(c *Claims) { c.Groups = nil },
+		"a kind":                      func(c *Claims) { c.Kind = "StaticSite" },
+		"a subresource":               func(c *Claims) { c.Kind = "staticsites/status" },
+		"no object":                   func(c *Claims) { c.APIGroup, c.Kind, c.Name = "", "", "" },
+		"a core kind":                 func(c *Claims) { c.APIGroup = "" },
+		"owners":                      func(c *Claims) { c.Owners = []string{"a@example.com"} },
+		"an editor's contract write":  func(c *Claims) { c.Purpose, c.Kind = PurposeContractWrite, "StaticSite" },
+		"an editor's contract delete": func(c *Claims) { c.Purpose, c.Kind = PurposeContractDelete, "StaticSite" },
+	} {
+		c := claimsFor(PurposeFormWrite)
+		change(&c)
+		if err := c.ValidateShape(); !errors.Is(err, ErrInvalidRecord) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	c := claimsFor(PurposeFormWrite)
+	if _, err := c.Key(); !errors.Is(err, ErrPurposeMismatch) {
+		t.Errorf("Key: %v", err)
+	}
+	if err := CheckEnvelope(c, nil); !errors.Is(err, ErrPurposeMismatch) {
+		t.Errorf("CheckEnvelope: %v", err)
+	}
+}
+
+func TestFormChangeKey(t *testing.T) {
+	o := claimsFor(PurposeFormWrite).ObjectRef
+	add := func(email string) *consolev1.FormChange {
+		return &consolev1.FormChange{CapabilityId: "static-sites", FormId: "share", EntryChange: &consolev1.FormChange_AddEntry{AddEntry: &consolev1.FormChange_Entry{Path: "spec.viewers", Email: email}}}
+	}
+	key := func(o ObjectRef, c *consolev1.FormChange) string {
+		k, err := FormChangeKey(o, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return k
+	}
+	ann := key(o, add("ann@example.com"))
+	// The key is in the console and in the broker, so it never changes.
+	if want := "holos.console.forms.checkout.4bd4fbfe2dc1d951803d7ed47d83535b"; ann != want {
+		t.Errorf("key %s, want %s", ann, want)
+	}
+	remove := add("ann@example.com")
+	remove.EntryChange = &consolev1.FormChange_RemoveEntry{RemoveEntry: &consolev1.FormChange_Entry{Path: "spec.viewers", Email: "ann@example.com"}}
+	if key(o, remove) != ann {
+		t.Error("the add and the remove of one entry have two keys")
+	}
+	other := o
+	other.Name = "docs2"
+	whole := &consolev1.FormChange{CapabilityId: "static-sites", FormId: "share"}
+	seen := map[string]bool{ann: true}
+	for _, k := range []string{key(o, add("bob@example.com")), key(other, add("ann@example.com")), key(o, whole)} {
+		if seen[k] {
+			t.Errorf("%s is the key of two things", k)
+		}
+		seen[k] = true
+	}
+	o.Kind = "StaticSite"
+	if _, err := FormChangeKey(o, whole); err == nil {
+		t.Error("accepted a kind")
 	}
 }
