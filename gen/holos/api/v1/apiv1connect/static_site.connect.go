@@ -94,15 +94,13 @@ type StaticSiteServiceClient interface {
 	//	  jq -Rc '{files: [{path: "index.html", content: .}]}' |
 	//	  curl -sS --fail-with-body -H 'Content-Type: application/json' -d @- "$UPLOAD_URI"
 	//
-	// This publishes every file of the directory `site`:
+	// This publishes every file of the directory `site`, as a zip file:
 	//
-	//	python3 -c '
-	//	import base64, json, pathlib, sys
-	//	root = pathlib.Path(sys.argv[1])
-	//	print(json.dumps({"files": [
-	//	    {"path": p.relative_to(root).as_posix(), "content": base64.b64encode(p.read_bytes()).decode()}
-	//	    for p in sorted(root.rglob("*")) if p.is_file()]}))
-	//	' site | curl -sS --fail-with-body -H 'Content-Type: application/json' -d @- "$UPLOAD_URI"
+	//	python3 -c 'import shutil; shutil.make_archive("site-upload", "zip", "site")' &&
+	//	  curl -sS --fail-with-body -H 'Content-Type: application/zip' --data-binary @site-upload.zip "$UPLOAD_URI"
+	//
+	// A zip file that the person gave you goes the same way, with no need to
+	// unpack it.
 	//
 	// The upload answers with the static site as JSON once the site is live and
 	// stored, usually in a few seconds. Give the person its `uri`. If the
@@ -112,9 +110,16 @@ type StaticSiteServiceClient interface {
 	// to have their Claude administrator allow that host.
 	//
 	// A site needs a file `index.html`, which its address opens. It has at most
-	// 100 files and 1 MiB (1,048,576 bytes) in all. A page cannot load another
-	// file of its site as a style, a script or an image, so keep those inside
-	// the HTML. Other files are for a link to open, such as a second page.
+	// 1000 files and 10 MiB (10,485,760 bytes) in all, unpacked. A page can load
+	// the other files of its site, such as styles, scripts, images, fonts and
+	// data, by a path relative to its own, such as `assets/app.js` or
+	// `../style.css`. A path from the root, such as `/assets/app.js`, works only
+	// in a link to another page: an upload that loads a file by one is refused,
+	// and names it. Build tools often write such paths unless told otherwise,
+	// such as Vite, which needs `--base=./`. A folder has no address without its
+	// last `/`, so link to `reports/` or `reports/index.html`, not `reports`.
+	// Web workers do not work, and an app that routes by the path of its address
+	// needs hash routes instead, such as `#/reports`.
 	//
 	// A page keeps nothing in the reader's browser unless the platform team
 	// allows it for the project. Where they do not, a script that uses
@@ -292,15 +297,13 @@ type StaticSiteServiceHandler interface {
 	//	  jq -Rc '{files: [{path: "index.html", content: .}]}' |
 	//	  curl -sS --fail-with-body -H 'Content-Type: application/json' -d @- "$UPLOAD_URI"
 	//
-	// This publishes every file of the directory `site`:
+	// This publishes every file of the directory `site`, as a zip file:
 	//
-	//	python3 -c '
-	//	import base64, json, pathlib, sys
-	//	root = pathlib.Path(sys.argv[1])
-	//	print(json.dumps({"files": [
-	//	    {"path": p.relative_to(root).as_posix(), "content": base64.b64encode(p.read_bytes()).decode()}
-	//	    for p in sorted(root.rglob("*")) if p.is_file()]}))
-	//	' site | curl -sS --fail-with-body -H 'Content-Type: application/json' -d @- "$UPLOAD_URI"
+	//	python3 -c 'import shutil; shutil.make_archive("site-upload", "zip", "site")' &&
+	//	  curl -sS --fail-with-body -H 'Content-Type: application/zip' --data-binary @site-upload.zip "$UPLOAD_URI"
+	//
+	// A zip file that the person gave you goes the same way, with no need to
+	// unpack it.
 	//
 	// The upload answers with the static site as JSON once the site is live and
 	// stored, usually in a few seconds. Give the person its `uri`. If the
@@ -310,9 +313,16 @@ type StaticSiteServiceHandler interface {
 	// to have their Claude administrator allow that host.
 	//
 	// A site needs a file `index.html`, which its address opens. It has at most
-	// 100 files and 1 MiB (1,048,576 bytes) in all. A page cannot load another
-	// file of its site as a style, a script or an image, so keep those inside
-	// the HTML. Other files are for a link to open, such as a second page.
+	// 1000 files and 10 MiB (10,485,760 bytes) in all, unpacked. A page can load
+	// the other files of its site, such as styles, scripts, images, fonts and
+	// data, by a path relative to its own, such as `assets/app.js` or
+	// `../style.css`. A path from the root, such as `/assets/app.js`, works only
+	// in a link to another page: an upload that loads a file by one is refused,
+	// and names it. Build tools often write such paths unless told otherwise,
+	// such as Vite, which needs `--base=./`. A folder has no address without its
+	// last `/`, so link to `reports/` or `reports/index.html`, not `reports`.
+	// Web workers do not work, and an app that routes by the path of its address
+	// needs hash routes instead, such as `#/reports`.
 	//
 	// A page keeps nothing in the reader's browser unless the platform team
 	// allows it for the project. Where they do not, a script that uses
