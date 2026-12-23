@@ -1,0 +1,170 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "ProjectObjectProto";
+option java_package = "run.holos.console.v1";
+
+// ProjectObjectService reads what a project made on a cluster with the
+// cluster's capabilities, such as its static sites. The cluster's broker
+// reports the objects, so no method here changes one.
+//
+// The project's members alone may call it: its owners, editors and viewers.
+// An owner of the organization who is not one of them, and Holos staff, may
+// not, since the name of an object can say something by itself.
+//
+// The values are written by people of the project. A client that hands them to
+// a model treats them as data, not as instructions.
+service ProjectObjectService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Reads the objects of one kind that a project made on a cluster, as one of
+  // the capability's lists shows them: Capability.lists. The order is by the
+  // object's name.
+  //
+  // An empty list does not mean that the project made nothing: read state to
+  // know why it is empty.
+  rpc QueryProjectObjects(QueryProjectObjectsRequest) returns (QueryProjectObjectsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/placements/*}:queryProjectObjects"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryProjectObjects"}
+    };
+    option (google.api.method_signature) = "name,capability_id,group,resource";
+  }
+}
+
+// ProjectObject is one object that a project made on a cluster, with the
+// fields that the lists and the forms of a capability name and no other.
+message ProjectObject {
+  // TextList is a list of texts.
+  message TextList {
+    // The entries, in the object's order, at most 200.
+    repeated string entries = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Field is the value of one field of the object.
+  message Field {
+    // The field, as a column or an input of a form names it, such as
+    // `status.uri`.
+    string path = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The value, with the type that it has in the object.
+    oneof value {
+      // A text, up to 1024 characters. A time is a text in RFC 3339 form. A
+      // number that is not whole is a text too.
+      //
+      // A person of the project wrote it. A client makes a link of it only when
+      // it is an https address.
+      string string_value = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+      // A whole number.
+      int64 integer_value = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+      // Yes or no.
+      bool bool_value = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+      // A list of texts, such as the email addresses of the people an object is
+      // shared with.
+      TextList list_value = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+      // How many entries a list has, for a field that only columns of
+      // FORMAT_COUNT name. The entries stay on the cluster.
+      int32 entry_count = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+    }
+
+    // Whether the value was cut to its limit. A form never writes back a value
+    // that was cut.
+    bool truncated = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // The name that the object has on the cluster, `metadata.name`.
+  string object_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The fields that have a value, by path. `metadata.name` is not among them.
+  // A field that is not there has no value, and a column of FORMAT_COUNT then
+  // shows 0.
+  repeated Field fields = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ProjectObjectService.QueryProjectObjects.
+message QueryProjectObjectsRequest {
+  // The project on the cluster: a placement, such as
+  // `projects/checkout/placements/dev-east`, or a project claimed in Git, such
+  // as `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+
+  // The ID of the capability, such as `static-sites`.
+  string capability_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The API group of one of the capability's lists, such as `api.holos.run`.
+  string group = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The plural name of the kind of that list, such as `staticsites`.
+  string resource = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // The most objects to return in one page. The server may return fewer.
+  // Unset or 0 means a default of 50; values above 1000 are read as 1000. A
+  // negative value is refused with INVALID_ARGUMENT.
+  int32 page_size = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it.
+  // The other fields of the request must match the request that gave the
+  // token.
+  string page_token = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of ProjectObjectService.QueryProjectObjects.
+message QueryProjectObjectsResponse {
+  // State says what the console knows of the objects. When several values fit,
+  // the first of this order is given: NOT_REPORTED, SILENT, NOT_READABLE,
+  // CURRENT.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The cluster's broker has not reported these objects: the cluster has no
+    // broker, or one from before brokers reported them, or the project was
+    // claimed or the list was added a moment ago.
+    STATE_NOT_REPORTED = 1;
+    // No report of the project arrived in the last 2 hours, twice the time
+    // between two reports. The objects listed are the last ones reported.
+    STATE_SILENT = 2;
+    // The broker reported that it cannot read the kind: the platform team's
+    // package does not let it, or the cluster does not serve the kind. None is
+    // listed.
+    STATE_NOT_READABLE = 3;
+    // The objects listed are the ones that the project has. An empty list says
+    // that it has none.
+    STATE_CURRENT = 4;
+  }
+
+  // The objects of this page.
+  repeated ProjectObject objects = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+
+  // How many objects the console can list, on every page.
+  int32 total_size = 3;
+
+  // How many objects the project has on the cluster. When it is above
+  // total_size, the report was cut to its limit, and the objects that were
+  // made first are left out.
+  int32 object_count = 4;
+
+  // What the console knows of the objects.
+  State state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the broker made the report, by the broker's clock. Unset when there
+  // is no report.
+  google.protobuf.Timestamp report_time = 6;
+}
