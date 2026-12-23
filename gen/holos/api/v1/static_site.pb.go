@@ -553,10 +553,16 @@ func (x *StartStaticSiteUploadResponse) GetExpireTime() *timestamppb.Timestamp {
 // The request of StaticSiteUploadService.UploadStaticSite.
 type UploadStaticSiteRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Every file of the site, `index.html` among them. At most 100 files, and
-	// 1 MiB (1,048,576 bytes) of content in all. Files of the version before
-	// that are not here are gone.
-	Files         []*UploadStaticSiteRequest_File `protobuf:"bytes,1,rep,name=files,proto3" json:"files,omitempty"`
+	// Every file of the site, `index.html` among them. At most 1000 files, and
+	// 10 MiB (10,485,760 bytes) of content in all. Files of the version before
+	// that are not here are gone. Set either this or `zip_file`.
+	Files []*UploadStaticSiteRequest_File `protobuf:"bytes,1,rep,name=files,proto3" json:"files,omitempty"`
+	// The files of the site as a zip file, in place of `files`. The same limits
+	// hold for what is in it, unpacked. When everything in it is in one folder,
+	// the site is what that folder holds. Folders, and what macOS adds
+	// (`__MACOSX/` and `.DS_Store`), are left out. A zip file with a password, a
+	// symbolic link or a path that leaves the site is refused.
+	ZipFile       []byte `protobuf:"bytes,2,opt,name=zip_file,json=zipFile,proto3" json:"zip_file,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -594,6 +600,13 @@ func (*UploadStaticSiteRequest) Descriptor() ([]byte, []int) {
 func (x *UploadStaticSiteRequest) GetFiles() []*UploadStaticSiteRequest_File {
 	if x != nil {
 		return x.Files
+	}
+	return nil
+}
+
+func (x *UploadStaticSiteRequest) GetZipFile() []byte {
+	if x != nil {
+		return x.ZipFile
 	}
 	return nil
 }
@@ -972,9 +985,10 @@ const file_holos_api_v1_static_site_proto_rawDesc = "" +
 	"\n" +
 	"upload_uri\x18\x01 \x01(\tR\tuploadUri\x12;\n" +
 	"\vexpire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expireTime\"\xa4\x01\n" +
+	"expireTime\"\xc6\x01\n" +
 	"\x17UploadStaticSiteRequest\x12F\n" +
-	"\x05files\x18\x01 \x03(\v2*.holos.api.v1.UploadStaticSiteRequest.FileB\x04\xe2A\x01\x02R\x05files\x1aA\n" +
+	"\x05files\x18\x01 \x03(\v2*.holos.api.v1.UploadStaticSiteRequest.FileB\x04\xe2A\x01\x01R\x05files\x12 \n" +
+	"\bzip_file\x18\x02 \x01(\fB\x05\xe2A\x02\x01\x04R\azipFile\x1aA\n" +
 	"\x04File\x12\x18\n" +
 	"\x04path\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x04path\x12\x1f\n" +
 	"\acontent\x18\x02 \x01(\fB\x05\xe2A\x02\x02\x04R\acontent\"j\n" +
