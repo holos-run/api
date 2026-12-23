@@ -306,25 +306,26 @@ message CapabilityReport {
     // The reason of the condition `Enforced`, as for ready_reason.
     string enforced_reason = 12 [(google.api.field_behavior) = REQUIRED];
 
-    // The IDs of the console projects it is available to, sorted: the
-    // entries of the object's list that name a project the broker manages.
-    // Set only when access is ACCESS_LIMITED, and ignored otherwise. Empty
-    // means no console project.
+    // The IDs of the projects it is available to, sorted: the entries of the
+    // object's list that name a project the broker manages, or one claimed in
+    // Git that the broker reports in its GitProjectsReport. Set only when
+    // access is ACCESS_LIMITED, and ignored otherwise. Empty means none of
+    // those.
     repeated string available_projects = 13 [(google.api.field_behavior) = OPTIONAL];
 
-    // How many entries of that list name no project the broker manages: a
-    // project claimed in Git, or an ID that is mistyped. Only the number is
-    // reported, not the entries.
+    // How many entries of that list name no such project: an ID that is
+    // mistyped, or a project claimed in Git when the platform team withholds
+    // those. Only the number is reported, not the entries.
     int32 unknown_available_project_count = 14 [(google.api.field_behavior) = OPTIONAL];
 
-    // The IDs of the console projects the platform team enables it for,
-    // sorted, from the object's other list. Set only when enabled_by_default
+    // The IDs of the projects the platform team enables it for, of the same
+    // two kinds, sorted, from the object's other list. Set only when enabled_by_default
     // is false, and ignored otherwise. It makes nothing available: a project
     // that is here and not in available_projects of a limited capability
     // does not have it.
     repeated string enabled_projects = 15 [(google.api.field_behavior) = OPTIONAL];
 
-    // How many entries of that list name no project the broker manages.
+    // How many entries of that list name no such project.
     int32 unknown_enabled_project_count = 16 [(google.api.field_behavior) = OPTIONAL];
   }
 

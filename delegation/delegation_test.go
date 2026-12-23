@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -192,7 +193,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -257,6 +258,17 @@ func TestBadShapes(t *testing.T) {
 		{"a name on two lines", PurposeOwnerChange, func(c *Claims) { c.DisplayName = "Check\nout" }},
 		{"a long description", PurposeOwnerChange, func(c *Claims) { c.Description = strings.Repeat("é", 501) }},
 		{"a description with an escape", PurposeOwnerChange, func(c *Claims) { c.Description = "\x1b[2J" }},
+		{"a capability on a claim", PurposeClaim, func(c *Claims) { c.EnabledCapabilities = []string{"static-sites"} }},
+		{"a capability on a write", PurposeContractWrite, func(c *Claims) { c.EnabledCapabilities = []string{"static-sites"} }},
+		{"unsorted capabilities", PurposeOwnerChange, func(c *Claims) { c.EnabledCapabilities = []string{"static-sites", "cache"} }},
+		{"a repeated capability", PurposeOwnerChange, func(c *Claims) { c.EnabledCapabilities = []string{"cache", "cache"} }},
+		{"a capability with a comma", PurposeOwnerChange, func(c *Claims) { c.EnabledCapabilities = []string{"cache,static-sites"} }},
+		{"a capability that starts with a digit", PurposeOwnerChange, func(c *Claims) { c.EnabledCapabilities = []string{"3d"} }},
+		{"too many capabilities", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxEnabledCapabilities + 1 {
+				c.EnabledCapabilities = append(c.EnabledCapabilities, fmt.Sprintf("c%03d", i))
+			}
+		}},
 		{"viewers on a claim", PurposeClaim, func(c *Claims) { c.Viewers = []string{"vi@example.com"} }},
 		{"editors on a release", PurposeRelease, func(c *Claims) { c.Editors = []string{"ed@example.com"} }},
 		{"no person on a contract write", PurposeContractWrite, func(c *Claims) { c.Subject, c.Email, c.EmailVerified = "", "", false }},
@@ -642,6 +654,7 @@ func TestMembersRoundTrip(t *testing.T) {
 	c := claimsFor(PurposeOwnerChange)
 	c.Owners, c.Editors, c.Viewers = m.Owners, m.Editors, m.Viewers
 	c.DisplayName, c.Description = strings.Repeat("é", 63), "Takes payments.\n\t<b>& refunds</b>"+strings.Repeat("é", 400)
+	c.EnabledCapabilities = []string{"cache", "static-sites"}
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)

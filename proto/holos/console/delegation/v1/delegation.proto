@@ -84,8 +84,8 @@ message ObjectRef {
 //   - first write: one group, the claimers group `/projects/claimers`, and
 //     the whole object.
 //   - owner change: no group, the project and placement only, the owners
-//     and owners_generation claims, and the editors, viewers, display_name
-//     and description claims when the project has any.
+//     and owners_generation claims, and the editors, viewers, display_name,
+//     description and enabled_capabilities claims when the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -160,8 +160,9 @@ message Claims {
   repeated string owners = 12 [(google.api.field_behavior) = OPTIONAL];
 
   // In an owner change only: a counter that only grows, 1 or more, for each
-  // change of the project's owners, editors, viewers, name or description. The
-  // broker refuses a record whose counter is lower than the one it holds. 0 in any other record. JWT claim
+  // change of the project's owners, editors, viewers, name, description or
+  // enabled capabilities. The broker refuses a record whose counter is lower
+  // than the one it holds. 0 in any other record. JWT claim
   // `holos_owners_generation`, a JSON number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
 
@@ -211,6 +212,16 @@ message Claims {
   // project's namespace, as an annotation. Absent when the project has none,
   // and sent as display_name is. JWT claim `holos_description`, a string.
   string description = 19 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: the ID of each capability that an owner of the
+  // project enabled on this cluster, sorted and without repeats, at most 200.
+  // It is the whole list: one that is gone from it is turned off, and the
+  // claim is absent when there is none. It makes no capability available, and
+  // the cluster still asks its Capability object. A broker that does not know
+  // the claim refuses the record, so the console sends it only to a broker
+  // whose holos.console.v1.ClaimPolicy sets project_capabilities. JWT claim
+  // `holos_enabled_capabilities`, a JSON array of strings.
+  repeated string enabled_capabilities = 20 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Envelope carries a delegation record, with the contract instance it is
@@ -380,6 +391,13 @@ message Answer {
   // holos.console.v1.PlacementReport as well, which says what became of
   // the placement.
   int64 placement_generation = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the capabilities the broker holds as
+  // enabled by an owner of the project after the answer, in the form of
+  // Claims.enabled_capabilities. It is what the cluster has, so the console
+  // shows a choice as made only once it is here. Empty for any other answer,
+  // and from a broker whose ClaimPolicy does not set project_capabilities.
+  repeated string enabled_capabilities = 10 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one
@@ -410,7 +428,11 @@ enum Purpose {
   // owners, editors and viewers, with one counter that only grows. The
   // record names no object and carries no group; its owners, editors,
   // viewers and generation claims carry the lists. It carries the project's
-  // name and description too, under the same counter.
+  // name and description, and the capabilities its owners enabled, under the
+  // same counter. A project claimed in Git has one too, when an owner of it
+  // enabled a capability: the broker takes from it the enabled capabilities
+  // alone, since Git has the rest, and only when Git names the person of the
+  // record as an owner.
   PURPOSE_OWNER_CHANGE = 3;
 
   // `contract-delete`: an owner of the project deletes one contract

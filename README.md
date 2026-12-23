@@ -83,7 +83,7 @@ The comments of the methods and requests in `static_site.proto` and
 | Organization | `organizations/{organization}` | Get, List, Create (staff) |
 | Cluster | `organizations/{organization}/clusters/{cluster}` | Get, List, Create, Delete, UnmanageCluster, ConfirmClusterConnector |
 | ClaimPolicy | `organizations/{organization}/clusters/{cluster}/claimPolicy`, a singleton | Get, read only |
-| Capability | `organizations/{organization}/clusters/{cluster}/capabilities/{capability}` | Get, List, read only |
+| Capability | `organizations/{organization}/clusters/{cluster}/capabilities/{capability}` | Get, List, EnableCapability and DisableCapability (an owner of the project they name) |
 | GitProject | `organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}` | Get, List, read only |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
@@ -448,9 +448,10 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `jti` | string | The request ID again. |
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
-| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name or description. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description or enabled capabilities. |
 | `holos_editors`, `holos_viewers` | strings | Owner change only: every editor's and every viewer's email, in the form of `holos_owners`, each address in one list alone. Absent when empty. |
 | `holos_display_name`, `holos_description` | string | Owner change only: the project's name, up to 63 characters on one line, and what it is for, up to 500. Absent when empty, and for a broker whose `ClaimPolicy.project_details` is false. |
+| `holos_enabled_capabilities` | strings | Owner change only: the ID of each capability that an owner of the project enabled on the cluster, sorted, no repeats, at most 200. Absent when empty, and for a broker whose `ClaimPolicy.project_capabilities` is false. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 | `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
@@ -575,6 +576,27 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.44.0
+
+An owner of a project enables a capability that is available to the project and
+off by default. Every change is additive:
+
+- `CapabilityService.EnableCapability` and `DisableCapability`, and
+  `owner_choice` and `owner_choice_reason` of `Capability.ProjectStatus`.
+- The claim `holos_enabled_capabilities` of an owner change, absent when empty,
+  under its one counter. A broker built from an earlier version refuses a
+  record that carries it.
+- `ClaimPolicy.project_capabilities`, set by a broker that keeps the list on the
+  project's namespace, as the annotation `holos.run/enabled-capabilities`. The
+  console sends the list to such a broker alone.
+- `Answer.enabled_capabilities`, the list the broker holds.
+- A project claimed in Git can be named in `ListCapabilitiesRequest.project`
+  too, and the counts and lists of a capability's projects hold the ones that the
+  broker reports.
+- In the Go package `delegation`: `Claims.EnabledCapabilities`,
+  `ValidCapabilityID`, `ValidEnabledCapabilities` and
+  `MaxEnabledCapabilities`.
 
 ### v0.43.0
 

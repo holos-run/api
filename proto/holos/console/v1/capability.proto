@@ -24,7 +24,9 @@ option java_package = "run.holos.console.v1";
 // CapabilityService reads the catalog: what each cluster of an organization
 // offers to the projects on it, such as static sites. The platform team
 // registers a capability on a cluster in Git, and the cluster's broker
-// reports it, so no method here changes one.
+// reports it, so no method here changes one. EnableCapability and
+// DisableCapability change a project: whether it has a capability that is
+// available to it and off by default.
 //
 // This is the catalog of every cluster, and it holds no instructions. To use
 // a capability, and to read its instructions, connect to the cluster that
@@ -70,6 +72,45 @@ service CapabilityService {
   rpc ListCapabilities(ListCapabilitiesRequest) returns (ListCapabilitiesResponse) {
     option (google.api.http) = {get: "/v1/{parent=organizations/*/clusters/*}/capabilities"};
     option (google.api.method_signature) = "parent";
+  }
+
+  // Enables a capability for a project on one cluster. The choice is for the
+  // whole project, so an agent asks the person before it calls this.
+  //
+  // It returns at once, with project_status for the project. The cluster
+  // takes the choice within seconds when its broker is connected: until then
+  // owner_choice is OWNER_CHOICE_TURNING_ON, and owner_choice_reason says
+  // what it waits for. Enabling again what an owner enabled changes nothing.
+  //
+  // Refused with FAILED_PRECONDITION: a capability that is not available to
+  // the project, that is withdrawn or no longer offered, or that the project
+  // has by default or from the platform team already; and a project whose
+  // placement on the cluster is not READY. Only an owner of the project may
+  // call it. For a project claimed in Git that is a person that Git names as
+  // an owner, by an email address that the person has verified.
+  rpc EnableCapability(EnableCapabilityRequest) returns (Capability) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/clusters/*/capabilities/*}:enable"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,project";
+  }
+
+  // Turns off a capability that an owner of the project enabled. What the
+  // project made with it keeps running, and can be read, opened and deleted,
+  // but not changed, and nothing new can be made. It returns as
+  // EnableCapability does, with OWNER_CHOICE_TURNING_OFF until the cluster
+  // answers.
+  //
+  // It is refused with FAILED_PRECONDITION when no owner enabled the
+  // capability: only the platform team turns off a default, or its own choice.
+  // Only an owner of the project may call it.
+  rpc DisableCapability(DisableCapabilityRequest) returns (Capability) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/clusters/*/capabilities/*}:disable"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,project";
   }
 }
 
@@ -135,6 +176,37 @@ message Capability {
     ENABLED_BY_PLATFORM_TEAM = 3;
   }
 
+  // OwnerChoice is what the owners of a project chose for a capability, and
+  // whether the cluster has the choice.
+  enum OwnerChoice {
+    // No owner enabled the capability.
+    OWNER_CHOICE_UNSPECIFIED = 0;
+    // An owner enabled it, and the cluster has not said that it has the
+    // choice.
+    OWNER_CHOICE_TURNING_ON = 1;
+    // An owner enabled it, and the cluster has the choice.
+    OWNER_CHOICE_ON = 2;
+    // An owner turned it off, and the cluster has not said that it has the
+    // choice, so the project can still use it.
+    OWNER_CHOICE_TURNING_OFF = 3;
+  }
+
+  // OwnerChoiceReason says why a choice of an owner is not on the cluster yet.
+  enum OwnerChoiceReason {
+    // Nothing but time: the cluster is expected to answer within seconds.
+    OWNER_CHOICE_REASON_UNSPECIFIED = 0;
+    // The cluster's broker is not connected. The cluster takes the choice when
+    // it is back.
+    OWNER_CHOICE_REASON_BROKER_SILENT = 1;
+    // The cluster's broker is too old to take the choice:
+    // ClaimPolicy.project_capabilities is false. It takes the choice once the
+    // platform team updates it.
+    OWNER_CHOICE_REASON_BROKER_TOO_OLD = 2;
+    // The cluster answered and does not have the choice: it refused it, or its
+    // platform is too old to keep it. Ask the platform team.
+    OWNER_CHOICE_REASON_NOT_TAKEN = 3;
+  }
+
   // Reason says why a project cannot use a capability on a cluster, or what
   // it needs to use it. Each has a next step for the person.
   //
@@ -189,10 +261,12 @@ message Capability {
   // ProjectStatus says whether one project can use the capability on the
   // cluster, as of the last report.
   message ProjectStatus {
-    // The project the status is about, such as `projects/checkout`.
+    // The project the status is about, such as `projects/checkout`, or for a
+    // project claimed in Git
+    // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
     string project = 1 [
       (google.api.field_behavior) = OUTPUT_ONLY,
-      (google.api.resource_reference).type = "console.holos.run/Project"
+      (google.api.resource_reference).type = "*"
     ];
 
     // Whether the project can use the capability now, to make and change
@@ -221,6 +295,15 @@ message Capability {
     // Who enabled it for the project. When more than one did, the platform
     // team comes before an owner. Unset when enabled is false.
     EnabledBy enabled_by = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // What the owners of the project chose, on this cluster. An owner can
+    // enable the capability when it is available and not enabled, and turn it
+    // off when this is OWNER_CHOICE_TURNING_ON or OWNER_CHOICE_ON.
+    OwnerChoice owner_choice = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Why the choice is not on the cluster yet, while owner_choice is
+    // OWNER_CHOICE_TURNING_ON or OWNER_CHOICE_TURNING_OFF.
+    OwnerChoiceReason owner_choice_reason = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 
   // The resource name of the capability, such as
@@ -272,19 +355,21 @@ message Capability {
   // One word that says why enforced is true or false, as for ready_reason.
   string enforced_reason = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // How many console projects on the cluster it is available to.
+  // How many projects on the cluster it is available to: the projects that the
+  // broker manages, and the projects claimed in Git that it reports.
   int32 available_project_count = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // How many console projects on the cluster have it enabled.
+  // How many of those projects have it enabled.
   int32 enabled_project_count = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // How many entries of the list of projects it is available to name no
-  // project that the cluster's broker manages: a project claimed in Git, or
-  // an ID that is mistyped. 0 unless access is ACCESS_LIMITED.
+  // project that the console knows on the cluster: an ID that is mistyped, or
+  // a project claimed in Git on a cluster whose broker does not report those.
+  // 0 unless access is ACCESS_LIMITED.
   int32 unknown_available_project_count = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // How many entries of the platform team's list of projects to enable it
-  // for name no project that the cluster's broker manages. 0 when
+  // for name no project that the console knows on the cluster. 0 when
   // enabled_by_default is true.
   int32 unknown_enabled_project_count = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
 
@@ -357,12 +442,16 @@ message ListCapabilitiesRequest {
   // It selects nothing: capabilities it cannot use are listed too, with the
   // reasons.
   //
+  // For a project claimed in Git it is the project's name, such as
+  // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`,
+  // and the parent must be the cluster of that name.
+  //
   // (-- api-linter: core::0132::request-unknown-fields=disabled
   // aip.dev/not-precedent: The answer for a project is a view of each
   // capability, and a capability is not a child of a project. --)
   string project = 6 [
     (google.api.field_behavior) = OPTIONAL,
-    (google.api.resource_reference).type = "console.holos.run/Project"
+    (google.api.resource_reference).type = "*"
   ];
 
   // Whether to list the capabilities that a cluster no longer offers too,
@@ -381,4 +470,42 @@ message ListCapabilitiesResponse {
   // How many capabilities match the request, on every page. A capability
   // that several clusters offer counts once for each.
   int32 total_size = 3;
+}
+
+// The request of CapabilityService.EnableCapability.
+message EnableCapabilityRequest {
+  // The resource name of the capability, such as
+  // `organizations/my-organization/clusters/dev-east/capabilities/static-sites`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Capability"
+  ];
+
+  // The project to enable it for, such as `projects/checkout`. For a project
+  // claimed in Git it is the project's name, such as
+  // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`, on
+  // the cluster of the capability.
+  string project = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+}
+
+// The request of CapabilityService.DisableCapability.
+message DisableCapabilityRequest {
+  // The resource name of the capability, such as
+  // `organizations/my-organization/clusters/dev-east/capabilities/static-sites`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Capability"
+  ];
+
+  // The project to turn it off for, such as `projects/checkout`. For a project
+  // claimed in Git it is the project's name, such as
+  // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`, on
+  // the cluster of the capability.
+  string project = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
 }
