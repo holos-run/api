@@ -123,10 +123,11 @@ Connect code is in `gen/google/longrunning/longrunningpbconnect`. Its
 messages are Google's own package,
 `cloud.google.com/go/longrunning/autogen/longrunningpb`.
 
-A cluster is unmanaged, only a label, until a Cluster Admin enrolls a broker
+A cluster is unmanaged, and waits for its broker, until a Cluster Admin enrolls a broker
 on it, and managed after; the identity its broker reported for the cluster
-is kept in `broker_identity`. Anyone who may claim a project may register an
-unmanaged cluster in an organization they are signed in to. The person who
+is kept in `broker_identity`. Registering a cluster is the first step of
+enrolling its broker, so only a member with the permission `clusters:enroll`,
+a Cluster Admin or an owner, may call `CreateCluster`. The person who
 registered a cluster, the organization's owners and staff may delete it,
 and only while each of its placements is released or deleted. A deleted
 cluster's ID may be registered again, and starts with no placements.
@@ -188,6 +189,13 @@ organization, by a project the caller cannot read or by a deleted project is
 refused with ALREADY_EXISTS, naming no organization. The billing account may
 be left out when the organization has exactly one.
 
+A claim needs a broker to answer it, so `ClaimProject` refuses a cluster
+with no enrolled broker with FAILED_PRECONDITION and the
+`google.rpc.ErrorInfo` reason `CLUSTER_HAS_NO_BROKER`. Such a cluster's
+`broker_connection_state` is `NO_BROKER`: no broker enrolled yet, the cluster
+was returned to unmanaged, or its broker's token was cancelled. Its projects
+stay, and an owner can release them. `available_clusters` leaves it out.
+
 `ReleaseProject` releases a project from the cluster IDs it names, all or
 nothing. `DeleteProject` is refused while the project has an unreleased
 placement.
@@ -229,7 +237,7 @@ hold per placement.
 
 | Placement state | Meaning |
 |---|---|
-| `STATE_WAITING_FOR_AGENT` | On an unmanaged cluster, no agent of the placement has connected yet. |
+| `STATE_WAITING_FOR_AGENT` | A placement from before a claim needed a broker, on an unmanaged cluster, whose agent has not connected. An owner releases it, or a Cluster Admin enrolls a broker. |
 | `STATE_PENDING_BROKER` | On a managed cluster, the broker has not answered the claim. |
 | `STATE_WAITING_FOR_OWNER` | A broker enrolled after the placement was made; an owner confirms the hand over. |
 | `STATE_READY` | The agent is connected, or the broker made the namespace. |

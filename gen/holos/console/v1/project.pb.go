@@ -98,7 +98,8 @@ type Project struct {
 	// The full resource names of the clusters of the project's organization
 	// that the project could be claimed on and is not, such as
 	// `organizations/my-organization/clusters/dev-west`, in order of name.
-	// A cluster registered after the project was claimed is listed here
+	// A cluster with no broker is not listed, since ClaimProject refuses it.
+	// A cluster whose broker enrolled after the project was claimed is listed
 	// until an owner claims the project on it.
 	AvailableClusters []string `protobuf:"bytes,13,rep,name=available_clusters,json=availableClusters,proto3" json:"available_clusters,omitempty"`
 	// What the project is for, in plain text of up to 500 characters, so a

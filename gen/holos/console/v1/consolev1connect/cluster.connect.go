@@ -68,14 +68,15 @@ type ClusterServiceClient interface {
 	// Lists the clusters of an organization. Holos staff and the active
 	// members of the organization may call it.
 	ListClusters(context.Context, *connect.Request[v1.ListClustersRequest]) (*connect.Response[v1.ListClustersResponse], error)
-	// Registers a cluster in an organization. The cluster starts unmanaged:
-	// it is only a label, and registering it proves nothing about a real
-	// cluster.
+	// Registers a cluster in an organization. It is the first step of
+	// enrolling the cluster's broker: the next one is to create a BrokerToken
+	// and install the broker with it. The cluster starts unmanaged. It waits
+	// for its broker, and ClaimProject refuses it until one enrolls.
 	//
-	// A member of the organization who may claim projects may call it,
-	// signed in to that organization, and so may Holos staff. For a caller
-	// who is not staff, the parent must be an organization they are a member
-	// of and signed in to. Other callers are refused with PERMISSION_DENIED.
+	// Only a member signed in to the organization whose role grants the
+	// permission `clusters:enroll` may call it: a Cluster Admin, or an owner,
+	// who holds it by default. Being Holos staff is not enough. Other callers
+	// are refused with PERMISSION_DENIED.
 	//
 	// An ID a cluster of the organization holds is refused with
 	// ALREADY_EXISTS. The ID of a deleted cluster may be registered again.
@@ -94,7 +95,8 @@ type ClusterServiceClient interface {
 	// Returns a managed cluster to unmanaged, such as after its platform team
 	// uninstalled the broker. The projects on the cluster keep running,
 	// unmanaged: the console deletes nothing on the cluster and asks nothing
-	// of its broker.
+	// of its broker. An owner can still see and release them. ClaimProject
+	// refuses the cluster until a broker enrolls again.
 	//
 	// In one change it cancels every ACTIVE, BOUND or SPENT broker token of
 	// the cluster, which revokes its broker's NATS user, clears
@@ -260,14 +262,15 @@ type ClusterServiceHandler interface {
 	// Lists the clusters of an organization. Holos staff and the active
 	// members of the organization may call it.
 	ListClusters(context.Context, *connect.Request[v1.ListClustersRequest]) (*connect.Response[v1.ListClustersResponse], error)
-	// Registers a cluster in an organization. The cluster starts unmanaged:
-	// it is only a label, and registering it proves nothing about a real
-	// cluster.
+	// Registers a cluster in an organization. It is the first step of
+	// enrolling the cluster's broker: the next one is to create a BrokerToken
+	// and install the broker with it. The cluster starts unmanaged. It waits
+	// for its broker, and ClaimProject refuses it until one enrolls.
 	//
-	// A member of the organization who may claim projects may call it,
-	// signed in to that organization, and so may Holos staff. For a caller
-	// who is not staff, the parent must be an organization they are a member
-	// of and signed in to. Other callers are refused with PERMISSION_DENIED.
+	// Only a member signed in to the organization whose role grants the
+	// permission `clusters:enroll` may call it: a Cluster Admin, or an owner,
+	// who holds it by default. Being Holos staff is not enough. Other callers
+	// are refused with PERMISSION_DENIED.
 	//
 	// An ID a cluster of the organization holds is refused with
 	// ALREADY_EXISTS. The ID of a deleted cluster may be registered again.
@@ -286,7 +289,8 @@ type ClusterServiceHandler interface {
 	// Returns a managed cluster to unmanaged, such as after its platform team
 	// uninstalled the broker. The projects on the cluster keep running,
 	// unmanaged: the console deletes nothing on the cluster and asks nothing
-	// of its broker.
+	// of its broker. An owner can still see and release them. ClaimProject
+	// refuses the cluster until a broker enrolls again.
 	//
 	// In one change it cancels every ACTIVE, BOUND or SPENT broker token of
 	// the cluster, which revokes its broker's NATS user, clears

@@ -34,7 +34,8 @@ type Cluster_State int32
 const (
 	// The state is not set.
 	Cluster_STATE_UNSPECIFIED Cluster_State = 0
-	// No broker is enrolled on the cluster. It is only a label.
+	// No broker is enrolled on the cluster. No project can be claimed on it
+	// until one enrolls.
 	Cluster_STATE_UNMANAGED Cluster_State = 1
 	// A broker is enrolled on the cluster.
 	Cluster_STATE_MANAGED Cluster_State = 2
@@ -89,7 +90,9 @@ type Cluster_BrokerConnectionState int32
 const (
 	// The state is not set.
 	Cluster_BROKER_CONNECTION_STATE_UNSPECIFIED Cluster_BrokerConnectionState = 0
-	// No broker is enrolled on the cluster.
+	// The cluster has no broker, and ClaimProject refuses it. Either none is
+	// enrolled, or the cluster is managed and the token of its broker was
+	// cancelled, which cut the broker off. A Cluster Admin enrolls one.
 	Cluster_BROKER_CONNECTION_STATE_NO_BROKER Cluster_BrokerConnectionState = 1
 	// A broker enrolled, but the hub has not seen it yet.
 	Cluster_BROKER_CONNECTION_STATE_NOT_SEEN Cluster_BrokerConnectionState = 2
@@ -300,9 +303,9 @@ func (BrokerEmergencyUpdate_State) EnumDescriptor() ([]byte, []int) {
 // project on that cluster.
 //
 // A cluster is unmanaged until a broker enrolls on it, and managed after.
-// An unmanaged cluster is only a label: the console reaches nothing on it
-// but the agents of its placements. A Cluster Admin enrolls a broker with a
-// BrokerToken. When the broker enrolls, it reports an identity for the
+// An unmanaged cluster waits for its broker, and ClaimProject refuses it.
+// The console reaches nothing on it but the agents of placements made
+// before. A Cluster Admin enrolls a broker with a BrokerToken. When the broker enrolls, it reports an identity for the
 // cluster, the UID of its `kube-system` namespace, and the console records
 // it in broker_identity as the broker reported it. A broker that reports
 // another identity for the cluster is refused. A project's owners confirm before a placement made

@@ -154,6 +154,15 @@ service ProjectService {
   //     may not make a project in the parent.
   //  4. Each cluster ID names a cluster of the project's organization. Any
   //     other is refused with NOT_FOUND.
+  //  5. Each cluster has an enrolled broker, since nothing else answers a
+  //     claim. A cluster whose broker_connection_state is NO_BROKER is
+  //     refused with FAILED_PRECONDITION. The error holds a
+  //     google.rpc.ErrorInfo with the domain `console.holos.run`, the reason
+  //     `CLUSTER_HAS_NO_BROKER` and the cluster's ID in the metadata key
+  //     `cluster`, and its message says that the platform team enrolls the
+  //     broker. A broker that is enrolled and not connected does not refuse
+  //     a claim. This holds for a cluster the project is placed on already
+  //     too: a cluster that lost its broker takes no claim.
   rpc ClaimProject(ClaimProjectRequest) returns (Project) {
     option (google.api.http) = {
       post: "/v1/{name=projects/*}:claim"
@@ -308,7 +317,8 @@ message Project {
   // The full resource names of the clusters of the project's organization
   // that the project could be claimed on and is not, such as
   // `organizations/my-organization/clusters/dev-west`, in order of name.
-  // A cluster registered after the project was claimed is listed here
+  // A cluster with no broker is not listed, since ClaimProject refuses it.
+  // A cluster whose broker enrolled after the project was claimed is listed
   // until an owner claims the project on it.
   repeated string available_clusters = 13 [
     (google.api.field_behavior) = OUTPUT_ONLY,
