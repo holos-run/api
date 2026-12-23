@@ -84,6 +84,7 @@ The comments of the methods and requests in `static_site.proto` and
 | Cluster | `organizations/{organization}/clusters/{cluster}` | Get, List, Create, Delete, UnmanageCluster, ConfirmClusterConnector |
 | ClaimPolicy | `organizations/{organization}/clusters/{cluster}/claimPolicy`, a singleton | Get, read only |
 | Capability | `organizations/{organization}/clusters/{cluster}/capabilities/{capability}` | Get, List, read only |
+| GitProject | `organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}` | Get, List, read only |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Update (`billing_account` staff only), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
@@ -176,6 +177,15 @@ keeps the first address the broker reports. Another one waits in
 `Cluster.catalog_state` says why a cluster lists no capabilities: no broker,
 a broker that is too old, silent or yet to report, or no Holos API. Only
 `CATALOG_STATE_CURRENT` with an empty list means that it offers nothing.
+
+A `GitProject` is a project the platform team claimed in Git on one cluster,
+with its owners, editors and viewers, as the cluster's broker last reported it.
+It changes in Git alone. It is never joined with a `Project` of the same ID:
+the two are different projects. A member's `user_id` is set when an active member
+of the organization has verified that email address. Every member of the
+organization sees the owners. The editors and viewers are for the project's
+owners, the organization's owners and staff, and `owners_only` says when they
+are left out. `Cluster.git_projects_state` says why a cluster lists none.
 
 `ClaimProject` claims a project on a list of cluster IDs, read in the
 project's organization. It makes the project when it does not exist, adds
@@ -511,6 +521,10 @@ with the subject `holos.console.broker.capabilities`, one message for each
 capability, with the set's number and size. The console swaps a set whole. No
 report holds a condition's message or the instructions.
 
+The projects claimed in Git go as one `holos.console.v1.GitProjectsReport` with
+the subject `holos.console.broker.gitprojects`. A platform team that withholds
+them has the broker send a report that says so and holds no project.
+
 ## Layout
 
 - `proto/holos/api/v1/`, `proto/holos/console/v1/` and
@@ -561,6 +575,17 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.43.0
+
+The console shows the projects a platform team claims in Git, with their
+members. Every change is additive:
+
+- In `holos.console.v1`, `git_project.proto`, with the read-only resource
+  `GitProject` and `GitProjectService`, and `GitProjectsReport`, which a broker
+  sends.
+- `Cluster.git_projects_state` and `git_projects_receive_time`.
+- In the Go package `delegation`: `GitProjectsSubject`.
 
 ### v0.42.0
 

@@ -232,6 +232,28 @@ message Cluster {
     CATALOG_STATE_CURRENT = 6;
   }
 
+  // GitProjectsState says what the console knows of the projects that the
+  // platform team claimed in Git on a cluster, which GitProjectService lists.
+  // Only CURRENT means that the list is what Git claims now. The server
+  // computes it when it reads the cluster. When several values fit, the first
+  // of this order is given: NOT_REPORTED, SILENT, WITHHELD, CURRENT.
+  enum GitProjectsState {
+    // The state is not set.
+    GIT_PROJECTS_STATE_UNSPECIFIED = 0;
+    // The cluster's broker has reported none: the cluster has no broker, or
+    // one from before brokers reported them, or one whose package does not
+    // give it the projects.
+    GIT_PROJECTS_STATE_NOT_REPORTED = 1;
+    // No report arrived in the last 2 hours, twice the time between two
+    // reports. The projects listed are the last ones reported.
+    GIT_PROJECTS_STATE_SILENT = 2;
+    // The platform team does not report the projects claimed in Git. None is
+    // listed.
+    GIT_PROJECTS_STATE_WITHHELD = 3;
+    // The projects listed are the ones that Git claims on the cluster.
+    GIT_PROJECTS_STATE_CURRENT = 4;
+  }
+
   // The resource name of the cluster, such as
   // `organizations/my-organization/clusters/dev-east`. The ID is unique
   // within the organization and follows the rule of a project ID, as
@@ -336,6 +358,14 @@ message Cluster {
   // clock. Unset until the first one, and cleared when the cluster becomes
   // unmanaged.
   google.protobuf.Timestamp catalog_receive_time = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the console knows of the projects claimed in Git on the cluster.
+  GitProjectsState git_projects_state = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the newest report of the projects claimed in Git arrived, by the
+  // console's clock. Unset until the first one, and cleared when the cluster
+  // becomes unmanaged.
+  google.protobuf.Timestamp git_projects_receive_time = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ClusterConnector is the MCP connector that a cluster serves itself, the
