@@ -306,6 +306,140 @@ message Capability {
     OwnerChoiceReason owner_choice_reason = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 
+  // ObjectList says how to show the objects of one kind that a project made:
+  // a table, with a row for each object. It holds no object.
+  //
+  // A path in a list or a form names one field of the object, by the names of
+  // the fields from the top, with a dot between them, such as
+  // `status.page.publishTime`. It has no index, no wildcard and no expression.
+  // An object that does not have the field shows nothing there.
+  message ObjectList {
+    // Format says how a value is shown.
+    enum Format {
+      // The format is not set.
+      FORMAT_UNSPECIFIED = 0;
+      // As text. A list of texts is shown with commas.
+      FORMAT_TEXT = 1;
+      // As a time, for a field that holds one in RFC 3339 form.
+      FORMAT_TIME = 2;
+      // As the number of entries of a field that holds a list. No entry is
+      // shown.
+      FORMAT_COUNT = 3;
+    }
+
+    // Column is one column of the table.
+    message Column {
+      // The heading, up to 63 characters.
+      string label = 1 [(google.api.field_behavior) = REQUIRED];
+
+      // The field to show: `metadata.name`, `metadata.creationTimestamp`, or
+      // one under `spec` or `status`. Up to 253 characters.
+      string path = 2 [(google.api.field_behavior) = REQUIRED];
+
+      // The field with the https address that the value links to, of the same
+      // form as path. Empty for a value that is no link.
+      string link_path = 3 [(google.api.field_behavior) = OPTIONAL];
+
+      // How the value is shown.
+      Format format = 4 [(google.api.field_behavior) = REQUIRED];
+    }
+
+    // The API group of the kind, such as `api.holos.run`.
+    string group = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The plural name of the kind, such as `staticsites`. A capability has
+    // one list for a kind.
+    string resource = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The columns, from the first, 1 to 12.
+    repeated Column columns = 3 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // Form describes a form that makes an object, or changes one that is there.
+  // The API server of the cluster decides whether a value is right: a form
+  // has no rule of its own.
+  message Form {
+    // Action says what the form does.
+    enum Action {
+      // The action is not set.
+      ACTION_UNSPECIFIED = 0;
+      // It makes an object. One of its fields sets `metadata.name`.
+      ACTION_CREATE = 1;
+      // It changes an object that a person picked, and shows what is there.
+      ACTION_CHANGE = 2;
+    }
+
+    // Input is the kind of input a person sees, and the type of what it sets.
+    enum Input {
+      // The input is not set.
+      INPUT_UNSPECIFIED = 0;
+      // One line of text, which sets a string.
+      INPUT_TEXT = 1;
+      // One of the choices of the field.
+      INPUT_CHOICE = 2;
+      // A whole number.
+      INPUT_NUMBER = 3;
+      // Yes or no, which sets a boolean.
+      INPUT_YES_NO = 4;
+      // A list of email addresses, which sets a list of strings.
+      INPUT_EMAIL_LIST = 5;
+    }
+
+    // Choice is one of the values that a person can pick.
+    message Choice {
+      // The value that the field gets, with the type that the kind has.
+      oneof value {
+        // A text, up to 253 characters.
+        string string_value = 1 [(google.api.field_behavior) = OPTIONAL];
+        // A whole number.
+        int64 integer_value = 2 [(google.api.field_behavior) = OPTIONAL];
+      }
+
+      // What the person sees, up to 63 characters. Empty for the value itself.
+      string label = 3 [(google.api.field_behavior) = OPTIONAL];
+    }
+
+    // Field is one input of the form, which sets one field of the object.
+    message Field {
+      // The name of the input, up to 63 characters.
+      string label = 1 [(google.api.field_behavior) = REQUIRED];
+
+      // A sentence or two below the input, up to 512 characters.
+      string help_text = 2 [(google.api.field_behavior) = OPTIONAL];
+
+      // The kind of input.
+      Input input = 3 [(google.api.field_behavior) = REQUIRED];
+
+      // The field that it sets: one under `spec`, or `metadata.name` in a form
+      // that makes an object. Up to 253 characters. No two inputs of a form set
+      // the same field, or one inside the other's. An input that a person leaves
+      // empty sets nothing.
+      string path = 4 [(google.api.field_behavior) = REQUIRED];
+
+      // The values to pick from, 1 to 32 for INPUT_CHOICE and none for any
+      // other input.
+      repeated Choice choices = 5 [(google.api.field_behavior) = OPTIONAL];
+    }
+
+    // The ID of the form, unique in the capability, such as `share`.
+    string form_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The name for people, such as `Share a site`, up to 63 characters.
+    string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The API group of the kind it writes, such as `api.holos.run`.
+    string group = 3 [(google.api.field_behavior) = REQUIRED];
+
+    // The plural name of the kind it writes, such as `staticsites`.
+    string resource = 4 [(google.api.field_behavior) = REQUIRED];
+
+    // Whether it makes an object or changes one.
+    Action action = 5 [(google.api.field_behavior) = REQUIRED];
+
+    // The inputs, from the first, 1 to 16.
+    repeated Field fields = 6 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // The resource name of the capability, such as
   // `organizations/my-organization/clusters/dev-east/capabilities/static-sites`.
   // The ID is the name of the Capability object on the cluster.
@@ -385,6 +519,14 @@ message Capability {
   // Whether the project named in ListCapabilitiesRequest.project can use it.
   // Unset when the request named none.
   ProjectStatus project_status = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How to show what a project made with the capability: one list for a kind
+  // of object, at most 16. Empty when the platform team described none.
+  repeated ObjectList lists = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How a person makes or changes an object of the capability in the console,
+  // at most 16. Empty when the platform team described none.
+  repeated Form forms = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of CapabilityService.GetCapability.

@@ -162,6 +162,14 @@ message CapabilityDraft {
   // update, so that it does not undo what someone else changed since. An
   // update without one replaces whatever is there.
   string etag = 15 [(google.api.field_behavior) = OPTIONAL];
+
+  // How the console shows what a project made with it, at most 16, each of a
+  // kind in resources.
+  repeated Capability.ObjectList lists = 16 [(google.api.field_behavior) = OPTIONAL];
+
+  // The forms that make or change an object of it, at most 16, each of a kind
+  // in resources.
+  repeated Capability.Form forms = 17 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request of CapabilityDraftService.GetCapabilityDraft.

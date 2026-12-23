@@ -327,6 +327,19 @@ message CapabilityReport {
 
     // How many entries of that list name no such project.
     int32 unknown_enabled_project_count = 16 [(google.api.field_behavior) = OPTIONAL];
+
+    // How to show what a project made with it, from the object. The console
+    // drops one that breaks a rule of Capability.ObjectList, and keeps the
+    // others.
+    //
+    // The broker sends neither lists nor forms when the two together are more
+    // than 64 KiB as protobuf JSON. It says so in its condition
+    // `CapabilitiesReported` on the cluster.
+    repeated Capability.ObjectList lists = 17 [(google.api.field_behavior) = OPTIONAL];
+
+    // The forms, from the object, as for lists. A form is dropped whole, since
+    // a part of one could write an object that nobody meant.
+    repeated Capability.Form forms = 18 [(google.api.field_behavior) = OPTIONAL];
   }
 
   // The number of the set, 1 or more, the same in each of its messages. It

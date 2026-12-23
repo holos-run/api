@@ -436,6 +436,182 @@ func (Capability_Reason) EnumDescriptor() ([]byte, []int) {
 	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 5}
 }
 
+// Format says how a value is shown.
+type Capability_ObjectList_Format int32
+
+const (
+	// The format is not set.
+	Capability_ObjectList_FORMAT_UNSPECIFIED Capability_ObjectList_Format = 0
+	// As text. A list of texts is shown with commas.
+	Capability_ObjectList_FORMAT_TEXT Capability_ObjectList_Format = 1
+	// As a time, for a field that holds one in RFC 3339 form.
+	Capability_ObjectList_FORMAT_TIME Capability_ObjectList_Format = 2
+	// As the number of entries of a field that holds a list. No entry is
+	// shown.
+	Capability_ObjectList_FORMAT_COUNT Capability_ObjectList_Format = 3
+)
+
+// Enum value maps for Capability_ObjectList_Format.
+var (
+	Capability_ObjectList_Format_name = map[int32]string{
+		0: "FORMAT_UNSPECIFIED",
+		1: "FORMAT_TEXT",
+		2: "FORMAT_TIME",
+		3: "FORMAT_COUNT",
+	}
+	Capability_ObjectList_Format_value = map[string]int32{
+		"FORMAT_UNSPECIFIED": 0,
+		"FORMAT_TEXT":        1,
+		"FORMAT_TIME":        2,
+		"FORMAT_COUNT":       3,
+	}
+)
+
+func (x Capability_ObjectList_Format) Enum() *Capability_ObjectList_Format {
+	p := new(Capability_ObjectList_Format)
+	*p = x
+	return p
+}
+
+func (x Capability_ObjectList_Format) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Capability_ObjectList_Format) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_capability_proto_enumTypes[6].Descriptor()
+}
+
+func (Capability_ObjectList_Format) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_capability_proto_enumTypes[6]
+}
+
+func (x Capability_ObjectList_Format) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Capability_ObjectList_Format.Descriptor instead.
+func (Capability_ObjectList_Format) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 1, 0}
+}
+
+// Action says what the form does.
+type Capability_Form_Action int32
+
+const (
+	// The action is not set.
+	Capability_Form_ACTION_UNSPECIFIED Capability_Form_Action = 0
+	// It makes an object. One of its fields sets `metadata.name`.
+	Capability_Form_ACTION_CREATE Capability_Form_Action = 1
+	// It changes an object that a person picked, and shows what is there.
+	Capability_Form_ACTION_CHANGE Capability_Form_Action = 2
+)
+
+// Enum value maps for Capability_Form_Action.
+var (
+	Capability_Form_Action_name = map[int32]string{
+		0: "ACTION_UNSPECIFIED",
+		1: "ACTION_CREATE",
+		2: "ACTION_CHANGE",
+	}
+	Capability_Form_Action_value = map[string]int32{
+		"ACTION_UNSPECIFIED": 0,
+		"ACTION_CREATE":      1,
+		"ACTION_CHANGE":      2,
+	}
+)
+
+func (x Capability_Form_Action) Enum() *Capability_Form_Action {
+	p := new(Capability_Form_Action)
+	*p = x
+	return p
+}
+
+func (x Capability_Form_Action) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Capability_Form_Action) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_capability_proto_enumTypes[7].Descriptor()
+}
+
+func (Capability_Form_Action) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_capability_proto_enumTypes[7]
+}
+
+func (x Capability_Form_Action) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Capability_Form_Action.Descriptor instead.
+func (Capability_Form_Action) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 2, 0}
+}
+
+// Input is the kind of input a person sees, and the type of what it sets.
+type Capability_Form_Input int32
+
+const (
+	// The input is not set.
+	Capability_Form_INPUT_UNSPECIFIED Capability_Form_Input = 0
+	// One line of text, which sets a string.
+	Capability_Form_INPUT_TEXT Capability_Form_Input = 1
+	// One of the choices of the field.
+	Capability_Form_INPUT_CHOICE Capability_Form_Input = 2
+	// A whole number.
+	Capability_Form_INPUT_NUMBER Capability_Form_Input = 3
+	// Yes or no, which sets a boolean.
+	Capability_Form_INPUT_YES_NO Capability_Form_Input = 4
+	// A list of email addresses, which sets a list of strings.
+	Capability_Form_INPUT_EMAIL_LIST Capability_Form_Input = 5
+)
+
+// Enum value maps for Capability_Form_Input.
+var (
+	Capability_Form_Input_name = map[int32]string{
+		0: "INPUT_UNSPECIFIED",
+		1: "INPUT_TEXT",
+		2: "INPUT_CHOICE",
+		3: "INPUT_NUMBER",
+		4: "INPUT_YES_NO",
+		5: "INPUT_EMAIL_LIST",
+	}
+	Capability_Form_Input_value = map[string]int32{
+		"INPUT_UNSPECIFIED": 0,
+		"INPUT_TEXT":        1,
+		"INPUT_CHOICE":      2,
+		"INPUT_NUMBER":      3,
+		"INPUT_YES_NO":      4,
+		"INPUT_EMAIL_LIST":  5,
+	}
+)
+
+func (x Capability_Form_Input) Enum() *Capability_Form_Input {
+	p := new(Capability_Form_Input)
+	*p = x
+	return p
+}
+
+func (x Capability_Form_Input) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Capability_Form_Input) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_capability_proto_enumTypes[8].Descriptor()
+}
+
+func (Capability_Form_Input) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_capability_proto_enumTypes[8]
+}
+
+func (x Capability_Form_Input) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Capability_Form_Input.Descriptor instead.
+func (Capability_Form_Input) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 2, 1}
+}
+
 // Capability is something a cluster offers to its projects, such as static
 // sites, as the cluster's broker last reported it. The same ID on two
 // clusters is two capabilities: each cluster's platform team writes its own,
@@ -512,6 +688,12 @@ type Capability struct {
 	// Whether the project named in ListCapabilitiesRequest.project can use it.
 	// Unset when the request named none.
 	ProjectStatus *Capability_ProjectStatus `protobuf:"bytes,19,opt,name=project_status,json=projectStatus,proto3" json:"project_status,omitempty"`
+	// How to show what a project made with the capability: one list for a kind
+	// of object, at most 16. Empty when the platform team described none.
+	Lists []*Capability_ObjectList `protobuf:"bytes,20,rep,name=lists,proto3" json:"lists,omitempty"`
+	// How a person makes or changes an object of the capability in the console,
+	// at most 16. Empty when the platform team described none.
+	Forms         []*Capability_Form `protobuf:"bytes,21,rep,name=forms,proto3" json:"forms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -675,6 +857,20 @@ func (x *Capability) GetDeleteTime() *timestamppb.Timestamp {
 func (x *Capability) GetProjectStatus() *Capability_ProjectStatus {
 	if x != nil {
 		return x.ProjectStatus
+	}
+	return nil
+}
+
+func (x *Capability) GetLists() []*Capability_ObjectList {
+	if x != nil {
+		return x.Lists
+	}
+	return nil
+}
+
+func (x *Capability) GetForms() []*Capability_Form {
+	if x != nil {
+		return x.Forms
 	}
 	return nil
 }
@@ -1168,11 +1364,432 @@ func (x *Capability_ProjectStatus) GetOwnerChoiceReason() Capability_OwnerChoice
 	return Capability_OWNER_CHOICE_REASON_UNSPECIFIED
 }
 
+// ObjectList says how to show the objects of one kind that a project made:
+// a table, with a row for each object. It holds no object.
+//
+// A path in a list or a form names one field of the object, by the names of
+// the fields from the top, with a dot between them, such as
+// `status.page.publishTime`. It has no index, no wildcard and no expression.
+// An object that does not have the field shows nothing there.
+type Capability_ObjectList struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The API group of the kind, such as `api.holos.run`.
+	Group string `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
+	// The plural name of the kind, such as `staticsites`. A capability has
+	// one list for a kind.
+	Resource string `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	// The columns, from the first, 1 to 12.
+	Columns       []*Capability_ObjectList_Column `protobuf:"bytes,3,rep,name=columns,proto3" json:"columns,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Capability_ObjectList) Reset() {
+	*x = Capability_ObjectList{}
+	mi := &file_holos_console_v1_capability_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Capability_ObjectList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Capability_ObjectList) ProtoMessage() {}
+
+func (x *Capability_ObjectList) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_capability_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Capability_ObjectList.ProtoReflect.Descriptor instead.
+func (*Capability_ObjectList) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 1}
+}
+
+func (x *Capability_ObjectList) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *Capability_ObjectList) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *Capability_ObjectList) GetColumns() []*Capability_ObjectList_Column {
+	if x != nil {
+		return x.Columns
+	}
+	return nil
+}
+
+// Form describes a form that makes an object, or changes one that is there.
+// The API server of the cluster decides whether a value is right: a form
+// has no rule of its own.
+type Capability_Form struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the form, unique in the capability, such as `share`.
+	FormId string `protobuf:"bytes,1,opt,name=form_id,json=formId,proto3" json:"form_id,omitempty"`
+	// The name for people, such as `Share a site`, up to 63 characters.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// The API group of the kind it writes, such as `api.holos.run`.
+	Group string `protobuf:"bytes,3,opt,name=group,proto3" json:"group,omitempty"`
+	// The plural name of the kind it writes, such as `staticsites`.
+	Resource string `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"`
+	// Whether it makes an object or changes one.
+	Action Capability_Form_Action `protobuf:"varint,5,opt,name=action,proto3,enum=holos.console.v1.Capability_Form_Action" json:"action,omitempty"`
+	// The inputs, from the first, 1 to 16.
+	Fields        []*Capability_Form_Field `protobuf:"bytes,6,rep,name=fields,proto3" json:"fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Capability_Form) Reset() {
+	*x = Capability_Form{}
+	mi := &file_holos_console_v1_capability_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Capability_Form) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Capability_Form) ProtoMessage() {}
+
+func (x *Capability_Form) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_capability_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Capability_Form.ProtoReflect.Descriptor instead.
+func (*Capability_Form) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 2}
+}
+
+func (x *Capability_Form) GetFormId() string {
+	if x != nil {
+		return x.FormId
+	}
+	return ""
+}
+
+func (x *Capability_Form) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Capability_Form) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *Capability_Form) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *Capability_Form) GetAction() Capability_Form_Action {
+	if x != nil {
+		return x.Action
+	}
+	return Capability_Form_ACTION_UNSPECIFIED
+}
+
+func (x *Capability_Form) GetFields() []*Capability_Form_Field {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+// Column is one column of the table.
+type Capability_ObjectList_Column struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The heading, up to 63 characters.
+	Label string `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	// The field to show: `metadata.name`, `metadata.creationTimestamp`, or
+	// one under `spec` or `status`. Up to 253 characters.
+	Path string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	// The field with the https address that the value links to, of the same
+	// form as path. Empty for a value that is no link.
+	LinkPath string `protobuf:"bytes,3,opt,name=link_path,json=linkPath,proto3" json:"link_path,omitempty"`
+	// How the value is shown.
+	Format        Capability_ObjectList_Format `protobuf:"varint,4,opt,name=format,proto3,enum=holos.console.v1.Capability_ObjectList_Format" json:"format,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Capability_ObjectList_Column) Reset() {
+	*x = Capability_ObjectList_Column{}
+	mi := &file_holos_console_v1_capability_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Capability_ObjectList_Column) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Capability_ObjectList_Column) ProtoMessage() {}
+
+func (x *Capability_ObjectList_Column) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_capability_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Capability_ObjectList_Column.ProtoReflect.Descriptor instead.
+func (*Capability_ObjectList_Column) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 1, 0}
+}
+
+func (x *Capability_ObjectList_Column) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Capability_ObjectList_Column) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *Capability_ObjectList_Column) GetLinkPath() string {
+	if x != nil {
+		return x.LinkPath
+	}
+	return ""
+}
+
+func (x *Capability_ObjectList_Column) GetFormat() Capability_ObjectList_Format {
+	if x != nil {
+		return x.Format
+	}
+	return Capability_ObjectList_FORMAT_UNSPECIFIED
+}
+
+// Choice is one of the values that a person can pick.
+type Capability_Form_Choice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The value that the field gets, with the type that the kind has.
+	//
+	// Types that are valid to be assigned to Value:
+	//
+	//	*Capability_Form_Choice_StringValue
+	//	*Capability_Form_Choice_IntegerValue
+	Value isCapability_Form_Choice_Value `protobuf_oneof:"value"`
+	// What the person sees, up to 63 characters. Empty for the value itself.
+	Label         string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Capability_Form_Choice) Reset() {
+	*x = Capability_Form_Choice{}
+	mi := &file_holos_console_v1_capability_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Capability_Form_Choice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Capability_Form_Choice) ProtoMessage() {}
+
+func (x *Capability_Form_Choice) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_capability_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Capability_Form_Choice.ProtoReflect.Descriptor instead.
+func (*Capability_Form_Choice) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 2, 0}
+}
+
+func (x *Capability_Form_Choice) GetValue() isCapability_Form_Choice_Value {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *Capability_Form_Choice) GetStringValue() string {
+	if x != nil {
+		if x, ok := x.Value.(*Capability_Form_Choice_StringValue); ok {
+			return x.StringValue
+		}
+	}
+	return ""
+}
+
+func (x *Capability_Form_Choice) GetIntegerValue() int64 {
+	if x != nil {
+		if x, ok := x.Value.(*Capability_Form_Choice_IntegerValue); ok {
+			return x.IntegerValue
+		}
+	}
+	return 0
+}
+
+func (x *Capability_Form_Choice) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type isCapability_Form_Choice_Value interface {
+	isCapability_Form_Choice_Value()
+}
+
+type Capability_Form_Choice_StringValue struct {
+	// A text, up to 253 characters.
+	StringValue string `protobuf:"bytes,1,opt,name=string_value,json=stringValue,proto3,oneof"`
+}
+
+type Capability_Form_Choice_IntegerValue struct {
+	// A whole number.
+	IntegerValue int64 `protobuf:"varint,2,opt,name=integer_value,json=integerValue,proto3,oneof"`
+}
+
+func (*Capability_Form_Choice_StringValue) isCapability_Form_Choice_Value() {}
+
+func (*Capability_Form_Choice_IntegerValue) isCapability_Form_Choice_Value() {}
+
+// Field is one input of the form, which sets one field of the object.
+type Capability_Form_Field struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The name of the input, up to 63 characters.
+	Label string `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	// A sentence or two below the input, up to 512 characters.
+	HelpText string `protobuf:"bytes,2,opt,name=help_text,json=helpText,proto3" json:"help_text,omitempty"`
+	// The kind of input.
+	Input Capability_Form_Input `protobuf:"varint,3,opt,name=input,proto3,enum=holos.console.v1.Capability_Form_Input" json:"input,omitempty"`
+	// The field that it sets: one under `spec`, or `metadata.name` in a form
+	// that makes an object. Up to 253 characters. No two inputs of a form set
+	// the same field, or one inside the other's. An input that a person leaves
+	// empty sets nothing.
+	Path string `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`
+	// The values to pick from, 1 to 32 for INPUT_CHOICE and none for any
+	// other input.
+	Choices       []*Capability_Form_Choice `protobuf:"bytes,5,rep,name=choices,proto3" json:"choices,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Capability_Form_Field) Reset() {
+	*x = Capability_Form_Field{}
+	mi := &file_holos_console_v1_capability_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Capability_Form_Field) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Capability_Form_Field) ProtoMessage() {}
+
+func (x *Capability_Form_Field) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_capability_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Capability_Form_Field.ProtoReflect.Descriptor instead.
+func (*Capability_Form_Field) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 2, 1}
+}
+
+func (x *Capability_Form_Field) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Capability_Form_Field) GetHelpText() string {
+	if x != nil {
+		return x.HelpText
+	}
+	return ""
+}
+
+func (x *Capability_Form_Field) GetInput() Capability_Form_Input {
+	if x != nil {
+		return x.Input
+	}
+	return Capability_Form_INPUT_UNSPECIFIED
+}
+
+func (x *Capability_Form_Field) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *Capability_Form_Field) GetChoices() []*Capability_Form_Choice {
+	if x != nil {
+		return x.Choices
+	}
+	return nil
+}
+
 var File_holos_console_v1_capability_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_capability_proto_rawDesc = "" +
 	"\n" +
-	"!holos/console/v1/capability.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x88\x14\n" +
+	"!holos/console/v1/capability.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x80\x1f\n" +
 	"\n" +
 	"Capability\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12'\n" +
@@ -1197,7 +1814,9 @@ const file_holos_console_v1_capability_proto_rawDesc = "" +
 	"reportTime\x12A\n" +
 	"\vdelete_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"deleteTime\x12W\n" +
-	"\x0eproject_status\x18\x13 \x01(\v2*.holos.console.v1.Capability.ProjectStatusB\x04\xe2A\x01\x03R\rprojectStatus\x1a\xe2\x03\n" +
+	"\x0eproject_status\x18\x13 \x01(\v2*.holos.console.v1.Capability.ProjectStatusB\x04\xe2A\x01\x03R\rprojectStatus\x12C\n" +
+	"\x05lists\x18\x14 \x03(\v2'.holos.console.v1.Capability.ObjectListB\x04\xe2A\x01\x03R\x05lists\x12=\n" +
+	"\x05forms\x18\x15 \x03(\v2!.holos.console.v1.Capability.FormB\x04\xe2A\x01\x03R\x05forms\x1a\xe2\x03\n" +
 	"\rProjectStatus\x12$\n" +
 	"\aproject\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x03\xfaA\x03\n" +
@@ -1209,7 +1828,52 @@ const file_holos_console_v1_capability_proto_rawDesc = "" +
 	"\n" +
 	"enabled_by\x18\x06 \x01(\x0e2&.holos.console.v1.Capability.EnabledByB\x04\xe2A\x01\x03R\tenabledBy\x12Q\n" +
 	"\fowner_choice\x18\a \x01(\x0e2(.holos.console.v1.Capability.OwnerChoiceB\x04\xe2A\x01\x03R\vownerChoice\x12d\n" +
-	"\x13owner_choice_reason\x18\b \x01(\x0e2..holos.console.v1.Capability.OwnerChoiceReasonB\x04\xe2A\x01\x03R\x11ownerChoiceReason\"[\n" +
+	"\x13owner_choice_reason\x18\b \x01(\x0e2..holos.console.v1.Capability.OwnerChoiceReasonB\x04\xe2A\x01\x03R\x11ownerChoiceReason\x1a\xa2\x03\n" +
+	"\n" +
+	"ObjectList\x12\x1a\n" +
+	"\x05group\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x05group\x12 \n" +
+	"\bresource\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\bresource\x12N\n" +
+	"\acolumns\x18\x03 \x03(\v2..holos.console.v1.Capability.ObjectList.ColumnB\x04\xe2A\x01\x02R\acolumns\x1a\xaf\x01\n" +
+	"\x06Column\x12\x1a\n" +
+	"\x05label\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x05label\x12\x18\n" +
+	"\x04path\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04path\x12!\n" +
+	"\tlink_path\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\blinkPath\x12L\n" +
+	"\x06format\x18\x04 \x01(\x0e2..holos.console.v1.Capability.ObjectList.FormatB\x04\xe2A\x01\x02R\x06format\"T\n" +
+	"\x06Format\x12\x16\n" +
+	"\x12FORMAT_UNSPECIFIED\x10\x00\x12\x0f\n" +
+	"\vFORMAT_TEXT\x10\x01\x12\x0f\n" +
+	"\vFORMAT_TIME\x10\x02\x12\x10\n" +
+	"\fFORMAT_COUNT\x10\x03\x1a\xcc\x06\n" +
+	"\x04Form\x12\x1d\n" +
+	"\aform_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06formId\x12\x1a\n" +
+	"\x05title\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05title\x12\x1a\n" +
+	"\x05group\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x05group\x12 \n" +
+	"\bresource\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\bresource\x12F\n" +
+	"\x06action\x18\x05 \x01(\x0e2(.holos.console.v1.Capability.Form.ActionB\x04\xe2A\x01\x02R\x06action\x12E\n" +
+	"\x06fields\x18\x06 \x03(\v2'.holos.console.v1.Capability.Form.FieldB\x04\xe2A\x01\x02R\x06fields\x1a\x85\x01\n" +
+	"\x06Choice\x12)\n" +
+	"\fstring_value\x18\x01 \x01(\tB\x04\xe2A\x01\x01H\x00R\vstringValue\x12+\n" +
+	"\rinteger_value\x18\x02 \x01(\x03B\x04\xe2A\x01\x01H\x00R\fintegerValue\x12\x1a\n" +
+	"\x05label\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x05labelB\a\n" +
+	"\x05value\x1a\xef\x01\n" +
+	"\x05Field\x12\x1a\n" +
+	"\x05label\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x05label\x12!\n" +
+	"\thelp_text\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\bhelpText\x12C\n" +
+	"\x05input\x18\x03 \x01(\x0e2'.holos.console.v1.Capability.Form.InputB\x04\xe2A\x01\x02R\x05input\x12\x18\n" +
+	"\x04path\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x04path\x12H\n" +
+	"\achoices\x18\x05 \x03(\v2(.holos.console.v1.Capability.Form.ChoiceB\x04\xe2A\x01\x01R\achoices\"F\n" +
+	"\x06Action\x12\x16\n" +
+	"\x12ACTION_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rACTION_CREATE\x10\x01\x12\x11\n" +
+	"\rACTION_CHANGE\x10\x02\"z\n" +
+	"\x05Input\x12\x15\n" +
+	"\x11INPUT_UNSPECIFIED\x10\x00\x12\x0e\n" +
+	"\n" +
+	"INPUT_TEXT\x10\x01\x12\x10\n" +
+	"\fINPUT_CHOICE\x10\x02\x12\x10\n" +
+	"\fINPUT_NUMBER\x10\x03\x12\x10\n" +
+	"\fINPUT_YES_NO\x10\x04\x12\x14\n" +
+	"\x10INPUT_EMAIL_LIST\x10\x05\"[\n" +
 	"\x06Access\x12\x16\n" +
 	"\x12ACCESS_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vACCESS_OPEN\x10\x01\x12\x12\n" +
@@ -1299,48 +1963,64 @@ func file_holos_console_v1_capability_proto_rawDescGZIP() []byte {
 	return file_holos_console_v1_capability_proto_rawDescData
 }
 
-var file_holos_console_v1_capability_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_holos_console_v1_capability_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_holos_console_v1_capability_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
+var file_holos_console_v1_capability_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_holos_console_v1_capability_proto_goTypes = []any{
-	(Capability_Access)(0),            // 0: holos.console.v1.Capability.Access
-	(Capability_UseMethod)(0),         // 1: holos.console.v1.Capability.UseMethod
-	(Capability_EnabledBy)(0),         // 2: holos.console.v1.Capability.EnabledBy
-	(Capability_OwnerChoice)(0),       // 3: holos.console.v1.Capability.OwnerChoice
-	(Capability_OwnerChoiceReason)(0), // 4: holos.console.v1.Capability.OwnerChoiceReason
-	(Capability_Reason)(0),            // 5: holos.console.v1.Capability.Reason
-	(*Capability)(nil),                // 6: holos.console.v1.Capability
-	(*GetCapabilityRequest)(nil),      // 7: holos.console.v1.GetCapabilityRequest
-	(*ListCapabilitiesRequest)(nil),   // 8: holos.console.v1.ListCapabilitiesRequest
-	(*ListCapabilitiesResponse)(nil),  // 9: holos.console.v1.ListCapabilitiesResponse
-	(*EnableCapabilityRequest)(nil),   // 10: holos.console.v1.EnableCapabilityRequest
-	(*DisableCapabilityRequest)(nil),  // 11: holos.console.v1.DisableCapabilityRequest
-	(*Capability_ProjectStatus)(nil),  // 12: holos.console.v1.Capability.ProjectStatus
-	(*timestamppb.Timestamp)(nil),     // 13: google.protobuf.Timestamp
+	(Capability_Access)(0),               // 0: holos.console.v1.Capability.Access
+	(Capability_UseMethod)(0),            // 1: holos.console.v1.Capability.UseMethod
+	(Capability_EnabledBy)(0),            // 2: holos.console.v1.Capability.EnabledBy
+	(Capability_OwnerChoice)(0),          // 3: holos.console.v1.Capability.OwnerChoice
+	(Capability_OwnerChoiceReason)(0),    // 4: holos.console.v1.Capability.OwnerChoiceReason
+	(Capability_Reason)(0),               // 5: holos.console.v1.Capability.Reason
+	(Capability_ObjectList_Format)(0),    // 6: holos.console.v1.Capability.ObjectList.Format
+	(Capability_Form_Action)(0),          // 7: holos.console.v1.Capability.Form.Action
+	(Capability_Form_Input)(0),           // 8: holos.console.v1.Capability.Form.Input
+	(*Capability)(nil),                   // 9: holos.console.v1.Capability
+	(*GetCapabilityRequest)(nil),         // 10: holos.console.v1.GetCapabilityRequest
+	(*ListCapabilitiesRequest)(nil),      // 11: holos.console.v1.ListCapabilitiesRequest
+	(*ListCapabilitiesResponse)(nil),     // 12: holos.console.v1.ListCapabilitiesResponse
+	(*EnableCapabilityRequest)(nil),      // 13: holos.console.v1.EnableCapabilityRequest
+	(*DisableCapabilityRequest)(nil),     // 14: holos.console.v1.DisableCapabilityRequest
+	(*Capability_ProjectStatus)(nil),     // 15: holos.console.v1.Capability.ProjectStatus
+	(*Capability_ObjectList)(nil),        // 16: holos.console.v1.Capability.ObjectList
+	(*Capability_Form)(nil),              // 17: holos.console.v1.Capability.Form
+	(*Capability_ObjectList_Column)(nil), // 18: holos.console.v1.Capability.ObjectList.Column
+	(*Capability_Form_Choice)(nil),       // 19: holos.console.v1.Capability.Form.Choice
+	(*Capability_Form_Field)(nil),        // 20: holos.console.v1.Capability.Form.Field
+	(*timestamppb.Timestamp)(nil),        // 21: google.protobuf.Timestamp
 }
 var file_holos_console_v1_capability_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Capability.access:type_name -> holos.console.v1.Capability.Access
 	1,  // 1: holos.console.v1.Capability.use_method:type_name -> holos.console.v1.Capability.UseMethod
-	13, // 2: holos.console.v1.Capability.report_time:type_name -> google.protobuf.Timestamp
-	13, // 3: holos.console.v1.Capability.delete_time:type_name -> google.protobuf.Timestamp
-	12, // 4: holos.console.v1.Capability.project_status:type_name -> holos.console.v1.Capability.ProjectStatus
-	6,  // 5: holos.console.v1.ListCapabilitiesResponse.capabilities:type_name -> holos.console.v1.Capability
-	5,  // 6: holos.console.v1.Capability.ProjectStatus.reasons:type_name -> holos.console.v1.Capability.Reason
-	2,  // 7: holos.console.v1.Capability.ProjectStatus.enabled_by:type_name -> holos.console.v1.Capability.EnabledBy
-	3,  // 8: holos.console.v1.Capability.ProjectStatus.owner_choice:type_name -> holos.console.v1.Capability.OwnerChoice
-	4,  // 9: holos.console.v1.Capability.ProjectStatus.owner_choice_reason:type_name -> holos.console.v1.Capability.OwnerChoiceReason
-	7,  // 10: holos.console.v1.CapabilityService.GetCapability:input_type -> holos.console.v1.GetCapabilityRequest
-	8,  // 11: holos.console.v1.CapabilityService.ListCapabilities:input_type -> holos.console.v1.ListCapabilitiesRequest
-	10, // 12: holos.console.v1.CapabilityService.EnableCapability:input_type -> holos.console.v1.EnableCapabilityRequest
-	11, // 13: holos.console.v1.CapabilityService.DisableCapability:input_type -> holos.console.v1.DisableCapabilityRequest
-	6,  // 14: holos.console.v1.CapabilityService.GetCapability:output_type -> holos.console.v1.Capability
-	9,  // 15: holos.console.v1.CapabilityService.ListCapabilities:output_type -> holos.console.v1.ListCapabilitiesResponse
-	6,  // 16: holos.console.v1.CapabilityService.EnableCapability:output_type -> holos.console.v1.Capability
-	6,  // 17: holos.console.v1.CapabilityService.DisableCapability:output_type -> holos.console.v1.Capability
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	21, // 2: holos.console.v1.Capability.report_time:type_name -> google.protobuf.Timestamp
+	21, // 3: holos.console.v1.Capability.delete_time:type_name -> google.protobuf.Timestamp
+	15, // 4: holos.console.v1.Capability.project_status:type_name -> holos.console.v1.Capability.ProjectStatus
+	16, // 5: holos.console.v1.Capability.lists:type_name -> holos.console.v1.Capability.ObjectList
+	17, // 6: holos.console.v1.Capability.forms:type_name -> holos.console.v1.Capability.Form
+	9,  // 7: holos.console.v1.ListCapabilitiesResponse.capabilities:type_name -> holos.console.v1.Capability
+	5,  // 8: holos.console.v1.Capability.ProjectStatus.reasons:type_name -> holos.console.v1.Capability.Reason
+	2,  // 9: holos.console.v1.Capability.ProjectStatus.enabled_by:type_name -> holos.console.v1.Capability.EnabledBy
+	3,  // 10: holos.console.v1.Capability.ProjectStatus.owner_choice:type_name -> holos.console.v1.Capability.OwnerChoice
+	4,  // 11: holos.console.v1.Capability.ProjectStatus.owner_choice_reason:type_name -> holos.console.v1.Capability.OwnerChoiceReason
+	18, // 12: holos.console.v1.Capability.ObjectList.columns:type_name -> holos.console.v1.Capability.ObjectList.Column
+	7,  // 13: holos.console.v1.Capability.Form.action:type_name -> holos.console.v1.Capability.Form.Action
+	20, // 14: holos.console.v1.Capability.Form.fields:type_name -> holos.console.v1.Capability.Form.Field
+	6,  // 15: holos.console.v1.Capability.ObjectList.Column.format:type_name -> holos.console.v1.Capability.ObjectList.Format
+	8,  // 16: holos.console.v1.Capability.Form.Field.input:type_name -> holos.console.v1.Capability.Form.Input
+	19, // 17: holos.console.v1.Capability.Form.Field.choices:type_name -> holos.console.v1.Capability.Form.Choice
+	10, // 18: holos.console.v1.CapabilityService.GetCapability:input_type -> holos.console.v1.GetCapabilityRequest
+	11, // 19: holos.console.v1.CapabilityService.ListCapabilities:input_type -> holos.console.v1.ListCapabilitiesRequest
+	13, // 20: holos.console.v1.CapabilityService.EnableCapability:input_type -> holos.console.v1.EnableCapabilityRequest
+	14, // 21: holos.console.v1.CapabilityService.DisableCapability:input_type -> holos.console.v1.DisableCapabilityRequest
+	9,  // 22: holos.console.v1.CapabilityService.GetCapability:output_type -> holos.console.v1.Capability
+	12, // 23: holos.console.v1.CapabilityService.ListCapabilities:output_type -> holos.console.v1.ListCapabilitiesResponse
+	9,  // 24: holos.console.v1.CapabilityService.EnableCapability:output_type -> holos.console.v1.Capability
+	9,  // 25: holos.console.v1.CapabilityService.DisableCapability:output_type -> holos.console.v1.Capability
+	22, // [22:26] is the sub-list for method output_type
+	18, // [18:22] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_capability_proto_init() }
@@ -1348,13 +2028,17 @@ func file_holos_console_v1_capability_proto_init() {
 	if File_holos_console_v1_capability_proto != nil {
 		return
 	}
+	file_holos_console_v1_capability_proto_msgTypes[10].OneofWrappers = []any{
+		(*Capability_Form_Choice_StringValue)(nil),
+		(*Capability_Form_Choice_IntegerValue)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_capability_proto_rawDesc), len(file_holos_console_v1_capability_proto_rawDesc)),
-			NumEnums:      6,
-			NumMessages:   7,
+			NumEnums:      9,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
