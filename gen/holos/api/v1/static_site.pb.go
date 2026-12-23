@@ -127,7 +127,8 @@ type StaticSite struct {
 	// The email addresses of the people who can open this site besides the
 	// members of its project, in lower case. The members are not listed.
 	// AddStaticSiteViewer and RemoveStaticSiteViewer change it, one person at
-	// a time, and no other method does.
+	// a time, and no other method does. A person whose access has ended is not
+	// in it.
 	Viewers []string `protobuf:"bytes,7,rep,name=viewers,proto3" json:"viewers,omitempty"`
 	// When the site was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
@@ -135,9 +136,12 @@ type StaticSite struct {
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// A checksum of the site's current state. An upload or a delete can name
 	// it so that it fails if the site changed in the meantime.
-	Etag          string `protobuf:"bytes,10,opt,name=etag,proto3" json:"etag,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Etag string `protobuf:"bytes,10,opt,name=etag,proto3" json:"etag,omitempty"`
+	// The people in `viewers` whose access ends by itself, and when. A person in
+	// `viewers` who is not here can open the site until they are removed.
+	TemporaryViewers []*StaticSite_TemporaryViewer `protobuf:"bytes,11,rep,name=temporary_viewers,json=temporaryViewers,proto3" json:"temporary_viewers,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *StaticSite) Reset() {
@@ -238,6 +242,13 @@ func (x *StaticSite) GetEtag() string {
 		return x.Etag
 	}
 	return ""
+}
+
+func (x *StaticSite) GetTemporaryViewers() []*StaticSite_TemporaryViewer {
+	if x != nil {
+		return x.TemporaryViewers
+	}
+	return nil
 }
 
 // The request of StaticSiteService.GetStaticSite.
@@ -677,7 +688,14 @@ type AddStaticSiteViewerRequest struct {
 	// The email address of the one person to add, such as `alice@example.com`.
 	// The case of its letters does not matter. A pattern, or a domain alone,
 	// is refused with INVALID_ARGUMENT.
-	Viewer        string `protobuf:"bytes,2,opt,name=viewer,proto3" json:"viewer,omitempty"`
+	Viewer string `protobuf:"bytes,2,opt,name=viewer,proto3" json:"viewer,omitempty"`
+	// When the person's access ends, such as `2027-01-15T17:00:00-08:00`. Unset
+	// means that it does not end by itself. "Until Friday" includes Friday, so
+	// use the end of that day in the time zone of the person who shares the site.
+	// For a time from now, such as "for two hours", look up what time it is
+	// first. A time that has passed is refused with INVALID_ARGUMENT, and the
+	// message says what time it is.
+	ExpireTime    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -724,6 +742,13 @@ func (x *AddStaticSiteViewerRequest) GetViewer() string {
 		return x.Viewer
 	}
 	return ""
+}
+
+func (x *AddStaticSiteViewerRequest) GetExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpireTime
+	}
+	return nil
 }
 
 // The request of StaticSiteService.RemoveStaticSiteViewer.
@@ -871,6 +896,62 @@ func (x *StaticSite_PublishedPage) GetFileCount() int32 {
 	return 0
 }
 
+// TemporaryViewer is a person who can open the site until a time.
+type StaticSite_TemporaryViewer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The email address of the person, as `viewers` has it.
+	Viewer string `protobuf:"bytes,1,opt,name=viewer,proto3" json:"viewer,omitempty"`
+	// When the person's access ends. From then on they cannot open the site,
+	// unless they are a member of its project.
+	ExpireTime    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StaticSite_TemporaryViewer) Reset() {
+	*x = StaticSite_TemporaryViewer{}
+	mi := &file_holos_api_v1_static_site_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StaticSite_TemporaryViewer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StaticSite_TemporaryViewer) ProtoMessage() {}
+
+func (x *StaticSite_TemporaryViewer) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_api_v1_static_site_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StaticSite_TemporaryViewer.ProtoReflect.Descriptor instead.
+func (*StaticSite_TemporaryViewer) Descriptor() ([]byte, []int) {
+	return file_holos_api_v1_static_site_proto_rawDescGZIP(), []int{0, 1}
+}
+
+func (x *StaticSite_TemporaryViewer) GetViewer() string {
+	if x != nil {
+		return x.Viewer
+	}
+	return ""
+}
+
+func (x *StaticSite_TemporaryViewer) GetExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpireTime
+	}
+	return nil
+}
+
 // File is one file of a site.
 type UploadStaticSiteRequest_File struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -886,7 +967,7 @@ type UploadStaticSiteRequest_File struct {
 
 func (x *UploadStaticSiteRequest_File) Reset() {
 	*x = UploadStaticSiteRequest_File{}
-	mi := &file_holos_api_v1_static_site_proto_msgTypes[11]
+	mi := &file_holos_api_v1_static_site_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -898,7 +979,7 @@ func (x *UploadStaticSiteRequest_File) String() string {
 func (*UploadStaticSiteRequest_File) ProtoMessage() {}
 
 func (x *UploadStaticSiteRequest_File) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_api_v1_static_site_proto_msgTypes[11]
+	mi := &file_holos_api_v1_static_site_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -932,7 +1013,7 @@ var File_holos_api_v1_static_site_proto protoreflect.FileDescriptor
 
 const file_holos_api_v1_static_site_proto_rawDesc = "" +
 	"\n" +
-	"\x1eholos/api/v1/static_site.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8d\a\n" +
+	"\x1eholos/api/v1/static_site.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xde\b\n" +
 	"\n" +
 	"StaticSite\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1e\n" +
@@ -947,7 +1028,8 @@ const file_holos_api_v1_static_site_proto_rawDesc = "" +
 	"\vupdate_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12\x18\n" +
 	"\x04etag\x18\n" +
-	" \x01(\tB\x04\xe2A\x01\x01R\x04etag\x1a\xe0\x01\n" +
+	" \x01(\tB\x04\xe2A\x01\x01R\x04etag\x12[\n" +
+	"\x11temporary_viewers\x18\v \x03(\v2(.holos.api.v1.StaticSite.TemporaryViewerB\x04\xe2A\x01\x03R\x10temporaryViewers\x1a\xe0\x01\n" +
 	"\rPublishedPage\x12#\n" +
 	"\n" +
 	"size_bytes\x18\x01 \x01(\x03B\x04\xe2A\x01\x03R\tsizeBytes\x12\x1c\n" +
@@ -955,7 +1037,11 @@ const file_holos_api_v1_static_site_proto_rawDesc = "" +
 	"\tpublisher\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\tpublisher\x12C\n" +
 	"\fpublish_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vpublishTime\x12#\n" +
 	"\n" +
-	"file_count\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\tfileCount\"j\n" +
+	"file_count\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\tfileCount\x1ar\n" +
+	"\x0fTemporaryViewer\x12\x1c\n" +
+	"\x06viewer\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06viewer\x12A\n" +
+	"\vexpire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"expireTime\"j\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10STATE_PUBLISHING\x10\x01\x12\x0e\n" +
@@ -995,11 +1081,13 @@ const file_holos_api_v1_static_site_proto_rawDesc = "" +
 	"\x17DeleteStaticSiteRequest\x125\n" +
 	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
 	"\x18api.holos.run/StaticSiteR\x04name\x12\x18\n" +
-	"\x04etag\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x04etag\"q\n" +
+	"\x04etag\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x04etag\"\xb4\x01\n" +
 	"\x1aAddStaticSiteViewerRequest\x125\n" +
 	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
 	"\x18api.holos.run/StaticSiteR\x04name\x12\x1c\n" +
-	"\x06viewer\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x06viewer\"t\n" +
+	"\x06viewer\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x06viewer\x12A\n" +
+	"\vexpire_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\n" +
+	"expireTime\"t\n" +
 	"\x1dRemoveStaticSiteViewerRequest\x125\n" +
 	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
 	"\x18api.holos.run/StaticSiteR\x04name\x12\x1c\n" +
@@ -1028,7 +1116,7 @@ func file_holos_api_v1_static_site_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_api_v1_static_site_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_holos_api_v1_static_site_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_holos_api_v1_static_site_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_holos_api_v1_static_site_proto_goTypes = []any{
 	(StaticSite_State)(0),                 // 0: holos.api.v1.StaticSite.State
 	(*StaticSite)(nil),                    // 1: holos.api.v1.StaticSite
@@ -1042,38 +1130,42 @@ var file_holos_api_v1_static_site_proto_goTypes = []any{
 	(*AddStaticSiteViewerRequest)(nil),    // 9: holos.api.v1.AddStaticSiteViewerRequest
 	(*RemoveStaticSiteViewerRequest)(nil), // 10: holos.api.v1.RemoveStaticSiteViewerRequest
 	(*StaticSite_PublishedPage)(nil),      // 11: holos.api.v1.StaticSite.PublishedPage
-	(*UploadStaticSiteRequest_File)(nil),  // 12: holos.api.v1.UploadStaticSiteRequest.File
-	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                 // 14: google.protobuf.Empty
+	(*StaticSite_TemporaryViewer)(nil),    // 12: holos.api.v1.StaticSite.TemporaryViewer
+	(*UploadStaticSiteRequest_File)(nil),  // 13: holos.api.v1.UploadStaticSiteRequest.File
+	(*timestamppb.Timestamp)(nil),         // 14: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                 // 15: google.protobuf.Empty
 }
 var file_holos_api_v1_static_site_proto_depIdxs = []int32{
 	0,  // 0: holos.api.v1.StaticSite.state:type_name -> holos.api.v1.StaticSite.State
 	11, // 1: holos.api.v1.StaticSite.published_page:type_name -> holos.api.v1.StaticSite.PublishedPage
-	13, // 2: holos.api.v1.StaticSite.create_time:type_name -> google.protobuf.Timestamp
-	13, // 3: holos.api.v1.StaticSite.update_time:type_name -> google.protobuf.Timestamp
-	1,  // 4: holos.api.v1.ListStaticSitesResponse.static_sites:type_name -> holos.api.v1.StaticSite
-	13, // 5: holos.api.v1.StartStaticSiteUploadResponse.expire_time:type_name -> google.protobuf.Timestamp
-	12, // 6: holos.api.v1.UploadStaticSiteRequest.files:type_name -> holos.api.v1.UploadStaticSiteRequest.File
-	13, // 7: holos.api.v1.StaticSite.PublishedPage.publish_time:type_name -> google.protobuf.Timestamp
-	2,  // 8: holos.api.v1.StaticSiteService.GetStaticSite:input_type -> holos.api.v1.GetStaticSiteRequest
-	3,  // 9: holos.api.v1.StaticSiteService.ListStaticSites:input_type -> holos.api.v1.ListStaticSitesRequest
-	5,  // 10: holos.api.v1.StaticSiteService.StartStaticSiteUpload:input_type -> holos.api.v1.StartStaticSiteUploadRequest
-	8,  // 11: holos.api.v1.StaticSiteService.DeleteStaticSite:input_type -> holos.api.v1.DeleteStaticSiteRequest
-	9,  // 12: holos.api.v1.StaticSiteService.AddStaticSiteViewer:input_type -> holos.api.v1.AddStaticSiteViewerRequest
-	10, // 13: holos.api.v1.StaticSiteService.RemoveStaticSiteViewer:input_type -> holos.api.v1.RemoveStaticSiteViewerRequest
-	7,  // 14: holos.api.v1.StaticSiteUploadService.UploadStaticSite:input_type -> holos.api.v1.UploadStaticSiteRequest
-	1,  // 15: holos.api.v1.StaticSiteService.GetStaticSite:output_type -> holos.api.v1.StaticSite
-	4,  // 16: holos.api.v1.StaticSiteService.ListStaticSites:output_type -> holos.api.v1.ListStaticSitesResponse
-	6,  // 17: holos.api.v1.StaticSiteService.StartStaticSiteUpload:output_type -> holos.api.v1.StartStaticSiteUploadResponse
-	14, // 18: holos.api.v1.StaticSiteService.DeleteStaticSite:output_type -> google.protobuf.Empty
-	1,  // 19: holos.api.v1.StaticSiteService.AddStaticSiteViewer:output_type -> holos.api.v1.StaticSite
-	1,  // 20: holos.api.v1.StaticSiteService.RemoveStaticSiteViewer:output_type -> holos.api.v1.StaticSite
-	1,  // 21: holos.api.v1.StaticSiteUploadService.UploadStaticSite:output_type -> holos.api.v1.StaticSite
-	15, // [15:22] is the sub-list for method output_type
-	8,  // [8:15] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	14, // 2: holos.api.v1.StaticSite.create_time:type_name -> google.protobuf.Timestamp
+	14, // 3: holos.api.v1.StaticSite.update_time:type_name -> google.protobuf.Timestamp
+	12, // 4: holos.api.v1.StaticSite.temporary_viewers:type_name -> holos.api.v1.StaticSite.TemporaryViewer
+	1,  // 5: holos.api.v1.ListStaticSitesResponse.static_sites:type_name -> holos.api.v1.StaticSite
+	14, // 6: holos.api.v1.StartStaticSiteUploadResponse.expire_time:type_name -> google.protobuf.Timestamp
+	13, // 7: holos.api.v1.UploadStaticSiteRequest.files:type_name -> holos.api.v1.UploadStaticSiteRequest.File
+	14, // 8: holos.api.v1.AddStaticSiteViewerRequest.expire_time:type_name -> google.protobuf.Timestamp
+	14, // 9: holos.api.v1.StaticSite.PublishedPage.publish_time:type_name -> google.protobuf.Timestamp
+	14, // 10: holos.api.v1.StaticSite.TemporaryViewer.expire_time:type_name -> google.protobuf.Timestamp
+	2,  // 11: holos.api.v1.StaticSiteService.GetStaticSite:input_type -> holos.api.v1.GetStaticSiteRequest
+	3,  // 12: holos.api.v1.StaticSiteService.ListStaticSites:input_type -> holos.api.v1.ListStaticSitesRequest
+	5,  // 13: holos.api.v1.StaticSiteService.StartStaticSiteUpload:input_type -> holos.api.v1.StartStaticSiteUploadRequest
+	8,  // 14: holos.api.v1.StaticSiteService.DeleteStaticSite:input_type -> holos.api.v1.DeleteStaticSiteRequest
+	9,  // 15: holos.api.v1.StaticSiteService.AddStaticSiteViewer:input_type -> holos.api.v1.AddStaticSiteViewerRequest
+	10, // 16: holos.api.v1.StaticSiteService.RemoveStaticSiteViewer:input_type -> holos.api.v1.RemoveStaticSiteViewerRequest
+	7,  // 17: holos.api.v1.StaticSiteUploadService.UploadStaticSite:input_type -> holos.api.v1.UploadStaticSiteRequest
+	1,  // 18: holos.api.v1.StaticSiteService.GetStaticSite:output_type -> holos.api.v1.StaticSite
+	4,  // 19: holos.api.v1.StaticSiteService.ListStaticSites:output_type -> holos.api.v1.ListStaticSitesResponse
+	6,  // 20: holos.api.v1.StaticSiteService.StartStaticSiteUpload:output_type -> holos.api.v1.StartStaticSiteUploadResponse
+	15, // 21: holos.api.v1.StaticSiteService.DeleteStaticSite:output_type -> google.protobuf.Empty
+	1,  // 22: holos.api.v1.StaticSiteService.AddStaticSiteViewer:output_type -> holos.api.v1.StaticSite
+	1,  // 23: holos.api.v1.StaticSiteService.RemoveStaticSiteViewer:output_type -> holos.api.v1.StaticSite
+	1,  // 24: holos.api.v1.StaticSiteUploadService.UploadStaticSite:output_type -> holos.api.v1.StaticSite
+	18, // [18:25] is the sub-list for method output_type
+	11, // [11:18] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_holos_api_v1_static_site_proto_init() }
@@ -1087,7 +1179,7 @@ func file_holos_api_v1_static_site_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_api_v1_static_site_proto_rawDesc), len(file_holos_api_v1_static_site_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
