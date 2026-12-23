@@ -999,22 +999,23 @@ type CapabilityReport_ReportedCapability struct {
 	Enforced bool `protobuf:"varint,11,opt,name=enforced,proto3" json:"enforced,omitempty"`
 	// The reason of the condition `Enforced`, as for ready_reason.
 	EnforcedReason string `protobuf:"bytes,12,opt,name=enforced_reason,json=enforcedReason,proto3" json:"enforced_reason,omitempty"`
-	// The IDs of the console projects it is available to, sorted: the
-	// entries of the object's list that name a project the broker manages.
-	// Set only when access is ACCESS_LIMITED, and ignored otherwise. Empty
-	// means no console project.
+	// The IDs of the projects it is available to, sorted: the entries of the
+	// object's list that name a project the broker manages, or one claimed in
+	// Git that the broker reports in its GitProjectsReport. Set only when
+	// access is ACCESS_LIMITED, and ignored otherwise. Empty means none of
+	// those.
 	AvailableProjects []string `protobuf:"bytes,13,rep,name=available_projects,json=availableProjects,proto3" json:"available_projects,omitempty"`
-	// How many entries of that list name no project the broker manages: a
-	// project claimed in Git, or an ID that is mistyped. Only the number is
-	// reported, not the entries.
+	// How many entries of that list name no such project: an ID that is
+	// mistyped, or a project claimed in Git when the platform team withholds
+	// those. Only the number is reported, not the entries.
 	UnknownAvailableProjectCount int32 `protobuf:"varint,14,opt,name=unknown_available_project_count,json=unknownAvailableProjectCount,proto3" json:"unknown_available_project_count,omitempty"`
-	// The IDs of the console projects the platform team enables it for,
-	// sorted, from the object's other list. Set only when enabled_by_default
+	// The IDs of the projects the platform team enables it for, of the same
+	// two kinds, sorted, from the object's other list. Set only when enabled_by_default
 	// is false, and ignored otherwise. It makes nothing available: a project
 	// that is here and not in available_projects of a limited capability
 	// does not have it.
 	EnabledProjects []string `protobuf:"bytes,15,rep,name=enabled_projects,json=enabledProjects,proto3" json:"enabled_projects,omitempty"`
-	// How many entries of that list name no project the broker manages.
+	// How many entries of that list name no such project.
 	UnknownEnabledProjectCount int32 `protobuf:"varint,16,opt,name=unknown_enabled_project_count,json=unknownEnabledProjectCount,proto3" json:"unknown_enabled_project_count,omitempty"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache

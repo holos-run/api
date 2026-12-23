@@ -526,6 +526,13 @@ message ClaimPolicy {
   // `holos.run/description`. False for a broker from before them. The
   // console leaves both out of the owner change it signs for such a broker.
   bool project_details = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the broker takes the capabilities that an owner of a project
+  // enabled, and keeps them on the project's namespace, as the annotation
+  // `holos.run/enabled-capabilities`. False for a broker from before them. The
+  // console leaves them out of the owner change it signs for such a broker,
+  // so a choice waits until the broker is updated.
+  bool project_capabilities = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

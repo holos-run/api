@@ -205,6 +205,127 @@ func (Capability_EnabledBy) EnumDescriptor() ([]byte, []int) {
 	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 2}
 }
 
+// OwnerChoice is what the owners of a project chose for a capability, and
+// whether the cluster has the choice.
+type Capability_OwnerChoice int32
+
+const (
+	// No owner enabled the capability.
+	Capability_OWNER_CHOICE_UNSPECIFIED Capability_OwnerChoice = 0
+	// An owner enabled it, and the cluster has not said that it has the
+	// choice.
+	Capability_OWNER_CHOICE_TURNING_ON Capability_OwnerChoice = 1
+	// An owner enabled it, and the cluster has the choice.
+	Capability_OWNER_CHOICE_ON Capability_OwnerChoice = 2
+	// An owner turned it off, and the cluster has not said that it has the
+	// choice, so the project can still use it.
+	Capability_OWNER_CHOICE_TURNING_OFF Capability_OwnerChoice = 3
+)
+
+// Enum value maps for Capability_OwnerChoice.
+var (
+	Capability_OwnerChoice_name = map[int32]string{
+		0: "OWNER_CHOICE_UNSPECIFIED",
+		1: "OWNER_CHOICE_TURNING_ON",
+		2: "OWNER_CHOICE_ON",
+		3: "OWNER_CHOICE_TURNING_OFF",
+	}
+	Capability_OwnerChoice_value = map[string]int32{
+		"OWNER_CHOICE_UNSPECIFIED": 0,
+		"OWNER_CHOICE_TURNING_ON":  1,
+		"OWNER_CHOICE_ON":          2,
+		"OWNER_CHOICE_TURNING_OFF": 3,
+	}
+)
+
+func (x Capability_OwnerChoice) Enum() *Capability_OwnerChoice {
+	p := new(Capability_OwnerChoice)
+	*p = x
+	return p
+}
+
+func (x Capability_OwnerChoice) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Capability_OwnerChoice) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_capability_proto_enumTypes[3].Descriptor()
+}
+
+func (Capability_OwnerChoice) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_capability_proto_enumTypes[3]
+}
+
+func (x Capability_OwnerChoice) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Capability_OwnerChoice.Descriptor instead.
+func (Capability_OwnerChoice) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 3}
+}
+
+// OwnerChoiceReason says why a choice of an owner is not on the cluster yet.
+type Capability_OwnerChoiceReason int32
+
+const (
+	// Nothing but time: the cluster is expected to answer within seconds.
+	Capability_OWNER_CHOICE_REASON_UNSPECIFIED Capability_OwnerChoiceReason = 0
+	// The cluster's broker is not connected. The cluster takes the choice when
+	// it is back.
+	Capability_OWNER_CHOICE_REASON_BROKER_SILENT Capability_OwnerChoiceReason = 1
+	// The cluster's broker is too old to take the choice:
+	// ClaimPolicy.project_capabilities is false. It takes the choice once the
+	// platform team updates it.
+	Capability_OWNER_CHOICE_REASON_BROKER_TOO_OLD Capability_OwnerChoiceReason = 2
+	// The cluster answered and does not have the choice: it refused it, or its
+	// platform is too old to keep it. Ask the platform team.
+	Capability_OWNER_CHOICE_REASON_NOT_TAKEN Capability_OwnerChoiceReason = 3
+)
+
+// Enum value maps for Capability_OwnerChoiceReason.
+var (
+	Capability_OwnerChoiceReason_name = map[int32]string{
+		0: "OWNER_CHOICE_REASON_UNSPECIFIED",
+		1: "OWNER_CHOICE_REASON_BROKER_SILENT",
+		2: "OWNER_CHOICE_REASON_BROKER_TOO_OLD",
+		3: "OWNER_CHOICE_REASON_NOT_TAKEN",
+	}
+	Capability_OwnerChoiceReason_value = map[string]int32{
+		"OWNER_CHOICE_REASON_UNSPECIFIED":    0,
+		"OWNER_CHOICE_REASON_BROKER_SILENT":  1,
+		"OWNER_CHOICE_REASON_BROKER_TOO_OLD": 2,
+		"OWNER_CHOICE_REASON_NOT_TAKEN":      3,
+	}
+)
+
+func (x Capability_OwnerChoiceReason) Enum() *Capability_OwnerChoiceReason {
+	p := new(Capability_OwnerChoiceReason)
+	*p = x
+	return p
+}
+
+func (x Capability_OwnerChoiceReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Capability_OwnerChoiceReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_v1_capability_proto_enumTypes[4].Descriptor()
+}
+
+func (Capability_OwnerChoiceReason) Type() protoreflect.EnumType {
+	return &file_holos_console_v1_capability_proto_enumTypes[4]
+}
+
+func (x Capability_OwnerChoiceReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Capability_OwnerChoiceReason.Descriptor instead.
+func (Capability_OwnerChoiceReason) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 4}
+}
+
 // Reason says why a project cannot use a capability on a cluster, or what
 // it needs to use it. Each has a next step for the person.
 //
@@ -299,11 +420,11 @@ func (x Capability_Reason) String() string {
 }
 
 func (Capability_Reason) Descriptor() protoreflect.EnumDescriptor {
-	return file_holos_console_v1_capability_proto_enumTypes[3].Descriptor()
+	return file_holos_console_v1_capability_proto_enumTypes[5].Descriptor()
 }
 
 func (Capability_Reason) Type() protoreflect.EnumType {
-	return &file_holos_console_v1_capability_proto_enumTypes[3]
+	return &file_holos_console_v1_capability_proto_enumTypes[5]
 }
 
 func (x Capability_Reason) Number() protoreflect.EnumNumber {
@@ -312,7 +433,7 @@ func (x Capability_Reason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Capability_Reason.Descriptor instead.
 func (Capability_Reason) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 3}
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{0, 5}
 }
 
 // Capability is something a cluster offers to its projects, such as static
@@ -367,16 +488,18 @@ type Capability struct {
 	Enforced bool `protobuf:"varint,11,opt,name=enforced,proto3" json:"enforced,omitempty"`
 	// One word that says why enforced is true or false, as for ready_reason.
 	EnforcedReason string `protobuf:"bytes,12,opt,name=enforced_reason,json=enforcedReason,proto3" json:"enforced_reason,omitempty"`
-	// How many console projects on the cluster it is available to.
+	// How many projects on the cluster it is available to: the projects that the
+	// broker manages, and the projects claimed in Git that it reports.
 	AvailableProjectCount int32 `protobuf:"varint,13,opt,name=available_project_count,json=availableProjectCount,proto3" json:"available_project_count,omitempty"`
-	// How many console projects on the cluster have it enabled.
+	// How many of those projects have it enabled.
 	EnabledProjectCount int32 `protobuf:"varint,14,opt,name=enabled_project_count,json=enabledProjectCount,proto3" json:"enabled_project_count,omitempty"`
 	// How many entries of the list of projects it is available to name no
-	// project that the cluster's broker manages: a project claimed in Git, or
-	// an ID that is mistyped. 0 unless access is ACCESS_LIMITED.
+	// project that the console knows on the cluster: an ID that is mistyped, or
+	// a project claimed in Git on a cluster whose broker does not report those.
+	// 0 unless access is ACCESS_LIMITED.
 	UnknownAvailableProjectCount int32 `protobuf:"varint,15,opt,name=unknown_available_project_count,json=unknownAvailableProjectCount,proto3" json:"unknown_available_project_count,omitempty"`
 	// How many entries of the platform team's list of projects to enable it
-	// for name no project that the cluster's broker manages. 0 when
+	// for name no project that the console knows on the cluster. 0 when
 	// enabled_by_default is true.
 	UnknownEnabledProjectCount int32 `protobuf:"varint,16,opt,name=unknown_enabled_project_count,json=unknownEnabledProjectCount,proto3" json:"unknown_enabled_project_count,omitempty"`
 	// When the broker made the report this comes from, by the broker's clock.
@@ -641,6 +764,10 @@ type ListCapabilitiesRequest struct {
 	// It selects nothing: capabilities it cannot use are listed too, with the
 	// reasons.
 	//
+	// For a project claimed in Git it is the project's name, such as
+	// `organizations/my-organization/clusters/dev-east/gitProjects/checkout`,
+	// and the parent must be the cluster of that name.
+	//
 	// (-- api-linter: core::0132::request-unknown-fields=disabled
 	// aip.dev/not-precedent: The answer for a project is a view of each
 	// capability, and a capability is not a child of a project. --)
@@ -796,11 +923,131 @@ func (x *ListCapabilitiesResponse) GetTotalSize() int32 {
 	return 0
 }
 
+// The request of CapabilityService.EnableCapability.
+type EnableCapabilityRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the capability, such as
+	// `organizations/my-organization/clusters/dev-east/capabilities/static-sites`.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The project to enable it for, such as `projects/checkout`. For a project
+	// claimed in Git it is the project's name, such as
+	// `organizations/my-organization/clusters/dev-east/gitProjects/checkout`, on
+	// the cluster of the capability.
+	Project       string `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnableCapabilityRequest) Reset() {
+	*x = EnableCapabilityRequest{}
+	mi := &file_holos_console_v1_capability_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnableCapabilityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnableCapabilityRequest) ProtoMessage() {}
+
+func (x *EnableCapabilityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_capability_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnableCapabilityRequest.ProtoReflect.Descriptor instead.
+func (*EnableCapabilityRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *EnableCapabilityRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EnableCapabilityRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+// The request of CapabilityService.DisableCapability.
+type DisableCapabilityRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource name of the capability, such as
+	// `organizations/my-organization/clusters/dev-east/capabilities/static-sites`.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The project to turn it off for, such as `projects/checkout`. For a project
+	// claimed in Git it is the project's name, such as
+	// `organizations/my-organization/clusters/dev-east/gitProjects/checkout`, on
+	// the cluster of the capability.
+	Project       string `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisableCapabilityRequest) Reset() {
+	*x = DisableCapabilityRequest{}
+	mi := &file_holos_console_v1_capability_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisableCapabilityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisableCapabilityRequest) ProtoMessage() {}
+
+func (x *DisableCapabilityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_capability_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisableCapabilityRequest.ProtoReflect.Descriptor instead.
+func (*DisableCapabilityRequest) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_capability_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DisableCapabilityRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DisableCapabilityRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
 // ProjectStatus says whether one project can use the capability on the
 // cluster, as of the last report.
 type Capability_ProjectStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The project the status is about, such as `projects/checkout`.
+	// The project the status is about, such as `projects/checkout`, or for a
+	// project claimed in Git
+	// `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
 	Project string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
 	// Whether the project can use the capability now, to make and change
 	// things: it is offered, ready, available to the project and enabled for
@@ -823,14 +1070,21 @@ type Capability_ProjectStatus struct {
 	Enabled bool `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// Who enabled it for the project. When more than one did, the platform
 	// team comes before an owner. Unset when enabled is false.
-	EnabledBy     Capability_EnabledBy `protobuf:"varint,6,opt,name=enabled_by,json=enabledBy,proto3,enum=holos.console.v1.Capability_EnabledBy" json:"enabled_by,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	EnabledBy Capability_EnabledBy `protobuf:"varint,6,opt,name=enabled_by,json=enabledBy,proto3,enum=holos.console.v1.Capability_EnabledBy" json:"enabled_by,omitempty"`
+	// What the owners of the project chose, on this cluster. An owner can
+	// enable the capability when it is available and not enabled, and turn it
+	// off when this is OWNER_CHOICE_TURNING_ON or OWNER_CHOICE_ON.
+	OwnerChoice Capability_OwnerChoice `protobuf:"varint,7,opt,name=owner_choice,json=ownerChoice,proto3,enum=holos.console.v1.Capability_OwnerChoice" json:"owner_choice,omitempty"`
+	// Why the choice is not on the cluster yet, while owner_choice is
+	// OWNER_CHOICE_TURNING_ON or OWNER_CHOICE_TURNING_OFF.
+	OwnerChoiceReason Capability_OwnerChoiceReason `protobuf:"varint,8,opt,name=owner_choice_reason,json=ownerChoiceReason,proto3,enum=holos.console.v1.Capability_OwnerChoiceReason" json:"owner_choice_reason,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Capability_ProjectStatus) Reset() {
 	*x = Capability_ProjectStatus{}
-	mi := &file_holos_console_v1_capability_proto_msgTypes[4]
+	mi := &file_holos_console_v1_capability_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +1096,7 @@ func (x *Capability_ProjectStatus) String() string {
 func (*Capability_ProjectStatus) ProtoMessage() {}
 
 func (x *Capability_ProjectStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_capability_proto_msgTypes[4]
+	mi := &file_holos_console_v1_capability_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -900,11 +1154,25 @@ func (x *Capability_ProjectStatus) GetEnabledBy() Capability_EnabledBy {
 	return Capability_ENABLED_BY_UNSPECIFIED
 }
 
+func (x *Capability_ProjectStatus) GetOwnerChoice() Capability_OwnerChoice {
+	if x != nil {
+		return x.OwnerChoice
+	}
+	return Capability_OWNER_CHOICE_UNSPECIFIED
+}
+
+func (x *Capability_ProjectStatus) GetOwnerChoiceReason() Capability_OwnerChoiceReason {
+	if x != nil {
+		return x.OwnerChoiceReason
+	}
+	return Capability_OWNER_CHOICE_REASON_UNSPECIFIED
+}
+
 var File_holos_console_v1_capability_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_capability_proto_rawDesc = "" +
 	"\n" +
-	"!holos/console/v1/capability.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\x10\n" +
+	"!holos/console/v1/capability.proto\x12\x10holos.console.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x88\x14\n" +
 	"\n" +
 	"Capability\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12'\n" +
@@ -929,16 +1197,19 @@ const file_holos_console_v1_capability_proto_rawDesc = "" +
 	"reportTime\x12A\n" +
 	"\vdelete_time\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"deleteTime\x12W\n" +
-	"\x0eproject_status\x18\x13 \x01(\v2*.holos.console.v1.Capability.ProjectStatusB\x04\xe2A\x01\x03R\rprojectStatus\x1a\xc1\x02\n" +
-	"\rProjectStatus\x12<\n" +
-	"\aproject\x18\x01 \x01(\tB\"\xe2A\x01\x03\xfaA\x1b\n" +
-	"\x19console.holos.run/ProjectR\aproject\x12\x1c\n" +
+	"\x0eproject_status\x18\x13 \x01(\v2*.holos.console.v1.Capability.ProjectStatusB\x04\xe2A\x01\x03R\rprojectStatus\x1a\xe2\x03\n" +
+	"\rProjectStatus\x12$\n" +
+	"\aproject\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x03\xfaA\x03\n" +
+	"\x01*R\aproject\x12\x1c\n" +
 	"\x06usable\x18\x02 \x01(\bB\x04\xe2A\x01\x03R\x06usable\x12C\n" +
 	"\areasons\x18\x03 \x03(\x0e2#.holos.console.v1.Capability.ReasonB\x04\xe2A\x01\x03R\areasons\x12\"\n" +
 	"\tavailable\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\tavailable\x12\x1e\n" +
 	"\aenabled\x18\x05 \x01(\bB\x04\xe2A\x01\x03R\aenabled\x12K\n" +
 	"\n" +
-	"enabled_by\x18\x06 \x01(\x0e2&.holos.console.v1.Capability.EnabledByB\x04\xe2A\x01\x03R\tenabledBy\"[\n" +
+	"enabled_by\x18\x06 \x01(\x0e2&.holos.console.v1.Capability.EnabledByB\x04\xe2A\x01\x03R\tenabledBy\x12Q\n" +
+	"\fowner_choice\x18\a \x01(\x0e2(.holos.console.v1.Capability.OwnerChoiceB\x04\xe2A\x01\x03R\vownerChoice\x12d\n" +
+	"\x13owner_choice_reason\x18\b \x01(\x0e2..holos.console.v1.Capability.OwnerChoiceReasonB\x04\xe2A\x01\x03R\x11ownerChoiceReason\"[\n" +
 	"\x06Access\x12\x16\n" +
 	"\x12ACCESS_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vACCESS_OPEN\x10\x01\x12\x12\n" +
@@ -952,7 +1223,17 @@ const file_holos_console_v1_capability_proto_rawDesc = "" +
 	"\x16ENABLED_BY_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12ENABLED_BY_DEFAULT\x10\x01\x12\x1c\n" +
 	"\x18ENABLED_BY_PROJECT_OWNER\x10\x02\x12\x1c\n" +
-	"\x18ENABLED_BY_PLATFORM_TEAM\x10\x03\"\xb7\x02\n" +
+	"\x18ENABLED_BY_PLATFORM_TEAM\x10\x03\"{\n" +
+	"\vOwnerChoice\x12\x1c\n" +
+	"\x18OWNER_CHOICE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17OWNER_CHOICE_TURNING_ON\x10\x01\x12\x13\n" +
+	"\x0fOWNER_CHOICE_ON\x10\x02\x12\x1c\n" +
+	"\x18OWNER_CHOICE_TURNING_OFF\x10\x03\"\xaa\x01\n" +
+	"\x11OwnerChoiceReason\x12#\n" +
+	"\x1fOWNER_CHOICE_REASON_UNSPECIFIED\x10\x00\x12%\n" +
+	"!OWNER_CHOICE_REASON_BROKER_SILENT\x10\x01\x12&\n" +
+	"\"OWNER_CHOICE_REASON_BROKER_TOO_OLD\x10\x02\x12!\n" +
+	"\x1dOWNER_CHOICE_REASON_NOT_TAKEN\x10\x03\"\xb7\x02\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18REASON_NO_LONGER_OFFERED\x10\x01\x12\x14\n" +
@@ -970,25 +1251,40 @@ const file_holos_console_v1_capability_proto_rawDesc = "" +
 	"capability\"Q\n" +
 	"\x14GetCapabilityRequest\x129\n" +
 	"\x04name\x18\x01 \x01(\tB%\xe2A\x01\x02\xfaA\x1e\n" +
-	"\x1cconsole.holos.run/CapabilityR\x04name\"\xc1\x02\n" +
+	"\x1cconsole.holos.run/CapabilityR\x04name\"\xa9\x02\n" +
 	"\x17ListCapabilitiesRequest\x12=\n" +
 	"\x06parent\x18\x01 \x01(\tB%\xe2A\x01\x02\xfaA\x1e\x12\x1cconsole.holos.run/CapabilityR\x06parent\x12!\n" +
 	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1c\n" +
 	"\x06filter\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x06filter\x12\x1a\n" +
-	"\x05query\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x05query\x12<\n" +
-	"\aproject\x18\x06 \x01(\tB\"\xe2A\x01\x01\xfaA\x1b\n" +
-	"\x19console.holos.run/ProjectR\aproject\x12'\n" +
+	"\x05query\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x05query\x12$\n" +
+	"\aproject\x18\x06 \x01(\tB\n" +
+	"\xe2A\x01\x01\xfaA\x03\n" +
+	"\x01*R\aproject\x12'\n" +
 	"\fshow_deleted\x18\a \x01(\bB\x04\xe2A\x01\x01R\vshowDeleted\"\xa3\x01\n" +
 	"\x18ListCapabilitiesResponse\x12@\n" +
 	"\fcapabilities\x18\x01 \x03(\v2\x1c.holos.console.v1.CapabilityR\fcapabilities\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1d\n" +
 	"\n" +
-	"total_size\x18\x03 \x01(\x05R\ttotalSize2\xfb\x02\n" +
+	"total_size\x18\x03 \x01(\x05R\ttotalSize\"z\n" +
+	"\x17EnableCapabilityRequest\x129\n" +
+	"\x04name\x18\x01 \x01(\tB%\xe2A\x01\x02\xfaA\x1e\n" +
+	"\x1cconsole.holos.run/CapabilityR\x04name\x12$\n" +
+	"\aproject\x18\x02 \x01(\tB\n" +
+	"\xe2A\x01\x02\xfaA\x03\n" +
+	"\x01*R\aproject\"{\n" +
+	"\x18DisableCapabilityRequest\x129\n" +
+	"\x04name\x18\x01 \x01(\tB%\xe2A\x01\x02\xfaA\x1e\n" +
+	"\x1cconsole.holos.run/CapabilityR\x04name\x12$\n" +
+	"\aproject\x18\x02 \x01(\tB\n" +
+	"\xe2A\x01\x02\xfaA\x03\n" +
+	"\x01*R\aproject2\xe8\x05\n" +
 	"\x11CapabilityService\x12\x9a\x01\n" +
 	"\rGetCapability\x12&.holos.console.v1.GetCapabilityRequest\x1a\x1c.holos.console.v1.Capability\"C\xdaA\x04name\x82\xd3\xe4\x93\x026\x124/v1/{name=organizations/*/clusters/*/capabilities/*}\x12\xb0\x01\n" +
-	"\x10ListCapabilities\x12).holos.console.v1.ListCapabilitiesRequest\x1a*.holos.console.v1.ListCapabilitiesResponse\"E\xdaA\x06parent\x82\xd3\xe4\x93\x026\x124/v1/{parent=organizations/*/clusters/*}/capabilities\x1a\x16\xcaA\x13console.holos.buildBb\n" +
+	"\x10ListCapabilities\x12).holos.console.v1.ListCapabilitiesRequest\x1a*.holos.console.v1.ListCapabilitiesResponse\"E\xdaA\x06parent\x82\xd3\xe4\x93\x026\x124/v1/{parent=organizations/*/clusters/*}/capabilities\x12\xb2\x01\n" +
+	"\x10EnableCapability\x12).holos.console.v1.EnableCapabilityRequest\x1a\x1c.holos.console.v1.Capability\"U\xdaA\fname,project\x82\xd3\xe4\x93\x02@:\x01*\";/v1/{name=organizations/*/clusters/*/capabilities/*}:enable\x12\xb5\x01\n" +
+	"\x11DisableCapability\x12*.holos.console.v1.DisableCapabilityRequest\x1a\x1c.holos.console.v1.Capability\"V\xdaA\fname,project\x82\xd3\xe4\x93\x02A:\x01*\"</v1/{name=organizations/*/clusters/*/capabilities/*}:disable\x1a\x16\xcaA\x13console.holos.buildBb\n" +
 	"\x14run.holos.console.v1B\x0fCapabilityProtoP\x01Z7github.com/holos-run/api/gen/holos/console/v1;consolev1b\x06proto3"
 
 var (
@@ -1003,38 +1299,48 @@ func file_holos_console_v1_capability_proto_rawDescGZIP() []byte {
 	return file_holos_console_v1_capability_proto_rawDescData
 }
 
-var file_holos_console_v1_capability_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_holos_console_v1_capability_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_holos_console_v1_capability_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_holos_console_v1_capability_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_holos_console_v1_capability_proto_goTypes = []any{
-	(Capability_Access)(0),           // 0: holos.console.v1.Capability.Access
-	(Capability_UseMethod)(0),        // 1: holos.console.v1.Capability.UseMethod
-	(Capability_EnabledBy)(0),        // 2: holos.console.v1.Capability.EnabledBy
-	(Capability_Reason)(0),           // 3: holos.console.v1.Capability.Reason
-	(*Capability)(nil),               // 4: holos.console.v1.Capability
-	(*GetCapabilityRequest)(nil),     // 5: holos.console.v1.GetCapabilityRequest
-	(*ListCapabilitiesRequest)(nil),  // 6: holos.console.v1.ListCapabilitiesRequest
-	(*ListCapabilitiesResponse)(nil), // 7: holos.console.v1.ListCapabilitiesResponse
-	(*Capability_ProjectStatus)(nil), // 8: holos.console.v1.Capability.ProjectStatus
-	(*timestamppb.Timestamp)(nil),    // 9: google.protobuf.Timestamp
+	(Capability_Access)(0),            // 0: holos.console.v1.Capability.Access
+	(Capability_UseMethod)(0),         // 1: holos.console.v1.Capability.UseMethod
+	(Capability_EnabledBy)(0),         // 2: holos.console.v1.Capability.EnabledBy
+	(Capability_OwnerChoice)(0),       // 3: holos.console.v1.Capability.OwnerChoice
+	(Capability_OwnerChoiceReason)(0), // 4: holos.console.v1.Capability.OwnerChoiceReason
+	(Capability_Reason)(0),            // 5: holos.console.v1.Capability.Reason
+	(*Capability)(nil),                // 6: holos.console.v1.Capability
+	(*GetCapabilityRequest)(nil),      // 7: holos.console.v1.GetCapabilityRequest
+	(*ListCapabilitiesRequest)(nil),   // 8: holos.console.v1.ListCapabilitiesRequest
+	(*ListCapabilitiesResponse)(nil),  // 9: holos.console.v1.ListCapabilitiesResponse
+	(*EnableCapabilityRequest)(nil),   // 10: holos.console.v1.EnableCapabilityRequest
+	(*DisableCapabilityRequest)(nil),  // 11: holos.console.v1.DisableCapabilityRequest
+	(*Capability_ProjectStatus)(nil),  // 12: holos.console.v1.Capability.ProjectStatus
+	(*timestamppb.Timestamp)(nil),     // 13: google.protobuf.Timestamp
 }
 var file_holos_console_v1_capability_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Capability.access:type_name -> holos.console.v1.Capability.Access
 	1,  // 1: holos.console.v1.Capability.use_method:type_name -> holos.console.v1.Capability.UseMethod
-	9,  // 2: holos.console.v1.Capability.report_time:type_name -> google.protobuf.Timestamp
-	9,  // 3: holos.console.v1.Capability.delete_time:type_name -> google.protobuf.Timestamp
-	8,  // 4: holos.console.v1.Capability.project_status:type_name -> holos.console.v1.Capability.ProjectStatus
-	4,  // 5: holos.console.v1.ListCapabilitiesResponse.capabilities:type_name -> holos.console.v1.Capability
-	3,  // 6: holos.console.v1.Capability.ProjectStatus.reasons:type_name -> holos.console.v1.Capability.Reason
+	13, // 2: holos.console.v1.Capability.report_time:type_name -> google.protobuf.Timestamp
+	13, // 3: holos.console.v1.Capability.delete_time:type_name -> google.protobuf.Timestamp
+	12, // 4: holos.console.v1.Capability.project_status:type_name -> holos.console.v1.Capability.ProjectStatus
+	6,  // 5: holos.console.v1.ListCapabilitiesResponse.capabilities:type_name -> holos.console.v1.Capability
+	5,  // 6: holos.console.v1.Capability.ProjectStatus.reasons:type_name -> holos.console.v1.Capability.Reason
 	2,  // 7: holos.console.v1.Capability.ProjectStatus.enabled_by:type_name -> holos.console.v1.Capability.EnabledBy
-	5,  // 8: holos.console.v1.CapabilityService.GetCapability:input_type -> holos.console.v1.GetCapabilityRequest
-	6,  // 9: holos.console.v1.CapabilityService.ListCapabilities:input_type -> holos.console.v1.ListCapabilitiesRequest
-	4,  // 10: holos.console.v1.CapabilityService.GetCapability:output_type -> holos.console.v1.Capability
-	7,  // 11: holos.console.v1.CapabilityService.ListCapabilities:output_type -> holos.console.v1.ListCapabilitiesResponse
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	3,  // 8: holos.console.v1.Capability.ProjectStatus.owner_choice:type_name -> holos.console.v1.Capability.OwnerChoice
+	4,  // 9: holos.console.v1.Capability.ProjectStatus.owner_choice_reason:type_name -> holos.console.v1.Capability.OwnerChoiceReason
+	7,  // 10: holos.console.v1.CapabilityService.GetCapability:input_type -> holos.console.v1.GetCapabilityRequest
+	8,  // 11: holos.console.v1.CapabilityService.ListCapabilities:input_type -> holos.console.v1.ListCapabilitiesRequest
+	10, // 12: holos.console.v1.CapabilityService.EnableCapability:input_type -> holos.console.v1.EnableCapabilityRequest
+	11, // 13: holos.console.v1.CapabilityService.DisableCapability:input_type -> holos.console.v1.DisableCapabilityRequest
+	6,  // 14: holos.console.v1.CapabilityService.GetCapability:output_type -> holos.console.v1.Capability
+	9,  // 15: holos.console.v1.CapabilityService.ListCapabilities:output_type -> holos.console.v1.ListCapabilitiesResponse
+	6,  // 16: holos.console.v1.CapabilityService.EnableCapability:output_type -> holos.console.v1.Capability
+	6,  // 17: holos.console.v1.CapabilityService.DisableCapability:output_type -> holos.console.v1.Capability
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_capability_proto_init() }
@@ -1047,8 +1353,8 @@ func file_holos_console_v1_capability_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_capability_proto_rawDesc), len(file_holos_console_v1_capability_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   5,
+			NumEnums:      6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -71,7 +71,11 @@ const (
 	// owners, editors and viewers, with one counter that only grows. The
 	// record names no object and carries no group; its owners, editors,
 	// viewers and generation claims carry the lists. It carries the project's
-	// name and description too, under the same counter.
+	// name and description, and the capabilities its owners enabled, under the
+	// same counter. A project claimed in Git has one too, when an owner of it
+	// enabled a capability: the broker takes from it the enabled capabilities
+	// alone, since Git has the rest, and only when Git names the person of the
+	// record as an owner.
 	Purpose_PURPOSE_OWNER_CHANGE Purpose = 3
 	// `contract-delete`: an owner of the project deletes one contract
 	// instance, the object the record names. Its envelope replaces the
@@ -504,8 +508,8 @@ func (x *ObjectRef) GetName() string {
 //   - first write: one group, the claimers group `/projects/claimers`, and
 //     the whole object.
 //   - owner change: no group, the project and placement only, the owners
-//     and owners_generation claims, and the editors, viewers, display_name
-//     and description claims when the project has any.
+//     and owners_generation claims, and the editors, viewers, display_name,
+//     description and enabled_capabilities claims when the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -566,8 +570,9 @@ type Claims struct {
 	// record. JWT claim `holos_owners`, a JSON array of strings.
 	Owners []string `protobuf:"bytes,12,rep,name=owners,proto3" json:"owners,omitempty"`
 	// In an owner change only: a counter that only grows, 1 or more, for each
-	// change of the project's owners, editors, viewers, name or description. The
-	// broker refuses a record whose counter is lower than the one it holds. 0 in any other record. JWT claim
+	// change of the project's owners, editors, viewers, name, description or
+	// enabled capabilities. The broker refuses a record whose counter is lower
+	// than the one it holds. 0 in any other record. JWT claim
 	// `holos_owners_generation`, a JSON number.
 	OwnersGeneration int64 `protobuf:"varint,13,opt,name=owners_generation,json=ownersGeneration,proto3" json:"owners_generation,omitempty"`
 	// In a claim or a release only: a counter that only grows, 1 or more, for
@@ -610,9 +615,18 @@ type Claims struct {
 	// it, up to 500 characters. The broker has the platform put it on the
 	// project's namespace, as an annotation. Absent when the project has none,
 	// and sent as display_name is. JWT claim `holos_description`, a string.
-	Description   string `protobuf:"bytes,19,opt,name=description,proto3" json:"description,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Description string `protobuf:"bytes,19,opt,name=description,proto3" json:"description,omitempty"`
+	// In an owner change only: the ID of each capability that an owner of the
+	// project enabled on this cluster, sorted and without repeats, at most 200.
+	// It is the whole list: one that is gone from it is turned off, and the
+	// claim is absent when there is none. It makes no capability available, and
+	// the cluster still asks its Capability object. A broker that does not know
+	// the claim refuses the record, so the console sends it only to a broker
+	// whose holos.console.v1.ClaimPolicy sets project_capabilities. JWT claim
+	// `holos_enabled_capabilities`, a JSON array of strings.
+	EnabledCapabilities []string `protobuf:"bytes,20,rep,name=enabled_capabilities,json=enabledCapabilities,proto3" json:"enabled_capabilities,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Claims) Reset() {
@@ -778,6 +792,13 @@ func (x *Claims) GetDescription() string {
 	return ""
 }
 
+func (x *Claims) GetEnabledCapabilities() []string {
+	if x != nil {
+		return x.EnabledCapabilities
+	}
+	return nil
+}
+
 // Envelope carries a delegation record, with the contract instance it is
 // for, in the broker's `CONFIG` bucket. Machine Room copies the bucket down
 // to the cluster's site. The console writes it as protobuf JSON.
@@ -916,6 +937,12 @@ type Answer struct {
 	// holos.console.v1.PlacementReport as well, which says what became of
 	// the placement.
 	PlacementGeneration int64 `protobuf:"varint,9,opt,name=placement_generation,json=placementGeneration,proto3" json:"placement_generation,omitempty"`
+	// For an owner change that was applied, the capabilities the broker holds as
+	// enabled by an owner of the project after the answer, in the form of
+	// Claims.enabled_capabilities. It is what the cluster has, so the console
+	// shows a choice as made only once it is here. Empty for any other answer,
+	// and from a broker whose ClaimPolicy does not set project_capabilities.
+	EnabledCapabilities []string `protobuf:"bytes,10,rep,name=enabled_capabilities,json=enabledCapabilities,proto3" json:"enabled_capabilities,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1013,6 +1040,13 @@ func (x *Answer) GetPlacementGeneration() int64 {
 	return 0
 }
 
+func (x *Answer) GetEnabledCapabilities() []string {
+	if x != nil {
+		return x.EnabledCapabilities
+	}
+	return nil
+}
+
 var File_holos_console_delegation_v1_delegation_proto protoreflect.FileDescriptor
 
 const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
@@ -1023,7 +1057,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\tplacement\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tplacement\x12!\n" +
 	"\tapi_group\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\bapiGroup\x12\x18\n" +
 	"\x04kind\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x04kind\x12\x18\n" +
-	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xc3\x06\n" +
+	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xfc\x06\n" +
 	"\x06Claims\x12\x1c\n" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12 \n" +
 	"\baudience\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\baudience\x12\x1e\n" +
@@ -1047,10 +1081,11 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\aeditors\x18\x10 \x03(\tB\x04\xe2A\x01\x01R\aeditors\x12\x1e\n" +
 	"\aviewers\x18\x11 \x03(\tB\x04\xe2A\x01\x01R\aviewers\x12'\n" +
 	"\fdisplay_name\x18\x12 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12&\n" +
-	"\vdescription\x18\x13 \x01(\tB\x04\xe2A\x01\x01R\vdescription\"c\n" +
+	"\vdescription\x18\x13 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x127\n" +
+	"\x14enabled_capabilities\x18\x14 \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
-	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xb9\b\n" +
+	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xf2\b\n" +
 	"\x06Answer\x12+\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x12E\n" +
@@ -1062,7 +1097,9 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x11owners_generation\x18\a \x01(\x03B\x04\xe2A\x01\x01R\x10ownersGeneration\x12A\n" +
 	"\vanswer_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
 	"answerTime\x127\n" +
-	"\x14placement_generation\x18\t \x01(\x03B\x04\xe2A\x01\x01R\x13placementGeneration\"V\n" +
+	"\x14placement_generation\x18\t \x01(\x03B\x04\xe2A\x01\x01R\x13placementGeneration\x127\n" +
+	"\x14enabled_capabilities\x18\n" +
+	" \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\"V\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_APPLIED\x10\x01\x12\x11\n" +

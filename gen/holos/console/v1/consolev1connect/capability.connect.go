@@ -46,6 +46,12 @@ const (
 	// CapabilityServiceListCapabilitiesProcedure is the fully-qualified name of the CapabilityService's
 	// ListCapabilities RPC.
 	CapabilityServiceListCapabilitiesProcedure = "/holos.console.v1.CapabilityService/ListCapabilities"
+	// CapabilityServiceEnableCapabilityProcedure is the fully-qualified name of the CapabilityService's
+	// EnableCapability RPC.
+	CapabilityServiceEnableCapabilityProcedure = "/holos.console.v1.CapabilityService/EnableCapability"
+	// CapabilityServiceDisableCapabilityProcedure is the fully-qualified name of the
+	// CapabilityService's DisableCapability RPC.
+	CapabilityServiceDisableCapabilityProcedure = "/holos.console.v1.CapabilityService/DisableCapability"
 )
 
 // CapabilityServiceClient is a client for the holos.console.v1.CapabilityService service.
@@ -74,6 +80,31 @@ type CapabilityServiceClient interface {
 	// project that the caller may not read is refused, as GetProject refuses
 	// it.
 	ListCapabilities(context.Context, *connect.Request[v1.ListCapabilitiesRequest]) (*connect.Response[v1.ListCapabilitiesResponse], error)
+	// Enables a capability for a project on one cluster. The choice is for the
+	// whole project, so an agent asks the person before it calls this.
+	//
+	// It returns at once, with project_status for the project. The cluster
+	// takes the choice within seconds when its broker is connected: until then
+	// owner_choice is OWNER_CHOICE_TURNING_ON, and owner_choice_reason says
+	// what it waits for. Enabling again what an owner enabled changes nothing.
+	//
+	// Refused with FAILED_PRECONDITION: a capability that is not available to
+	// the project, that is withdrawn or no longer offered, or that the project
+	// has by default or from the platform team already; and a project whose
+	// placement on the cluster is not READY. Only an owner of the project may
+	// call it. For a project claimed in Git that is a person that Git names as
+	// an owner, by an email address that the person has verified.
+	EnableCapability(context.Context, *connect.Request[v1.EnableCapabilityRequest]) (*connect.Response[v1.Capability], error)
+	// Turns off a capability that an owner of the project enabled. What the
+	// project made with it keeps running, and can be read, opened and deleted,
+	// but not changed, and nothing new can be made. It returns as
+	// EnableCapability does, with OWNER_CHOICE_TURNING_OFF until the cluster
+	// answers.
+	//
+	// It is refused with FAILED_PRECONDITION when no owner enabled the
+	// capability: only the platform team turns off a default, or its own choice.
+	// Only an owner of the project may call it.
+	DisableCapability(context.Context, *connect.Request[v1.DisableCapabilityRequest]) (*connect.Response[v1.Capability], error)
 }
 
 // NewCapabilityServiceClient constructs a client for the holos.console.v1.CapabilityService
@@ -99,13 +130,27 @@ func NewCapabilityServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			connect.WithSchema(capabilityServiceMethods.ByName("ListCapabilities")),
 			connect.WithClientOptions(opts...),
 		),
+		enableCapability: connect.NewClient[v1.EnableCapabilityRequest, v1.Capability](
+			httpClient,
+			baseURL+CapabilityServiceEnableCapabilityProcedure,
+			connect.WithSchema(capabilityServiceMethods.ByName("EnableCapability")),
+			connect.WithClientOptions(opts...),
+		),
+		disableCapability: connect.NewClient[v1.DisableCapabilityRequest, v1.Capability](
+			httpClient,
+			baseURL+CapabilityServiceDisableCapabilityProcedure,
+			connect.WithSchema(capabilityServiceMethods.ByName("DisableCapability")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // capabilityServiceClient implements CapabilityServiceClient.
 type capabilityServiceClient struct {
-	getCapability    *connect.Client[v1.GetCapabilityRequest, v1.Capability]
-	listCapabilities *connect.Client[v1.ListCapabilitiesRequest, v1.ListCapabilitiesResponse]
+	getCapability     *connect.Client[v1.GetCapabilityRequest, v1.Capability]
+	listCapabilities  *connect.Client[v1.ListCapabilitiesRequest, v1.ListCapabilitiesResponse]
+	enableCapability  *connect.Client[v1.EnableCapabilityRequest, v1.Capability]
+	disableCapability *connect.Client[v1.DisableCapabilityRequest, v1.Capability]
 }
 
 // GetCapability calls holos.console.v1.CapabilityService.GetCapability.
@@ -116,6 +161,16 @@ func (c *capabilityServiceClient) GetCapability(ctx context.Context, req *connec
 // ListCapabilities calls holos.console.v1.CapabilityService.ListCapabilities.
 func (c *capabilityServiceClient) ListCapabilities(ctx context.Context, req *connect.Request[v1.ListCapabilitiesRequest]) (*connect.Response[v1.ListCapabilitiesResponse], error) {
 	return c.listCapabilities.CallUnary(ctx, req)
+}
+
+// EnableCapability calls holos.console.v1.CapabilityService.EnableCapability.
+func (c *capabilityServiceClient) EnableCapability(ctx context.Context, req *connect.Request[v1.EnableCapabilityRequest]) (*connect.Response[v1.Capability], error) {
+	return c.enableCapability.CallUnary(ctx, req)
+}
+
+// DisableCapability calls holos.console.v1.CapabilityService.DisableCapability.
+func (c *capabilityServiceClient) DisableCapability(ctx context.Context, req *connect.Request[v1.DisableCapabilityRequest]) (*connect.Response[v1.Capability], error) {
+	return c.disableCapability.CallUnary(ctx, req)
 }
 
 // CapabilityServiceHandler is an implementation of the holos.console.v1.CapabilityService service.
@@ -144,6 +199,31 @@ type CapabilityServiceHandler interface {
 	// project that the caller may not read is refused, as GetProject refuses
 	// it.
 	ListCapabilities(context.Context, *connect.Request[v1.ListCapabilitiesRequest]) (*connect.Response[v1.ListCapabilitiesResponse], error)
+	// Enables a capability for a project on one cluster. The choice is for the
+	// whole project, so an agent asks the person before it calls this.
+	//
+	// It returns at once, with project_status for the project. The cluster
+	// takes the choice within seconds when its broker is connected: until then
+	// owner_choice is OWNER_CHOICE_TURNING_ON, and owner_choice_reason says
+	// what it waits for. Enabling again what an owner enabled changes nothing.
+	//
+	// Refused with FAILED_PRECONDITION: a capability that is not available to
+	// the project, that is withdrawn or no longer offered, or that the project
+	// has by default or from the platform team already; and a project whose
+	// placement on the cluster is not READY. Only an owner of the project may
+	// call it. For a project claimed in Git that is a person that Git names as
+	// an owner, by an email address that the person has verified.
+	EnableCapability(context.Context, *connect.Request[v1.EnableCapabilityRequest]) (*connect.Response[v1.Capability], error)
+	// Turns off a capability that an owner of the project enabled. What the
+	// project made with it keeps running, and can be read, opened and deleted,
+	// but not changed, and nothing new can be made. It returns as
+	// EnableCapability does, with OWNER_CHOICE_TURNING_OFF until the cluster
+	// answers.
+	//
+	// It is refused with FAILED_PRECONDITION when no owner enabled the
+	// capability: only the platform team turns off a default, or its own choice.
+	// Only an owner of the project may call it.
+	DisableCapability(context.Context, *connect.Request[v1.DisableCapabilityRequest]) (*connect.Response[v1.Capability], error)
 }
 
 // NewCapabilityServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -165,12 +245,28 @@ func NewCapabilityServiceHandler(svc CapabilityServiceHandler, opts ...connect.H
 		connect.WithSchema(capabilityServiceMethods.ByName("ListCapabilities")),
 		connect.WithHandlerOptions(opts...),
 	)
+	capabilityServiceEnableCapabilityHandler := connect.NewUnaryHandler(
+		CapabilityServiceEnableCapabilityProcedure,
+		svc.EnableCapability,
+		connect.WithSchema(capabilityServiceMethods.ByName("EnableCapability")),
+		connect.WithHandlerOptions(opts...),
+	)
+	capabilityServiceDisableCapabilityHandler := connect.NewUnaryHandler(
+		CapabilityServiceDisableCapabilityProcedure,
+		svc.DisableCapability,
+		connect.WithSchema(capabilityServiceMethods.ByName("DisableCapability")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/holos.console.v1.CapabilityService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CapabilityServiceGetCapabilityProcedure:
 			capabilityServiceGetCapabilityHandler.ServeHTTP(w, r)
 		case CapabilityServiceListCapabilitiesProcedure:
 			capabilityServiceListCapabilitiesHandler.ServeHTTP(w, r)
+		case CapabilityServiceEnableCapabilityProcedure:
+			capabilityServiceEnableCapabilityHandler.ServeHTTP(w, r)
+		case CapabilityServiceDisableCapabilityProcedure:
+			capabilityServiceDisableCapabilityHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -186,4 +282,12 @@ func (UnimplementedCapabilityServiceHandler) GetCapability(context.Context, *con
 
 func (UnimplementedCapabilityServiceHandler) ListCapabilities(context.Context, *connect.Request[v1.ListCapabilitiesRequest]) (*connect.Response[v1.ListCapabilitiesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.CapabilityService.ListCapabilities is not implemented"))
+}
+
+func (UnimplementedCapabilityServiceHandler) EnableCapability(context.Context, *connect.Request[v1.EnableCapabilityRequest]) (*connect.Response[v1.Capability], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.CapabilityService.EnableCapability is not implemented"))
+}
+
+func (UnimplementedCapabilityServiceHandler) DisableCapability(context.Context, *connect.Request[v1.DisableCapabilityRequest]) (*connect.Response[v1.Capability], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.CapabilityService.DisableCapability is not implemented"))
 }

@@ -53,6 +53,9 @@ const (
 	// description, in an owner change.
 	ClaimDisplayName = "holos_display_name"
 	ClaimDescription = "holos_description"
+	// ClaimEnabledCapabilities lists the capabilities that owners of the
+	// project enabled, in an owner change.
+	ClaimEnabledCapabilities = "holos_enabled_capabilities"
 	// ClaimPlacementGeneration is the counter of a claim or a release.
 	ClaimPlacementGeneration = "holos_placement_generation"
 	// ClaimAdopt marks a claim whose namespace the broker may adopt.
@@ -83,6 +86,9 @@ const (
 	// project's name and description.
 	MaxDisplayName = 63
 	MaxDescription = 500
+	// MaxEnabledCapabilities is the most capabilities an owner change may
+	// name, the most that a broker reports of a cluster.
+	MaxEnabledCapabilities = 200
 )
 
 // Purpose says what a record may be used for. It is the claim
@@ -250,7 +256,7 @@ type Claims struct {
 	Owners []string `json:"holos_owners,omitempty"`
 	// OwnersGeneration is, in an owner change only, a counter of 1 or more
 	// that only grows, with each change of the owners, editors, viewers,
-	// name or description.
+	// name, description or enabled capabilities.
 	OwnersGeneration int64 `json:"holos_owners_generation,omitempty"`
 	// PlacementGeneration is, in a claim or a release only, a counter of 1
 	// or more that only grows. A claim and a release of one placement share
@@ -273,6 +279,12 @@ type Claims struct {
 	// record that carries one, so an empty one is absent.
 	DisplayName string `json:"holos_display_name,omitempty"`
 	Description string `json:"holos_description,omitempty"`
+	// EnabledCapabilities is, in an owner change only, the ID of each
+	// capability that an owner of the project enabled on the cluster, sorted
+	// and without repeats, under the counter OwnersGeneration. It is the
+	// whole list, so an absent one is empty. A verifier from before the claim
+	// refuses a record that carries one.
+	EnabledCapabilities []string `json:"holos_enabled_capabilities,omitempty"`
 }
 
 // Members are the people of a project by role, each by email address in
@@ -331,7 +343,9 @@ var (
 	kindPattern     = regexp.MustCompile(`^[A-Z][A-Za-z0-9]{0,62}$`)
 	dnsLabel        = `[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?`
 	apiGroupPattern = regexp.MustCompile(`^` + dnsLabel + `(\.` + dnsLabel + `)+$`)
-	namePattern     = regexp.MustCompile(`^` + dnsLabel + `(\.` + dnsLabel + `)*$`)
+	// capabilityPattern is the name of a Capability object.
+	capabilityPattern = regexp.MustCompile(`^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$`)
+	namePattern       = regexp.MustCompile(`^` + dnsLabel + `(\.` + dnsLabel + `)*$`)
 )
 
 // ValidID reports whether id follows the rule of a project ID and a
@@ -353,6 +367,32 @@ func ValidID(id string) error {
 func ValidRequestID(id string) error {
 	if !uuid4Pattern.MatchString(id) {
 		return fmt.Errorf("%q is not a lowercase UUID version 4", id)
+	}
+	return nil
+}
+
+// ValidCapabilityID reports whether id can be the ID of a capability, the name
+// of its object: a DNS label that starts with a letter.
+func ValidCapabilityID(id string) error {
+	if !capabilityPattern.MatchString(id) {
+		return fmt.Errorf("%q does not match %s", id, capabilityPattern)
+	}
+	return nil
+}
+
+// ValidEnabledCapabilities checks the list of an owner change: at most
+// MaxEnabledCapabilities IDs, sorted and without repeats.
+func ValidEnabledCapabilities(ids []string) error {
+	if len(ids) > MaxEnabledCapabilities {
+		return fmt.Errorf("%d enabled capabilities, more than %d", len(ids), MaxEnabledCapabilities)
+	}
+	for i, id := range ids {
+		if err := ValidCapabilityID(id); err != nil {
+			return fmt.Errorf("enabled capability: %w", err)
+		}
+		if i > 0 && ids[i-1] >= id {
+			return errors.New("enabled capabilities are not sorted without repeats")
+		}
 	}
 	return nil
 }
@@ -515,6 +555,9 @@ func (c Claims) validateNoMembers() error {
 	if c.DisplayName != "" || c.Description != "" {
 		return fmt.Errorf("a %s record carries no name or description of the project", c.Purpose)
 	}
+	if len(c.EnabledCapabilities) != 0 {
+		return fmt.Errorf("a %s record enables no capability", c.Purpose)
+	}
 	return nil
 }
 
@@ -577,6 +620,9 @@ func (c Claims) validateOwnerChange() error {
 	if err := ValidDescription(c.Description); err != nil {
 		return err
 	}
+	if err := ValidEnabledCapabilities(c.EnabledCapabilities); err != nil {
+		return err
+	}
 	role := map[string]string{}
 	for _, l := range []struct {
 		name   string
@@ -632,9 +678,9 @@ func SortOwners(owners []string) []string {
 // members is the change it already applied, replayed: apply is false and
 // the error nil. Any other, an older one or one of the same generation
 // with other members, wraps ErrCounterStale, so a replayed older list never
-// brings a removed person or role back. It does not compare the name and the
-// description: the console raises the generation with each change of them, so
-// one generation has one of each. A broker that holds none passes 0. c must be
+// brings a removed person or role back. It does not compare the name, the
+// description and the enabled capabilities: the console raises the generation
+// with each change of them, so one generation has one of each. A broker that holds none passes 0. c must be
 // an owner change that Verify returned.
 func (c Claims) CheckOwnerChange(heldGeneration int64, held Members) (apply bool, err error) {
 	if c.Purpose != PurposeOwnerChange {
