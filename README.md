@@ -562,6 +562,15 @@ and fails if `gen/` is not up to date.
 
 ## Changes
 
+### v0.42.0
+
+A platform team defines a capability in the console before it commits the
+file to Git. The change is additive:
+
+- In `holos.console.v1`, `capability_draft.proto`, with the resource
+  `CapabilityDraft` and `CapabilityDraftService`, for the Cluster Admins and
+  the owners of an organization alone.
+
 ### v0.38.0
 
 The capability catalog: what each cluster offers, and whether a project can
