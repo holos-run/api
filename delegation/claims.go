@@ -56,6 +56,9 @@ const (
 	// ClaimEnabledCapabilities lists the capabilities that owners of the
 	// project enabled, in an owner change.
 	ClaimEnabledCapabilities = "holos_enabled_capabilities"
+	// ClaimHostApprovals lists the hosts outside the cluster that owners of
+	// the project approved, each for one app or agent, in an owner change.
+	ClaimHostApprovals = "holos_host_approvals"
 	// ClaimPlacementGeneration is the counter of a claim or a release.
 	ClaimPlacementGeneration = "holos_placement_generation"
 	// ClaimAdopt marks a claim whose namespace the broker may adopt.
@@ -89,6 +92,13 @@ const (
 	// MaxEnabledCapabilities is the most capabilities an owner change may
 	// name, the most that a broker reports of a cluster.
 	MaxEnabledCapabilities = 200
+	// MaxHostApprovals is the most hosts an owner change may approve, and
+	// MaxHostApprovalsSize the most bytes that they may have together, each as
+	// HostApproval.String, joined with commas. A cluster keeps them in one
+	// annotation of the project's namespace, and the bucket that brings the
+	// records of all its projects holds 1 MiB.
+	MaxHostApprovals     = 100
+	MaxHostApprovalsSize = 16 << 10
 )
 
 // Purpose says what a record may be used for. It is the claim
@@ -261,7 +271,7 @@ type Claims struct {
 	Owners []string `json:"holos_owners,omitempty"`
 	// OwnersGeneration is, in an owner change only, a counter of 1 or more
 	// that only grows, with each change of the owners, editors, viewers,
-	// name, description or enabled capabilities.
+	// name, description, enabled capabilities or host approvals.
 	OwnersGeneration int64 `json:"holos_owners_generation,omitempty"`
 	// PlacementGeneration is, in a claim or a release only, a counter of 1
 	// or more that only grows. A claim and a release of one placement share
@@ -290,6 +300,12 @@ type Claims struct {
 	// whole list, so an absent one is empty. A verifier from before the claim
 	// refuses a record that carries one.
 	EnabledCapabilities []string `json:"holos_enabled_capabilities,omitempty"`
+	// HostApprovals are, in an owner change only, the hosts outside the
+	// cluster that an owner of the project approved there, each for one app or
+	// agent, sorted by HostApproval.String and without repeats, under the
+	// counter OwnersGeneration. It is the whole list, so an absent one is empty.
+	// A verifier from before the claim refuses a record that carries one.
+	HostApprovals []HostApproval `json:"holos_host_approvals,omitempty"`
 }
 
 // Members are the people of a project by role, each by email address in
@@ -588,6 +604,9 @@ func (c Claims) validateNoMembers() error {
 	if len(c.EnabledCapabilities) != 0 {
 		return fmt.Errorf("a %s record enables no capability", c.Purpose)
 	}
+	if len(c.HostApprovals) != 0 {
+		return fmt.Errorf("a %s record approves no host", c.Purpose)
+	}
 	return nil
 }
 
@@ -653,6 +672,9 @@ func (c Claims) validateOwnerChange() error {
 	if err := ValidEnabledCapabilities(c.EnabledCapabilities); err != nil {
 		return err
 	}
+	if err := ValidHostApprovals(c.HostApprovals); err != nil {
+		return err
+	}
 	role := map[string]string{}
 	for _, l := range []struct {
 		name   string
@@ -709,8 +731,9 @@ func SortOwners(owners []string) []string {
 // the error nil. Any other, an older one or one of the same generation
 // with other members, wraps ErrCounterStale, so a replayed older list never
 // brings a removed person or role back. It does not compare the name, the
-// description and the enabled capabilities: the console raises the generation
-// with each change of them, so one generation has one of each. A broker that holds none passes 0. c must be
+// description, the enabled capabilities and the host approvals: the console
+// raises the generation with each change of them, so one generation has one of
+// each. A broker that holds none passes 0. c must be
 // an owner change that Verify returned.
 func (c Claims) CheckOwnerChange(heldGeneration int64, held Members) (apply bool, err error) {
 	if c.Purpose != PurposeOwnerChange {

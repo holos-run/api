@@ -198,7 +198,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -272,6 +272,26 @@ func TestBadShapes(t *testing.T) {
 		{"too many capabilities", PurposeOwnerChange, func(c *Claims) {
 			for i := range MaxEnabledCapabilities + 1 {
 				c.EnabledCapabilities = append(c.EnabledCapabilities, fmt.Sprintf("c%03d", i))
+			}
+		}},
+		{"a host on a claim", PurposeClaim, func(c *Claims) { c.HostApprovals = []HostApproval{approval("Workload", "web", "api.example.com")} }},
+		{"a host on a write", PurposeContractWrite, func(c *Claims) { c.HostApprovals = []HostApproval{approval("Workload", "web", "api.example.com")} }},
+		{"unsorted hosts", PurposeOwnerChange, func(c *Claims) {
+			c.HostApprovals = []HostApproval{approval("Workload", "web", "b.example.com"), approval("Workload", "web", "a.example.com")}
+		}},
+		{"a host that two owners approved", PurposeOwnerChange, func(c *Claims) {
+			other := approval("Workload", "web", "a.example.com")
+			other.Approver = "user_2"
+			c.HostApprovals = []HostApproval{approval("Workload", "web", "a.example.com"), other}
+		}},
+		{"too many hosts", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxHostApprovals + 1 {
+				c.HostApprovals = append(c.HostApprovals, approval("Workload", "web", fmt.Sprintf("a%03d.example.com", i)))
+			}
+		}},
+		{"hosts that are too long together", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxHostApprovals {
+				c.HostApprovals = append(c.HostApprovals, approval("Workload", "web", fmt.Sprintf("a%03d%s.example.com", i, strings.Repeat("."+strings.Repeat("a", 60), 3))))
 			}
 		}},
 		{"viewers on a claim", PurposeClaim, func(c *Claims) { c.Viewers = []string{"vi@example.com"} }},
@@ -661,6 +681,7 @@ func TestMembersRoundTrip(t *testing.T) {
 	c.Owners, c.Editors, c.Viewers = m.Owners, m.Editors, m.Viewers
 	c.DisplayName, c.Description = strings.Repeat("é", 63), "Takes payments.\n\t<b>& refunds</b>"+strings.Repeat("é", 400)
 	c.EnabledCapabilities = []string{"cache", "static-sites"}
+	c.HostApprovals = []HostApproval{approval("EgressPolicy", "payments", "api.example.com"), approval(KindPod, "Web_1", "api.example.com")}
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)

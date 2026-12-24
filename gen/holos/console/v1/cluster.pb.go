@@ -931,7 +931,14 @@ type ClaimPolicy struct {
 	// Whether the broker makes the changes that a person fills in in a form of a
 	// capability, as that person. False for a broker from before them, and on a
 	// cluster whose platform does not let it. The console then shows no form.
-	FormChanges   bool `protobuf:"varint,11,opt,name=form_changes,json=formChanges,proto3" json:"form_changes,omitempty"`
+	FormChanges bool `protobuf:"varint,11,opt,name=form_changes,json=formChanges,proto3" json:"form_changes,omitempty"`
+	// Whether the broker takes the hosts outside the cluster that an owner of a
+	// project approved, and keeps them on the project's namespace, as the
+	// annotation `holos.run/approved-hosts`. False for a broker from before them,
+	// and on a cluster whose platform gives the broker no list of the hosts it
+	// denies. The console leaves them out of the owner change it signs for such
+	// a broker, so an approval waits until the platform team updates the cluster.
+	HostApprovals bool `protobuf:"varint,12,opt,name=host_approvals,json=hostApprovals,proto3" json:"host_approvals,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1039,6 +1046,13 @@ func (x *ClaimPolicy) GetProjectCapabilities() bool {
 func (x *ClaimPolicy) GetFormChanges() bool {
 	if x != nil {
 		return x.FormChanges
+	}
+	return false
+}
+
+func (x *ClaimPolicy) GetHostApprovals() bool {
+	if x != nil {
+		return x.HostApprovals
 	}
 	return false
 }
@@ -1587,7 +1601,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\xca\x05\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xf7\x05\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1601,7 +1615,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x0fproject_details\x18\t \x01(\bB\x04\xe2A\x01\x03R\x0eprojectDetails\x127\n" +
 	"\x14project_capabilities\x18\n" +
 	" \x01(\bB\x04\xe2A\x01\x03R\x13projectCapabilities\x12'\n" +
-	"\fform_changes\x18\v \x01(\bB\x04\xe2A\x01\x03R\vformChanges:{\xeaAx\n" +
+	"\fform_changes\x18\v \x01(\bB\x04\xe2A\x01\x03R\vformChanges\x12+\n" +
+	"\x0ehost_approvals\x18\f \x01(\bB\x04\xe2A\x01\x03R\rhostApprovals:{\xeaAx\n" +
 	"\x1dconsole.holos.run/ClaimPolicy\x12;organizations/{organization}/clusters/{cluster}/claimPolicy*\rclaimPolicies2\vclaimPolicy\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
