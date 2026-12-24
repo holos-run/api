@@ -59,6 +59,11 @@ type ValkeyInstanceServiceClient interface {
 	ListValkeyInstances(context.Context, *connect.Request[v1.ListValkeyInstancesRequest]) (*connect.Response[v1.ListValkeyInstancesResponse], error)
 	// Creates a Valkey instance. The operation is done when the instance
 	// accepts connections or has failed.
+	//
+	// The capability `caches` takes the place of this. Call ListCapabilities
+	// first. When the project can use `caches`, make a cache with
+	// CreateCapabilityObject, and call this only when the person asks for it by
+	// name or `caches` cannot be used.
 	CreateValkeyInstance(context.Context, *connect.Request[v1.CreateValkeyInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a Valkey instance and its data.
 	DeleteValkeyInstance(context.Context, *connect.Request[v1.DeleteValkeyInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)
@@ -139,6 +144,11 @@ type ValkeyInstanceServiceHandler interface {
 	ListValkeyInstances(context.Context, *connect.Request[v1.ListValkeyInstancesRequest]) (*connect.Response[v1.ListValkeyInstancesResponse], error)
 	// Creates a Valkey instance. The operation is done when the instance
 	// accepts connections or has failed.
+	//
+	// The capability `caches` takes the place of this. Call ListCapabilities
+	// first. When the project can use `caches`, make a cache with
+	// CreateCapabilityObject, and call this only when the person asks for it by
+	// name or `caches` cannot be used.
 	CreateValkeyInstance(context.Context, *connect.Request[v1.CreateValkeyInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a Valkey instance and its data.
 	DeleteValkeyInstance(context.Context, *connect.Request[v1.DeleteValkeyInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)

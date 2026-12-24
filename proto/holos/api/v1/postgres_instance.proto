@@ -39,6 +39,11 @@ service PostgresInstanceService {
 
   // Creates a Postgres instance. The operation is done when the instance
   // accepts connections or has failed.
+  //
+  // The capability `databases` takes the place of this. Call ListCapabilities
+  // first. When the project can use `databases`, make a database with
+  // CreateCapabilityObject, and call this only when the person asks for it by
+  // name or `databases` cannot be used.
   rpc CreatePostgresInstance(CreatePostgresInstanceRequest) returns (google.longrunning.Operation) {
     option (google.api.http) = {
       post: "/v1/{parent=projects/*}/postgresInstances"

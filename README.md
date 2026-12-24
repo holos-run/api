@@ -32,6 +32,8 @@ against them.
 | Layer | `projects/{project}/layers/{layer}` | Get, List, Create, Delete, StreamLayerLogs |
 | Stack | `projects/{project}/stacks/{stack}` | Get, List, Create, Update, Delete, StreamStackLogs |
 | Capability | `projects/{project}/capabilities/{capability}` | Get, List |
+| ObjectType | `projects/{project}/objectTypes/{object_type}` | Get |
+| CapabilityObject | `projects/{project}/objectTypes/{object_type}/capabilityObjects/{capability_object}` | Get, List, Create, Update, Delete, ReadCapabilityObjectLogs |
 | StaticSite | `projects/{project}/staticSites/{static_site}` | Get, List, StartStaticSiteUpload, Delete, AddStaticSiteViewer, RemoveStaticSiteViewer |
 | PostgresInstance | `projects/{project}/postgresInstances/{postgres_instance}` | Get, List, Create, Delete |
 | ValkeyInstance | `projects/{project}/valkeyInstances/{valkey_instance}` | Get, List, Create, Delete |
@@ -71,10 +73,20 @@ time.
 A capability is something the cluster offers to its projects, such as static
 sites. Each says whether the project can use it, the reasons when it cannot,
 and who to ask. `GetCapability` also returns the instructions the platform
-team wrote for one that is used with `kubectl`.
+team wrote for one that has no methods of its own.
 
-The comments of the methods and requests in `static_site.proto` and
-`capability.proto` are also the tool descriptions an MCP client reads.
+`CapabilityObjectService` makes, changes, deletes and reads the objects of any
+such capability, a database or a workload for example, and reads a workload's
+log. The types are the `object_types` of the capability, each named by its
+resource and API group, such as `databases.capabilities.holos.run`, and
+`GetObjectType` returns the schema that the cluster publishes. An object is its
+`spec` and its `status`, and nothing else of its metadata. A type that no
+capability of the cluster offers is not found, and the content of a Secret is
+never returned. The cluster checks each call as it checks the same person's
+`kubectl`.
+
+The comments of the methods and requests in `static_site.proto`,
+`capability.proto` and `capability_object.proto` are also the tool descriptions an MCP client reads.
 
 ## holos.console.v1 resources
 
@@ -600,6 +612,19 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.51.0
+
+One set of methods serves the objects of every capability of a cluster, so a
+client without a shell can use one that its platform team wrote. Every change is
+additive:
+
+- In `holos.api.v1`: `CapabilityObjectService`, with `ObjectType` and
+  `CapabilityObject`.
+- `Capability.object_types`. A capability that has them reads as
+  `USE_METHOD_CONNECTOR`, and no longer has `REASON_NEEDS_KUBECTL`.
+- The comments of `CreatePostgresInstance`, `CreateValkeyInstance` and
+  `CreateBucket` name the capability that takes the place of each.
 
 ### v0.50.0
 

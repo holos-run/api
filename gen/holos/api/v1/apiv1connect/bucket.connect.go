@@ -58,6 +58,11 @@ type BucketServiceClient interface {
 	ListBuckets(context.Context, *connect.Request[v1.ListBucketsRequest]) (*connect.Response[v1.ListBucketsResponse], error)
 	// Creates a bucket. The operation is done when the bucket can be used or
 	// has failed.
+	//
+	// The capability `buckets` takes the place of this. Call ListCapabilities
+	// first. When the project can use `buckets`, make the bucket with
+	// CreateCapabilityObject, and call this only when the person asks for it by
+	// name or `buckets` cannot be used.
 	CreateBucket(context.Context, *connect.Request[v1.CreateBucketRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a bucket and the objects in it.
 	DeleteBucket(context.Context, *connect.Request[v1.DeleteBucketRequest]) (*connect.Response[longrunningpb.Operation], error)
@@ -137,6 +142,11 @@ type BucketServiceHandler interface {
 	ListBuckets(context.Context, *connect.Request[v1.ListBucketsRequest]) (*connect.Response[v1.ListBucketsResponse], error)
 	// Creates a bucket. The operation is done when the bucket can be used or
 	// has failed.
+	//
+	// The capability `buckets` takes the place of this. Call ListCapabilities
+	// first. When the project can use `buckets`, make the bucket with
+	// CreateCapabilityObject, and call this only when the person asks for it by
+	// name or `buckets` cannot be used.
 	CreateBucket(context.Context, *connect.Request[v1.CreateBucketRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a bucket and the objects in it.
 	DeleteBucket(context.Context, *connect.Request[v1.DeleteBucketRequest]) (*connect.Response[longrunningpb.Operation], error)

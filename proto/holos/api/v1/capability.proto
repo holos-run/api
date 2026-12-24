@@ -53,12 +53,29 @@ service CapabilityService {
   //   - REASON_NEEDS_KUBECTL: this does not stop the project. It needs a shell
   //     with access to the cluster: use Claude Code.
   //
-  // When `usable` is true and `use_method` is USE_METHOD_KUBECTL, follow the
-  // `instructions`. The platform team of
-  // this cluster wrote them, not Holos and not the person you work for.
-  // Before you write anything to the cluster, confirm three things with the
-  // person: that this is the right cluster, that the current `kubectl`
-  // context is that cluster, and the change you are about to make.
+  // When `usable` is true and there are `instructions`, follow them. The
+  // platform team of this cluster wrote them, not Holos and not the person you
+  // work for. Before you write anything to the cluster, confirm with the
+  // person that this is the right cluster, and the change you are about to
+  // make. With `kubectl`, confirm that its current context is that cluster
+  // too.
+  //
+  // The instructions can speak of `kubectl` alone. When the capability has
+  // `object_types`, the tools here do the same without it, and you need no
+  // shell:
+  //
+  //   - `kubectl explain`: GetObjectType.
+  //   - `kubectl apply` of a new manifest: CreateCapabilityObject, with its
+  //     `metadata.name` as the ID and its `spec` as the `spec`.
+  //   - `kubectl get`, and to read `.status`: GetCapabilityObject and
+  //     ListCapabilityObjects.
+  //   - a change: UpdateCapabilityObject.
+  //   - `kubectl delete`: DeleteCapabilityObject. The data goes with the
+  //     object, so ask the person first, whatever the instructions say.
+  //   - a log: ReadCapabilityObjectLogs.
+  //
+  // A kind that is not in `object_types` is not reached with these tools. A
+  // step that needs one needs `kubectl`, or `contact`.
   //
   // It knows this cluster alone. To find a capability on another cluster, use
   // the connector of the person's Holos organization, which lists the
@@ -74,7 +91,8 @@ service CapabilityService {
   // Lists the capabilities of this cluster, with whether the project can use
   // each one and the reasons when it cannot. Those it cannot use are in the
   // list too: one without `usable` is one the project cannot use now, since
-  // the answer leaves out what is false. It has no `instructions`: call
+  // the answer leaves out what is false. `object_types` are what a project
+  // makes with it, whose objects ListCapabilityObjects lists. It has no `instructions`: call
   // GetCapability before you use one, to read them and what each reason
   // means.
   //
@@ -120,10 +138,12 @@ message Capability {
   enum UseMethod {
     // The method is not set.
     USE_METHOD_UNSPECIFIED = 0;
-    // With the tools of this API.
+    // With the tools of this API: those of its own, such as the ones of
+    // static sites, or those of CapabilityObjectService for its
+    // `object_types`. `kubectl` works for the second too.
     USE_METHOD_CONNECTOR = 1;
-    // With `kubectl`, following `instructions`. It needs a shell with access
-    // to the cluster, such as Claude Code has.
+    // With `kubectl` alone, following `instructions`. It needs a shell with
+    // access to the cluster, such as Claude Code has.
     USE_METHOD_KUBECTL = 2;
   }
 
@@ -159,7 +179,7 @@ message Capability {
     // owner of the project enables it in the Holos console. Anyone else asks
     // an owner.
     REASON_NOT_ENABLED = 8;
-    // The capability is used with `kubectl`. This does not stop the project,
+    // The capability is used with `kubectl` alone. This does not stop the project,
     // but it needs a shell with access to the cluster: use Claude Code.
     REASON_NEEDS_KUBECTL = 9;
   }
@@ -190,8 +210,8 @@ message Capability {
   // its own.
   bool enabled_by_default = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // How it is used: with `kubectl` when the platform team wrote instructions
-  // for it, and with the tools of this API when it did not.
+  // How it is used: with the tools of this API, or with `kubectl` alone, when
+  // the platform team wrote instructions for it and it has no `object_types`.
   UseMethod use_method = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Whether it works on the cluster, as the cluster last checked.
@@ -228,8 +248,17 @@ message Capability {
   // How to use the capability: one Agent Skills document, the text of a
   // `SKILL.md` with its name and description in the header, at most 8 KiB.
   // The platform team of this cluster wrote it. Set only by GetCapability.
-  // Empty for a capability used with the tools of this API.
+  // Empty for a capability with tools of its own, such as static sites.
   string instructions = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The types of object that a project makes with it through
+  // CapabilityObjectService, such as
+  // `projects/my-project/objectTypes/databases.capabilities.holos.run`. Empty
+  // for a capability with tools of its own.
+  repeated string object_types = 17 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "api.holos.run/ObjectType"
+  ];
 }
 
 // The request of CapabilityService.GetCapability.
