@@ -19,8 +19,19 @@ breaking:
   # holos.dashboard.v1 was renamed holos.console.v1 before any client but the
   # console and its test agent used it, so its removal is not a break to
   # check. Remove this entry once main no longer holds that package.
+  #
+  # v0.55.0 removes stacks, layers, kinds and the data services from
+  # holos.api.v1, once the capabilities replaced them. Remove those files here
+  # once main holds the removal. TestRetiredNames keeps their names unused.
   ignore:
     - proto/holos/dashboard
+    - proto/holos/api/v1/bucket.proto
+    - proto/holos/api/v1/common.proto
+    - proto/holos/api/v1/kind.proto
+    - proto/holos/api/v1/layer.proto
+    - proto/holos/api/v1/postgres_instance.proto
+    - proto/holos/api/v1/stack.proto
+    - proto/holos/api/v1/valkey_instance.proto
   # v0.21.0 removes what ClaimProject and the organization's MCP connector
   # replaced, once the console no longer called it: ProjectService's
   # CreateProject RPC and its CreateProjectRequest, and the Project fields

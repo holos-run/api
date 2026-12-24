@@ -28,31 +28,15 @@ against them.
 |---|---|---|
 | Organization | `organizations/{organization}` | Get, List, Create, Delete |
 | Project | `projects/{project}` | Get, List, Update (`parent` only) |
-| Kind | `projects/{project}/kinds/{kind}` | Get, List |
-| Layer | `projects/{project}/layers/{layer}` | Get, List, Create, Delete, StreamLayerLogs |
-| Stack | `projects/{project}/stacks/{stack}` | Get, List, Create, Update, Delete, StreamStackLogs |
 | Capability | `projects/{project}/capabilities/{capability}` | Get, List |
 | ObjectType | `projects/{project}/objectTypes/{object_type}` | Get |
 | CapabilityObject | `projects/{project}/objectTypes/{object_type}/capabilityObjects/{capability_object}` | Get, List, Create, Update, Delete, ReadCapabilityObjectLogs |
 | StaticSite | `projects/{project}/staticSites/{static_site}` | Get, List, StartStaticSiteUpload, Delete, AddStaticSiteViewer, RemoveStaticSiteViewer |
-| PostgresInstance | `projects/{project}/postgresInstances/{postgres_instance}` | Get, List, Create, Delete |
-| ValkeyInstance | `projects/{project}/valkeyInstances/{valkey_instance}` | Get, List, Create, Delete |
-| Bucket | `projects/{project}/buckets/{bucket}` | Get, List, Create, Delete |
 
-A kind is a template defined by the platform. A stack is the collection of
-containers deployed as a unit, made from a stack kind; a preview is a stack
-whose kind is a preview kind. A stack lists its layers in order, lowest
-first, and any number of stacks can list the same layer. A workload may
-depend only on layers below its own.
-
-A stack may also depend on other stacks of its project, in `depends_on`.
-It reaches each by a stable name inside the project and gets the secrets
-that stack's kind gives to stacks. Waking it wakes them first, they stay
-awake while it is awake, cycles are refused, and a stack another stack
-depends on cannot be deleted.
-
-Create, Update and Delete of layers, stacks and data services return a
-`google.longrunning.Operation` whose metadata is `OperationMetadata`.
+The API held stacks, layers, kinds, and Postgres, Valkey and bucket instances
+before v0.55.0. The capabilities of a cluster took their place, and
+`CapabilityObjectService` makes the objects of each. The names that went are
+not used again: `TestRetiredNames` in `contracts/` holds the list.
 
 A static site is a set of files, `index.html` among them, of at most 1 MiB in
 all, served at a private address to the project's members and to the people
