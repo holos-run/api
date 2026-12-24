@@ -8,8 +8,7 @@
 // api-linter: core::0131::synonyms=disabled
 // aip.dev/not-precedent: ListCapabilities lists the types, in the
 // object_types of each capability. ReadCapabilityObjectLogs reads text that is
-// not a resource, and is named as the tools ReadStackLogs and ReadLayerLogs
-// are. --)
+// not a resource. --)
 
 syntax = "proto3";
 
