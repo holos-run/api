@@ -580,12 +580,16 @@ message ProjectObjectsReport {
 // repeated message changes nothing.
 //
 //   - A project in `projects` has the count in `counts` for a kind that is there,
-//     no known count for one in its own `not_counted`, and zero for any other
-//     one in `kinds`.
+//     no known count for one in its own
+//     `not_counted_kind_numbers`, and zero for any other one in `kinds`.
 //   - A kind in the report's `not_counted` was counted for no project so far. A
 //     count in another message of the same day takes its place.
 //   - A day, a project or a kind that no report names has no data. None of these
 //     is a zero.
+//
+// A project that moves from Git to the console, or back, can be in one day with
+// both sources. The same objects are then counted for both, so a sum over the
+// cluster takes the higher of the two.
 //
 // The console refuses a whole report that contradicts itself. It drops a report
 // whose report_time is more than three hours from the time it arrives, since the
@@ -605,8 +609,9 @@ message CapabilityUsageReport {
 
   // ReportedCount is how many objects of a kind a project had.
   message ReportedCount {
-    // The kind.
-    ReportedKind kind = 1 [(google.api.field_behavior) = REQUIRED];
+    // The position of the kind in the report's `kinds`, 1 for the first. The
+    // names would be most of a report of many projects.
+    int32 kind_number = 1 [(google.api.field_behavior) = REQUIRED];
 
     // The highest count of the day, 1 or more.
     int32 count = 2 [(google.api.field_behavior) = REQUIRED];
@@ -620,12 +625,12 @@ message CapabilityUsageReport {
     // Which kind of project it is.
     ProjectObjectsReport.Source source = 2 [(google.api.field_behavior) = REQUIRED];
 
-    // The counts that are above zero, sorted by kind.
+    // The counts that are above zero, sorted by kind_number.
     repeated ReportedCount counts = 3 [(google.api.field_behavior) = OPTIONAL];
 
     // The kinds that the broker counted that day, and not while the project was
-    // there, sorted.
-    repeated ReportedKind not_counted = 4 [(google.api.field_behavior) = OPTIONAL];
+    // there, by their position in the report's `kinds`, sorted.
+    repeated int32 not_counted_kind_numbers = 4 [(google.api.field_behavior) = OPTIONAL];
   }
 
   // The day in UTC, by the broker's clock, such as `2026-01-31`.

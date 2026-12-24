@@ -1013,12 +1013,16 @@ func (x *ProjectObjectsReport) GetReportTime() *timestamppb.Timestamp {
 // repeated message changes nothing.
 //
 //   - A project in `projects` has the count in `counts` for a kind that is there,
-//     no known count for one in its own `not_counted`, and zero for any other
-//     one in `kinds`.
+//     no known count for one in its own
+//     `not_counted_kind_numbers`, and zero for any other one in `kinds`.
 //   - A kind in the report's `not_counted` was counted for no project so far. A
 //     count in another message of the same day takes its place.
 //   - A day, a project or a kind that no report names has no data. None of these
 //     is a zero.
+//
+// A project that moves from Git to the console, or back, can be in one day with
+// both sources. The same objects are then counted for both, so a sum over the
+// cluster takes the higher of the two.
 //
 // The console refuses a whole report that contradicts itself. It drops a report
 // whose report_time is more than three hours from the time it arrives, since the
@@ -1852,8 +1856,9 @@ func (x *CapabilityUsageReport_ReportedKind) GetResource() string {
 // ReportedCount is how many objects of a kind a project had.
 type CapabilityUsageReport_ReportedCount struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The kind.
-	Kind *CapabilityUsageReport_ReportedKind `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The position of the kind in the report's `kinds`, 1 for the first. The
+	// names would be most of a report of many projects.
+	KindNumber int32 `protobuf:"varint,1,opt,name=kind_number,json=kindNumber,proto3" json:"kind_number,omitempty"`
 	// The highest count of the day, 1 or more.
 	Count         int32 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1890,11 +1895,11 @@ func (*CapabilityUsageReport_ReportedCount) Descriptor() ([]byte, []int) {
 	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{8, 1}
 }
 
-func (x *CapabilityUsageReport_ReportedCount) GetKind() *CapabilityUsageReport_ReportedKind {
+func (x *CapabilityUsageReport_ReportedCount) GetKindNumber() int32 {
 	if x != nil {
-		return x.Kind
+		return x.KindNumber
 	}
-	return nil
+	return 0
 }
 
 func (x *CapabilityUsageReport_ReportedCount) GetCount() int32 {
@@ -1911,13 +1916,13 @@ type CapabilityUsageReport_ReportedProject struct {
 	ProjectId string `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
 	// Which kind of project it is.
 	Source ProjectObjectsReport_Source `protobuf:"varint,2,opt,name=source,proto3,enum=holos.console.v1.ProjectObjectsReport_Source" json:"source,omitempty"`
-	// The counts that are above zero, sorted by kind.
+	// The counts that are above zero, sorted by kind_number.
 	Counts []*CapabilityUsageReport_ReportedCount `protobuf:"bytes,3,rep,name=counts,proto3" json:"counts,omitempty"`
 	// The kinds that the broker counted that day, and not while the project was
-	// there, sorted.
-	NotCounted    []*CapabilityUsageReport_ReportedKind `protobuf:"bytes,4,rep,name=not_counted,json=notCounted,proto3" json:"not_counted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// there, by their position in the report's `kinds`, sorted.
+	NotCountedKindNumbers []int32 `protobuf:"varint,4,rep,packed,name=not_counted_kind_numbers,json=notCountedKindNumbers,proto3" json:"not_counted_kind_numbers,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *CapabilityUsageReport_ReportedProject) Reset() {
@@ -1971,9 +1976,9 @@ func (x *CapabilityUsageReport_ReportedProject) GetCounts() []*CapabilityUsageRe
 	return nil
 }
 
-func (x *CapabilityUsageReport_ReportedProject) GetNotCounted() []*CapabilityUsageReport_ReportedKind {
+func (x *CapabilityUsageReport_ReportedProject) GetNotCountedKindNumbers() []int32 {
 	if x != nil {
-		return x.NotCounted
+		return x.NotCountedKindNumbers
 	}
 	return nil
 }
@@ -2083,7 +2088,7 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\x12SOURCE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSOURCE_CONSOLE\x10\x01\x12\x0e\n" +
 	"\n" +
-	"SOURCE_GIT\x10\x02\"\xaa\a\n" +
+	"SOURCE_GIT\x10\x02\"\xe3\x06\n" +
 	"\x15CapabilityUsageReport\x12\x16\n" +
 	"\x03day\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x03day\x12P\n" +
 	"\x05kinds\x18\x02 \x03(\v24.holos.console.v1.CapabilityUsageReport.ReportedKindB\x04\xe2A\x01\x01R\x05kinds\x12[\n" +
@@ -2095,17 +2100,17 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\fReportedKind\x12)\n" +
 	"\rcapability_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\fcapabilityId\x12\x1a\n" +
 	"\x05group\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05group\x12 \n" +
-	"\bresource\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\bresource\x1a{\n" +
-	"\rReportedCount\x12N\n" +
-	"\x04kind\x18\x01 \x01(\v24.holos.console.v1.CapabilityUsageReport.ReportedKindB\x04\xe2A\x01\x02R\x04kind\x12\x1a\n" +
-	"\x05count\x18\x02 \x01(\x05B\x04\xe2A\x01\x02R\x05count\x1a\xb5\x02\n" +
+	"\bresource\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\bresource\x1aR\n" +
+	"\rReportedCount\x12%\n" +
+	"\vkind_number\x18\x01 \x01(\x05B\x04\xe2A\x01\x02R\n" +
+	"kindNumber\x12\x1a\n" +
+	"\x05count\x18\x02 \x01(\x05B\x04\xe2A\x01\x02R\x05count\x1a\x97\x02\n" +
 	"\x0fReportedProject\x12#\n" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\tprojectId\x12K\n" +
 	"\x06source\x18\x02 \x01(\x0e2-.holos.console.v1.ProjectObjectsReport.SourceB\x04\xe2A\x01\x02R\x06source\x12S\n" +
-	"\x06counts\x18\x03 \x03(\v25.holos.console.v1.CapabilityUsageReport.ReportedCountB\x04\xe2A\x01\x01R\x06counts\x12[\n" +
-	"\vnot_counted\x18\x04 \x03(\v24.holos.console.v1.CapabilityUsageReport.ReportedKindB\x04\xe2A\x01\x01R\n" +
-	"notCounted\"\xf6\x02\n" +
+	"\x06counts\x18\x03 \x03(\v25.holos.console.v1.CapabilityUsageReport.ReportedCountB\x04\xe2A\x01\x01R\x06counts\x12=\n" +
+	"\x18not_counted_kind_numbers\x18\x04 \x03(\x05B\x04\xe2A\x01\x01R\x15notCountedKindNumbers\"\xf6\x02\n" +
 	"\x0fEmergencyUpdate\x12)\n" +
 	"\tupdate_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\bupdateId\x12\x1a\n" +
 	"\x05image\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05image\x12'\n" +
@@ -2199,15 +2204,13 @@ var file_holos_console_v1_broker_proto_depIdxs = []int32{
 	29, // 26: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
 	30, // 27: holos.console.v1.ProjectObjectsReport.ReportedObject.fields:type_name -> holos.console.v1.ProjectObject.Field
 	15, // 28: holos.console.v1.ProjectObjectsReport.ReportedList.objects:type_name -> holos.console.v1.ProjectObjectsReport.ReportedObject
-	17, // 29: holos.console.v1.CapabilityUsageReport.ReportedCount.kind:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
-	1,  // 30: holos.console.v1.CapabilityUsageReport.ReportedProject.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
-	18, // 31: holos.console.v1.CapabilityUsageReport.ReportedProject.counts:type_name -> holos.console.v1.CapabilityUsageReport.ReportedCount
-	17, // 32: holos.console.v1.CapabilityUsageReport.ReportedProject.not_counted:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
-	33, // [33:33] is the sub-list for method output_type
-	33, // [33:33] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	1,  // 29: holos.console.v1.CapabilityUsageReport.ReportedProject.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
+	18, // 30: holos.console.v1.CapabilityUsageReport.ReportedProject.counts:type_name -> holos.console.v1.CapabilityUsageReport.ReportedCount
+	31, // [31:31] is the sub-list for method output_type
+	31, // [31:31] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_broker_proto_init() }

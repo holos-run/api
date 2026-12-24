@@ -50,19 +50,18 @@ func CheckUsageReport(r *consolev1.CapabilityUsageReport) error {
 	if n := len(r.GetKinds()) + len(r.GetNotCounted()); n > MaxUsageKinds {
 		return fmt.Errorf("%d kinds, more than %d", n, MaxUsageKinds)
 	}
-	// counted has each kind of the report, and whether it was counted.
-	counted := map[usageKind]bool{}
-	for i, k := range append(append([]*consolev1.CapabilityUsageReport_ReportedKind(nil), r.GetKinds()...), r.GetNotCounted()...) {
+	kinds := map[usageKind]bool{}
+	for _, k := range append(append([]*consolev1.CapabilityUsageReport_ReportedKind(nil), r.GetKinds()...), r.GetNotCounted()...) {
 		if id := k.GetCapabilityId(); len(id) > maxName || !resourceName.MatchString(id) {
 			return fmt.Errorf("capability_id %.80q is not the ID of a capability", id)
 		}
 		if err := checkKind(k.GetGroup(), k.GetResource()); err != nil {
 			return err
 		}
-		if _, ok := counted[usageKindOf(k)]; ok {
+		if kinds[usageKindOf(k)] {
 			return fmt.Errorf("the kind %s.%s of the capability %s is there twice", k.GetResource(), k.GetGroup(), k.GetCapabilityId())
 		}
-		counted[usageKindOf(k)] = i < len(r.GetKinds())
+		kinds[usageKindOf(k)] = true
 	}
 	type project struct {
 		id     string
@@ -81,28 +80,27 @@ func CheckUsageReport(r *consolev1.CapabilityUsageReport) error {
 		} else {
 			projects[k] = true
 		}
-		seen := map[usageKind]bool{}
-		once := func(k *consolev1.CapabilityUsageReport_ReportedKind) error {
-			u := usageKindOf(k)
-			if !counted[u] {
-				return fmt.Errorf("the project %s has a kind that is not among the counted ones", p.GetProjectId())
+		seen := map[int32]bool{}
+		once := func(n int32) error {
+			if n < 1 || int(n) > len(r.GetKinds()) {
+				return fmt.Errorf("the project %s has the kind number %d of %d", p.GetProjectId(), n, len(r.GetKinds()))
 			}
-			if seen[u] {
-				return fmt.Errorf("the project %s has the kind %s.%s of the capability %s twice", p.GetProjectId(), u.resource, u.group, u.capability)
+			if seen[n] {
+				return fmt.Errorf("the project %s has the kind number %d twice", p.GetProjectId(), n)
 			}
-			seen[u] = true
+			seen[n] = true
 			return nil
 		}
 		for _, c := range p.GetCounts() {
-			if err := once(c.GetKind()); err != nil {
+			if err := once(c.GetKindNumber()); err != nil {
 				return err
 			}
 			if c.GetCount() < 1 {
 				return fmt.Errorf("the project %s has the count %d", p.GetProjectId(), c.GetCount())
 			}
 		}
-		for _, k := range p.GetNotCounted() {
-			if err := once(k); err != nil {
+		for _, n := range p.GetNotCountedKindNumbers() {
+			if err := once(n); err != nil {
 				return err
 			}
 		}
