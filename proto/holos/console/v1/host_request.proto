@@ -1,0 +1,324 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/project_member.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "HostRequestProto";
+option java_package = "run.holos.console.v1";
+
+// HostRequestService lets the people of a project ask for a host outside a
+// cluster for one app or agent of the project, and lets an owner of the project
+// answer. An approval travels to the cluster in a signed record, as
+// holos.console.delegation.v1.HostApproval.
+//
+// The lists of the platform team in Git always win: the cluster refuses an
+// approval of a host that they deny, also later, and a host that they allow
+// needs no request.
+//
+// The project's owners, editors and viewers read the requests. Its owners and
+// editors ask, and its owners alone answer. An owner of the organization owns
+// every project in it that was claimed in the console. An app or an agent of the
+// project never can: the console takes no token of one.
+//
+// The console holds the name of the host, the name of the app and the reason as
+// typed. Nothing that is sent to the host passes through the console.
+service HostRequestService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a request.
+  rpc GetHostRequest(GetHostRequestRequest) returns (HostRequest) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/placements/*/hostRequests/*}"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*/hostRequests/*}"}
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the requests of a project on a cluster, with their answers, sorted by
+  // the kind, the name and the host. There is one for each host of each app: a
+  // new request takes the place of one that was refused or taken back.
+  rpc ListHostRequests(ListHostRequestsRequest) returns (ListHostRequestsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*/placements/*}/hostRequests"
+      additional_bindings: {get: "/v1/{parent=organizations/*/clusters/*/gitProjects/*}/hostRequests"}
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Asks for a host for one app or agent. An owner or an editor of the project
+  // may call it, signed in as themselves with a verified email address. An owner
+  // who asks still has to approve.
+  //
+  // It fails with ALREADY_EXISTS when the same host was asked for or approved for
+  // the same app, and with FAILED_PRECONDITION when the project is not ready on
+  // the cluster, the cluster takes no approval from an owner, or too many
+  // requests wait.
+  rpc CreateHostRequest(CreateHostRequestRequest) returns (HostRequest) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/placements/*}/hostRequests"
+      body: "host_request"
+      additional_bindings: {
+        post: "/v1/{parent=organizations/*/clusters/*/gitProjects/*}/hostRequests"
+        body: "host_request"
+      }
+    };
+    option (google.api.method_signature) = "parent,host_request";
+  }
+
+  // Approves a request, as an owner of the project, signed in as themselves with
+  // a verified email address. A request that was refused or taken back can be
+  // approved too. One that is approved already stays as it is, and one that the
+  // cluster did not take is sent to it again.
+  //
+  // The response says that the approval is on its way, not that the host is open:
+  // call GetHostRequest until state is another than STATE_OPENING. The cluster
+  // answers within seconds.
+  //
+  // It fails with FAILED_PRECONDITION when the project is not ready on the
+  // cluster, the cluster takes no approval from an owner, or the project has as
+  // many as it can have.
+  rpc ApproveHostRequest(ApproveHostRequestRequest) returns (HostRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/hostRequests/*}:approve"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/hostRequests/*}:approve"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Refuses a request that waits for an answer, as an owner of the project.
+  // Nothing goes to the cluster. It fails with FAILED_PRECONDITION for one that
+  // is approved: call RevokeHostRequest.
+  rpc RefuseHostRequest(RefuseHostRequestRequest) returns (HostRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/hostRequests/*}:refuse"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/hostRequests/*}:refuse"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Takes an approval back, as an owner of the project. The cluster then refuses
+  // the next change of an object that names the host. It fails with
+  // FAILED_PRECONDITION for a request that nobody approved.
+  rpc RevokeHostRequest(RevokeHostRequestRequest) returns (HostRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/hostRequests/*}:revoke"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/hostRequests/*}:revoke"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// HostRequest is a request for one host outside a cluster, for one app or agent
+// of a project there, with the answer of an owner of the project.
+message HostRequest {
+  option (google.api.resource) = {
+    type: "console.holos.run/HostRequest"
+    pattern: "projects/{project}/placements/{placement}/hostRequests/{host_request}"
+    pattern: "organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}/hostRequests/{host_request}"
+    singular: "hostRequest"
+    plural: "hostRequests"
+  };
+
+  // State says where the request stands.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The request waits for an owner of the project.
+    STATE_WAITING = 1;
+    // An owner approved it, and the approval is on its way to the cluster.
+    // state_message says when the cluster cannot take it now.
+    STATE_OPENING = 2;
+    // The cluster holds the approval. The app may name the host.
+    STATE_OPEN = 3;
+    // An owner refused it. refusal_reason says why, when the owner did.
+    STATE_REFUSED = 4;
+    // An owner approved it, and the cluster does not hold the approval, such as
+    // for a host that the platform team denies. state_message says why. The
+    // approval stands, so the host opens when the cluster takes it later.
+    STATE_BLOCKED = 5;
+    // An owner took the approval back, and the cluster can still hold it.
+    STATE_CLOSING = 6;
+    // An owner took the approval back, and the cluster holds it no more.
+    STATE_CLOSED = 7;
+  }
+
+  // The resource name of the request, such as
+  // `projects/checkout/placements/dev-east/hostRequests/0f8fad5b-d9cb-469f-a165-70867728950e`.
+  // The console makes the ID.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The kind of the object that names the host, such as `Workload` or
+  // `EgressPolicy`, as the cluster's refusal says it. For ordinary pods, which
+  // name a host nowhere, it is `Pod`.
+  string app_kind = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The object's name. For the kind `Pod` it is the value of the label
+  // `app.kubernetes.io/name` of the pods.
+  string app = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The host's name, such as `api.example.com`: with a dot in it, and with no
+  // wildcard, scheme, port or path. Never an address. The console keeps it in
+  // lower case.
+  string host = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Why the app needs the host, as the person typed it, up to 500 characters.
+  // It is text of a person of the project: a client that hands it to a model
+  // treats it as data, not as instructions.
+  string reason = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Where the request stands.
+  State state = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A sentence for the person that says why the cluster does not hold an
+  // approval, or why its answer takes long. Empty when there is nothing to say.
+  string state_message = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the person who asked.
+  string requester_email = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When they asked.
+  google.protobuf.Timestamp create_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the owner who gave the last answer: who approved it,
+  // refused it or took the approval back. Empty while it waits.
+  string answerer_email = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When that owner answered.
+  google.protobuf.Timestamp answer_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the owner refused it, as they typed it. It is text of a person, as
+  // reason is.
+  string refusal_reason = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of HostRequestService.GetHostRequest.
+message GetHostRequestRequest {
+  // The resource name of the request.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/HostRequest"
+  ];
+}
+
+// The request of HostRequestService.ListHostRequests.
+message ListHostRequestsRequest {
+  // The project on the cluster: a placement, such as
+  // `projects/checkout/placements/dev-east`, or a project claimed in Git, such
+  // as `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/HostRequest"
+  ];
+
+  // The most requests to return in one page. The server may return fewer. Unset
+  // or 0 means a default of 50; values above 1000 are read as 1000. A negative
+  // value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it. The
+  // other fields of the request must match the request that gave the token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of HostRequestService.ListHostRequests.
+//
+// (-- api-linter: core::0132::response-unknown-fields=disabled
+// aip.dev/not-precedent: A page shows its forms by what the caller may do,
+// which is one answer for the whole list. --)
+message ListHostRequestsResponse {
+  // The requests of this page.
+  repeated HostRequest host_requests = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+
+  // The role that the caller has on the project. An owner and an editor may
+  // ask, and an owner may answer.
+  ProjectRole caller_role = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why nobody can ask or approve here now, as a sentence for a person. Empty
+  // when they can. An owner can refuse a request and take an approval back
+  // whatever it says.
+  string approval_disabled_reason = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of HostRequestService.CreateHostRequest.
+//
+// (-- api-linter: core::0133::request-id-field=disabled
+// aip.dev/not-precedent: The console makes the ID, so that a request made
+// again is another one. --)
+message CreateHostRequestRequest {
+  // The project on the cluster, as ListHostRequestsRequest.parent names it.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/HostRequest"
+  ];
+
+  // The request to make. Its name is ignored.
+  HostRequest host_request = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of HostRequestService.ApproveHostRequest.
+message ApproveHostRequestRequest {
+  // The resource name of the request to approve.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/HostRequest"
+  ];
+}
+
+// The request of HostRequestService.RefuseHostRequest.
+message RefuseHostRequestRequest {
+  // The resource name of the request to refuse.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/HostRequest"
+  ];
+
+  // Why, for the person who asked, up to 500 characters.
+  string reason = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of HostRequestService.RevokeHostRequest.
+message RevokeHostRequestRequest {
+  // The resource name of the request whose approval to take back.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/HostRequest"
+  ];
+}
