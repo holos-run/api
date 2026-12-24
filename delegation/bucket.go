@@ -45,6 +45,9 @@ const (
 	// ProjectObjectsSubject is the Machine Room submission subject of the
 	// broker's holos.console.v1.ProjectObjectsReport.
 	ProjectObjectsSubject = "holos.console.broker.objects"
+	// CapabilityUsageSubject is the Machine Room submission subject of the
+	// broker's holos.console.v1.CapabilityUsageReport.
+	CapabilityUsageSubject = "holos.console.broker.usage"
 	// EmergencyUpdateKey is the CONFIG bucket key of the
 	// holos.console.v1.EmergencyUpdateDirective, in every broker's bucket.
 	EmergencyUpdateKey = "holos.console.broker.update"
