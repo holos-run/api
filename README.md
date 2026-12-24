@@ -544,6 +544,11 @@ What each project made goes as one `holos.console.v1.ProjectObjectsReport` for
 each project, with the subject `holos.console.broker.objects`. It has the fields
 that a capability's lists and forms name, and no other.
 
+How many objects the projects had goes as `holos.console.v1.CapabilityUsageReport`,
+with the subject `holos.console.broker.usage`, for each of the last seven days in
+UTC. It has the highest count of the day for each kind that a capability offers,
+and says which kinds the broker could not count.
+
 ## Layout
 
 - `proto/holos/api/v1/`, `proto/holos/console/v1/` and
@@ -594,6 +599,16 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.49.0
+
+A broker reports how many objects each project had of the kinds that the
+cluster's capabilities offer, for each day. Every change is additive:
+
+- In `holos.console.v1`: `CapabilityUsageReport`, which a broker sends.
+- In the Go package `delegation`: `CapabilityUsageSubject`.
+- In the Go package `catalog`: `CheckUsageReport`, `CheckKind`, and the limits of a
+  report.
 
 ### v0.47.0
 

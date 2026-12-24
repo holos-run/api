@@ -560,7 +560,8 @@ func TestKeys(t *testing.T) {
 			t.Fatalf("%s Key: %q %v", p, k, err)
 		}
 	}
-	if PlacementReportSubject != "holos.console.broker.placement" || ClaimPolicySubject != "holos.console.broker.claimpolicy" {
+	if PlacementReportSubject != "holos.console.broker.placement" || ClaimPolicySubject != "holos.console.broker.claimpolicy" ||
+		CapabilityUsageSubject != "holos.console.broker.usage" {
 		t.Fatalf("subjects: %q %q", PlacementReportSubject, ClaimPolicySubject)
 	}
 	if EmergencyUpdateKey != "holos.console.broker.update" {

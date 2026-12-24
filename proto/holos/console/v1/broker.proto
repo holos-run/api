@@ -555,6 +555,103 @@ message ProjectObjectsReport {
   google.protobuf.Timestamp report_time = 5 [(google.api.field_behavior) = REQUIRED];
 }
 
+// CapabilityUsageReport is how many objects the projects of a cluster had of
+// each kind that its capabilities offer, on one day.
+//
+// A kind is one of the `resources` of a Capability object. The broker counts
+// the objects in the namespace of each project, by a list that asks for their
+// metadata alone. It counts each minute, and reports the highest count it saw at
+// one time of the day. No name and no field of an object is in a report.
+//
+// The broker sends it, encoded as protobuf JSON, as one Machine Room
+// submission with the subject `holos.console.broker.usage`: at its start and
+// once an hour, for that day and each of the six days before it that it counted
+// on. So a report that is late or lost is made good by the next. The console
+// takes the cluster from the subject, never the payload.
+//
+// The projects are the ones that the broker manages, a released one until its
+// namespace is deleted, and the ones that it reports as claimed in Git. A
+// platform team that withholds those withholds their counts too, also those of
+// the days before.
+//
+// One day can take more than one message, each of at most 256 KiB, and each
+// says all there is of the projects in it. So the console takes each message on
+// its own, in any order, and keeps the higher of two counts of the same day. A
+// repeated message changes nothing.
+//
+//   - A project in `projects` has the count in `counts` for a kind that is there,
+//     no known count for one in its own
+//     `not_counted_kind_numbers`, and zero for any other one in `kinds`.
+//   - A kind in the report's `not_counted` was counted for no project so far. A
+//     count in another message of the same day takes its place.
+//   - A day, a project or a kind that no report names has no data. None of these
+//     is a zero.
+//
+// A project that moves from Git to the console, or back, can be in one day with
+// both sources. The same objects are then counted for both, so a sum over the
+// cluster takes the higher of the two.
+//
+// The console refuses a whole report that contradicts itself. It drops a report
+// whose report_time is more than three hours from the time it arrives, since the
+// days are those of the broker's clock.
+message CapabilityUsageReport {
+  // ReportedKind is a kind that a capability offers.
+  message ReportedKind {
+    // The ID of the capability.
+    string capability_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The API group of the kind.
+    string group = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The plural name of the kind.
+    string resource = 3 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // ReportedCount is how many objects of a kind a project had.
+  message ReportedCount {
+    // The position of the kind in the report's `kinds`, 1 for the first. The
+    // names would be most of a report of many projects.
+    int32 kind_number = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The highest count of the day, 1 or more.
+    int32 count = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // ReportedProject has the counts of one project.
+  message ReportedProject {
+    // The project's ID, which is the name of its namespace.
+    string project_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Which kind of project it is.
+    ProjectObjectsReport.Source source = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The counts that are above zero, sorted by kind_number.
+    repeated ReportedCount counts = 3 [(google.api.field_behavior) = OPTIONAL];
+
+    // The kinds that the broker counted that day, and not while the project was
+    // there, by their position in the report's `kinds`, sorted.
+    repeated int32 not_counted_kind_numbers = 4 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // The day in UTC, by the broker's clock, such as `2026-01-31`.
+  string day = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The kinds that the broker counted that day, sorted by capability, group and
+  // resource. The same in each message of the day.
+  repeated ReportedKind kinds = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The kinds that it could not count at any time of the day so far, since it has no
+  // right to list them or the cluster does not serve them. The same in each
+  // message of the day.
+  repeated ReportedKind not_counted = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The projects, sorted by ID.
+  repeated ReportedProject projects = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the broker made the report, by the broker's clock.
+  google.protobuf.Timestamp report_time = 5 [(google.api.field_behavior) = REQUIRED];
+}
+
 // EmergencyUpdate is a security patch or critical update for the broker,
 // delivered outside GitOps. Holos reserves the right to send one and
 // should not use it in the ordinary course: GitOps alone delivers what
