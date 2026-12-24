@@ -1,0 +1,181 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "CapabilityUsageProto";
+option java_package = "run.holos.console.v1";
+
+// CapabilityUsageService reads how many objects each project had of the kinds
+// that the capabilities of its clusters offer, such as static sites, by day.
+// The broker of each cluster counts them and reports them, with
+// CapabilityUsageReport.
+//
+// There is no price and no rate here. A platform team and a product team agree
+// what the numbers mean for a chargeback, if they want one.
+service CapabilityUsageService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Reads the counts of one project, or of every project of one cluster, for a
+  // range of days. The order is by project, by cluster, by capability and by
+  // kind.
+  //
+  // A project's counts are for whoever may read the project: the active members
+  // of its organization, and Holos staff. Every project's counts of a cluster
+  // together are for a Cluster Admin and an owner of the organization alone.
+  //
+  // The console keeps the counts for 25 months. They outlast the project's
+  // release from a cluster, and the cluster's broker.
+  rpc QueryCapabilityUsage(QueryCapabilityUsageRequest) returns (QueryCapabilityUsageResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*}:queryCapabilityUsage"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*}:queryCapabilityUsage"}
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryCapabilityUsage"}
+    };
+    option (google.api.method_signature) = "name,start_day,end_day";
+  }
+}
+
+// CapabilityUsage is how many objects one project had of one kind on one
+// cluster, on each day of a range.
+message CapabilityUsage {
+  // DayCount is what the cluster's broker counted on one day.
+  message DayCount {
+    // State says whether there is a count.
+    enum State {
+      // The state is not set.
+      STATE_UNSPECIFIED = 0;
+      // count is the number of the day, which can be zero.
+      STATE_COUNTED = 1;
+      // The broker was there and could not count the kind: it has no right to
+      // list it, or the cluster does not serve it. This is not a zero.
+      STATE_NOT_COUNTED = 2;
+    }
+
+    // The day in UTC, by the broker's clock, such as `2026-01-31`.
+    string day = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether there is a count.
+    State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The most objects that were there at one time of the day. The counts of
+    // several days do not add up to a number of objects, since an object that
+    // stays is in each of them. 0 when state is not STATE_COUNTED.
+    int32 count = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // The project: `projects/checkout`, or for one claimed in Git
+  // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`. A
+  // project that moved from Git to the console, or back, is there as both, and
+  // on the day of the move both can have counted the same objects.
+  string project = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "*"
+  ];
+
+  // The cluster, such as `organizations/my-organization/clusters/dev-east`. It
+  // can be one that the project was released from, or one that was deleted.
+  string cluster = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "console.holos.run/Cluster"
+  ];
+
+  // The ID of the capability, such as `static-sites`.
+  string capability_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The API group of the kind, such as `api.holos.run`.
+  string group = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The plural name of the kind, such as `staticsites`.
+  string resource = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The days that the broker reported, in order. A day of the range that is not
+  // here has no data, which is not a zero.
+  repeated DayCount days = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of CapabilityUsageService.QueryCapabilityUsage.
+message QueryCapabilityUsageRequest {
+  // What to read: a project, `projects/checkout`, on every cluster it is or was
+  // on; a project claimed in Git,
+  // `organizations/my-organization/clusters/dev-east/gitProjects/checkout`; or
+  // every project of a cluster, `organizations/my-organization/clusters/dev-east`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+
+  // The first day of the range, in UTC, such as `2026-01-01`.
+  string start_day = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The last day of the range, in UTC, which is part of it. The range has at
+  // most 800 days.
+  string end_day = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The most CapabilityUsage messages to return in one page. The server may
+  // return fewer, and does so for a long range. Unset or 0 means a default of
+  // 50; values above 1000 are read as 1000. A negative value is refused with
+  // INVALID_ARGUMENT.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it. The
+  // other fields of the request must match the request that gave the token.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of CapabilityUsageService.QueryCapabilityUsage.
+message QueryCapabilityUsageResponse {
+  // ClusterReport is when a cluster's broker last reported counts.
+  message ClusterReport {
+    // State says whether the counts arrive.
+    enum State {
+      // The state is not set.
+      STATE_UNSPECIFIED = 0;
+      // No broker of the cluster has reported counts: it has none, or one from
+      // before brokers counted.
+      STATE_NOT_REPORTED = 1;
+      // No counts arrived in the last 2 hours, twice the time between two
+      // reports.
+      STATE_SILENT = 2;
+      // The counts are current.
+      STATE_CURRENT = 3;
+    }
+
+    // The cluster.
+    string cluster = 1 [
+      (google.api.field_behavior) = OUTPUT_ONLY,
+      (google.api.resource_reference).type = "console.holos.run/Cluster"
+    ];
+
+    // Whether the counts arrive.
+    State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // When the broker made its last report, by its clock. Unset when there is
+    // none.
+    google.protobuf.Timestamp report_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // The counts of this page. A project, a cluster and a kind with no data in the
+  // whole range are not there.
+  repeated CapabilityUsage usages = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+
+  // How many CapabilityUsage messages match, on every page.
+  int32 total_size = 3;
+
+  // The clusters that the counts come from: the one asked for, or the ones that
+  // the project is on now. The same on every page.
+  repeated ClusterReport cluster_reports = 4;
+}

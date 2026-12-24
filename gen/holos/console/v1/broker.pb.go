@@ -1005,7 +1005,8 @@ func (x *ProjectObjectsReport) GetReportTime() *timestamppb.Timestamp {
 // The projects are the ones that the broker manages, a released one until its
 // namespace is deleted, and the ones that it reports as claimed in Git. A
 // platform team that withholds those withholds their counts too, also those of
-// the days before.
+// the days before. The console then deletes the counts of those projects that it
+// holds of the cluster, as it deletes the projects.
 //
 // One day can take more than one message, each of at most 256 KiB, and each
 // says all there is of the projects in it. So the console takes each message on

@@ -86,6 +86,7 @@ The comments of the methods and requests in `static_site.proto` and
 | Capability | `organizations/{organization}/clusters/{cluster}/capabilities/{capability}` | Get, List, EnableCapability and DisableCapability (an owner of the project they name) |
 | GitProject | `organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}` | Get, List, read only |
 | ProjectObject | no name of its own: read by its project on a cluster | QueryProjectObjects (the project's members) |
+| CapabilityUsage | no name of its own: read by its project, or by its cluster | QueryCapabilityUsage (whoever may read the project; every project of a cluster for a Cluster Admin) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
 | Project | `projects/{project}` | Get, List, Update (`billing_account` staff only), Delete, Undelete, ClaimProject, ReleaseProject, QueryProjectUsage |
@@ -599,6 +600,14 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.50.0
+
+A person reads how many objects each project had, by day, as the brokers
+reported it. Every change is additive:
+
+- In `holos.console.v1`: `CapabilityUsageService.QueryCapabilityUsage`, with
+  `CapabilityUsage` and its `DayCount`.
 
 ### v0.49.0
 
