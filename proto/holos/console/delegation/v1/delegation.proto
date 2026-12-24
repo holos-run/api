@@ -88,7 +88,8 @@ message ObjectRef {
 //     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
-//     description and enabled_capabilities claims when the project has any.
+//     description, enabled_capabilities and host_approvals claims when the
+//     project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -227,6 +228,42 @@ message Claims {
   // whose holos.console.v1.ClaimPolicy sets project_capabilities. JWT claim
   // `holos_enabled_capabilities`, a JSON array of strings.
   repeated string enabled_capabilities = 20 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: each host outside the cluster that an owner of the
+  // project approved on this cluster, for one app or agent, sorted by
+  // `{kind}/{name}/{host}` and without repeats, at most 100, and 16 KiB in
+  // that form. It is the whole list: one that is gone from it is taken back,
+  // and the claim is absent when there is none. The hosts that the platform team denies in Git stay closed,
+  // whatever an owner approved. A broker that does not know the claim refuses
+  // the record, so the console sends it only to a broker whose
+  // holos.console.v1.ClaimPolicy sets host_approvals. JWT claim
+  // `holos_host_approvals`, a JSON array of objects with the fields of
+  // HostApproval.
+  repeated HostApproval host_approvals = 21 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// HostApproval is one host outside the cluster that an owner of a project
+// approved for one app or agent of the project, and for no other.
+//
+// (-- api-linter: core::0123::resource-annotation=disabled
+// aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+// resource of this API. Its `name` is the object's name in its namespace. --)
+message HostApproval {
+  // The kind of the object that names the host, such as `Workload` or
+  // `EgressPolicy`. For ordinary pods, which name a host nowhere, it is `Pod`.
+  string kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The object's name. For the kind `Pod` it is the value of the label
+  // `app.kubernetes.io/name` of the pods.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The host's name, such as `api.example.com`: in lower case, with a dot in
+  // it, and with no wildcard, scheme, port or dot at the end. Never an address.
+  string host = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The WorkOS user ID of the owner who approved it. Unset in an Answer, since a
+  // cluster does not keep it.
+  string approver = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Envelope carries a delegation record, with the contract instance it is
@@ -372,6 +409,35 @@ message Answer {
     REASON_LIST_FULL = 21;
   }
 
+  // RefusedHostApproval is an approval of an owner that the cluster does not
+  // hold.
+  message RefusedHostApproval {
+    // Reason says why. The outer enum has the reasons of a whole answer.
+    enum Reason {
+      // No reason was given.
+      REASON_UNSPECIFIED = 0;
+      // The platform team denies the host in Git. No owner can approve it: ask
+      // the platform team.
+      REASON_DENIED = 1;
+      // The host is one of a provider of models. A project uses a model through
+      // the model gateway of the cluster, and no owner can approve another way.
+      REASON_MODEL_PROVIDER = 2;
+      // The name is one in the cluster, and not of a host outside it.
+      REASON_IN_CLUSTER = 3;
+      // An owner cannot approve a host for this kind of object on the cluster.
+      REASON_KIND = 4;
+      // The cluster did not take the approval, such as a platform that is too
+      // old to keep it. Ask the platform team.
+      REASON_NOT_TAKEN = 5;
+    }
+
+    // The approval, with no approver.
+    HostApproval approval = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Why the cluster does not hold it.
+    Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // The request the answer is for, the record's `holos_request_id`.
   string request_id = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -422,6 +488,19 @@ message Answer {
   // shows a choice as made only once it is here. Empty for any other answer,
   // and from a broker whose ClaimPolicy does not set project_capabilities.
   repeated string enabled_capabilities = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the host approvals the cluster holds
+  // after the answer, sorted as Claims.host_approvals, with no approver. The
+  // console shows a host as open only once it is here. Empty for any other
+  // answer, and from a broker whose ClaimPolicy does not set host_approvals.
+  repeated HostApproval host_approvals = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the host approvals of the record that
+  // the cluster does not hold, in the same order, each with the reason. They
+  // hold back nothing else of the record. The broker looks at each approval
+  // again with each record, so one that was open is here once the platform
+  // team denies its host.
+  repeated RefusedHostApproval refused_host_approvals = 12 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one

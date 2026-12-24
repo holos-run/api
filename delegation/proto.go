@@ -105,6 +105,7 @@ func (c Claims) Proto() *delegationv1.Claims {
 		DisplayName:         c.DisplayName,
 		Description:         c.Description,
 		EnabledCapabilities: slices.Clone(c.EnabledCapabilities),
+		HostApprovals:       HostApprovalsProto(c.HostApprovals),
 	}
 }
 
@@ -138,6 +139,7 @@ func ClaimsFromProto(m *delegationv1.Claims) (Claims, error) {
 		DisplayName:         m.GetDisplayName(),
 		Description:         m.GetDescription(),
 		EnabledCapabilities: slices.Clone(m.GetEnabledCapabilities()),
+		HostApprovals:       HostApprovalsFromProto(m.GetHostApprovals()),
 	}
 	return c, nil
 }

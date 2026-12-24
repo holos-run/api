@@ -538,6 +538,14 @@ message ClaimPolicy {
   // capability, as that person. False for a broker from before them, and on a
   // cluster whose platform does not let it. The console then shows no form.
   bool form_changes = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the broker takes the hosts outside the cluster that an owner of a
+  // project approved, and keeps them on the project's namespace, as the
+  // annotation `holos.run/approved-hosts`. False for a broker from before them,
+  // and on a cluster whose platform gives the broker no list of the hosts it
+  // denies. The console leaves them out of the owner change it signs for such
+  // a broker, so an approval waits until the platform team updates the cluster.
+  bool host_approvals = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

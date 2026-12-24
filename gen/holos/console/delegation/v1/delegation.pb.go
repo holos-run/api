@@ -279,7 +279,7 @@ func (x Answer_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Answer_State.Descriptor instead.
 func (Answer_State) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{3, 0}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 0}
 }
 
 // Reason says why a request was refused or failed.
@@ -425,7 +425,75 @@ func (x Answer_Reason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Answer_Reason.Descriptor instead.
 func (Answer_Reason) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{3, 1}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 1}
+}
+
+// Reason says why. The outer enum has the reasons of a whole answer.
+type Answer_RefusedHostApproval_Reason int32
+
+const (
+	// No reason was given.
+	Answer_RefusedHostApproval_REASON_UNSPECIFIED Answer_RefusedHostApproval_Reason = 0
+	// The platform team denies the host in Git. No owner can approve it: ask
+	// the platform team.
+	Answer_RefusedHostApproval_REASON_DENIED Answer_RefusedHostApproval_Reason = 1
+	// The host is one of a provider of models. A project uses a model through
+	// the model gateway of the cluster, and no owner can approve another way.
+	Answer_RefusedHostApproval_REASON_MODEL_PROVIDER Answer_RefusedHostApproval_Reason = 2
+	// The name is one in the cluster, and not of a host outside it.
+	Answer_RefusedHostApproval_REASON_IN_CLUSTER Answer_RefusedHostApproval_Reason = 3
+	// An owner cannot approve a host for this kind of object on the cluster.
+	Answer_RefusedHostApproval_REASON_KIND Answer_RefusedHostApproval_Reason = 4
+	// The cluster did not take the approval, such as a platform that is too
+	// old to keep it. Ask the platform team.
+	Answer_RefusedHostApproval_REASON_NOT_TAKEN Answer_RefusedHostApproval_Reason = 5
+)
+
+// Enum value maps for Answer_RefusedHostApproval_Reason.
+var (
+	Answer_RefusedHostApproval_Reason_name = map[int32]string{
+		0: "REASON_UNSPECIFIED",
+		1: "REASON_DENIED",
+		2: "REASON_MODEL_PROVIDER",
+		3: "REASON_IN_CLUSTER",
+		4: "REASON_KIND",
+		5: "REASON_NOT_TAKEN",
+	}
+	Answer_RefusedHostApproval_Reason_value = map[string]int32{
+		"REASON_UNSPECIFIED":    0,
+		"REASON_DENIED":         1,
+		"REASON_MODEL_PROVIDER": 2,
+		"REASON_IN_CLUSTER":     3,
+		"REASON_KIND":           4,
+		"REASON_NOT_TAKEN":      5,
+	}
+)
+
+func (x Answer_RefusedHostApproval_Reason) Enum() *Answer_RefusedHostApproval_Reason {
+	p := new(Answer_RefusedHostApproval_Reason)
+	*p = x
+	return p
+}
+
+func (x Answer_RefusedHostApproval_Reason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Answer_RefusedHostApproval_Reason) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_delegation_v1_delegation_proto_enumTypes[4].Descriptor()
+}
+
+func (Answer_RefusedHostApproval_Reason) Type() protoreflect.EnumType {
+	return &file_holos_console_delegation_v1_delegation_proto_enumTypes[4]
+}
+
+func (x Answer_RefusedHostApproval_Reason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Answer_RefusedHostApproval_Reason.Descriptor instead.
+func (Answer_RefusedHostApproval_Reason) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 0, 0}
 }
 
 // ObjectRef names the single object a record is for: one Kubernetes object
@@ -549,7 +617,8 @@ func (x *ObjectRef) GetName() string {
 //     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
-//     description and enabled_capabilities claims when the project has any.
+//     description, enabled_capabilities and host_approvals claims when the
+//     project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -667,8 +736,19 @@ type Claims struct {
 	// whose holos.console.v1.ClaimPolicy sets project_capabilities. JWT claim
 	// `holos_enabled_capabilities`, a JSON array of strings.
 	EnabledCapabilities []string `protobuf:"bytes,20,rep,name=enabled_capabilities,json=enabledCapabilities,proto3" json:"enabled_capabilities,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// In an owner change only: each host outside the cluster that an owner of the
+	// project approved on this cluster, for one app or agent, sorted by
+	// `{kind}/{name}/{host}` and without repeats, at most 100, and 16 KiB in
+	// that form. It is the whole list: one that is gone from it is taken back,
+	// and the claim is absent when there is none. The hosts that the platform team denies in Git stay closed,
+	// whatever an owner approved. A broker that does not know the claim refuses
+	// the record, so the console sends it only to a broker whose
+	// holos.console.v1.ClaimPolicy sets host_approvals. JWT claim
+	// `holos_host_approvals`, a JSON array of objects with the fields of
+	// HostApproval.
+	HostApprovals []*HostApproval `protobuf:"bytes,21,rep,name=host_approvals,json=hostApprovals,proto3" json:"host_approvals,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Claims) Reset() {
@@ -841,6 +921,95 @@ func (x *Claims) GetEnabledCapabilities() []string {
 	return nil
 }
 
+func (x *Claims) GetHostApprovals() []*HostApproval {
+	if x != nil {
+		return x.HostApprovals
+	}
+	return nil
+}
+
+// HostApproval is one host outside the cluster that an owner of a project
+// approved for one app or agent of the project, and for no other.
+//
+// (-- api-linter: core::0123::resource-annotation=disabled
+// aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+// resource of this API. Its `name` is the object's name in its namespace. --)
+type HostApproval struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The kind of the object that names the host, such as `Workload` or
+	// `EgressPolicy`. For ordinary pods, which name a host nowhere, it is `Pod`.
+	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The object's name. For the kind `Pod` it is the value of the label
+	// `app.kubernetes.io/name` of the pods.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The host's name, such as `api.example.com`: in lower case, with a dot in
+	// it, and with no wildcard, scheme, port or dot at the end. Never an address.
+	Host string `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
+	// The WorkOS user ID of the owner who approved it. Unset in an Answer, since a
+	// cluster does not keep it.
+	Approver      string `protobuf:"bytes,4,opt,name=approver,proto3" json:"approver,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HostApproval) Reset() {
+	*x = HostApproval{}
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HostApproval) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HostApproval) ProtoMessage() {}
+
+func (x *HostApproval) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HostApproval.ProtoReflect.Descriptor instead.
+func (*HostApproval) Descriptor() ([]byte, []int) {
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *HostApproval) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *HostApproval) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *HostApproval) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *HostApproval) GetApprover() string {
+	if x != nil {
+		return x.Approver
+	}
+	return ""
+}
+
 // Envelope carries a delegation record, with the contract instance it is
 // for, in the broker's `CONFIG` bucket. Machine Room copies the bucket down
 // to the cluster's site. The console writes it as protobuf JSON.
@@ -898,7 +1067,7 @@ type Envelope struct {
 
 func (x *Envelope) Reset() {
 	*x = Envelope{}
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -910,7 +1079,7 @@ func (x *Envelope) String() string {
 func (*Envelope) ProtoMessage() {}
 
 func (x *Envelope) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -923,7 +1092,7 @@ func (x *Envelope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Envelope.ProtoReflect.Descriptor instead.
 func (*Envelope) Descriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Envelope) GetRecord() string {
@@ -989,13 +1158,24 @@ type Answer struct {
 	// shows a choice as made only once it is here. Empty for any other answer,
 	// and from a broker whose ClaimPolicy does not set project_capabilities.
 	EnabledCapabilities []string `protobuf:"bytes,10,rep,name=enabled_capabilities,json=enabledCapabilities,proto3" json:"enabled_capabilities,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// For an owner change that was applied, the host approvals the cluster holds
+	// after the answer, sorted as Claims.host_approvals, with no approver. The
+	// console shows a host as open only once it is here. Empty for any other
+	// answer, and from a broker whose ClaimPolicy does not set host_approvals.
+	HostApprovals []*HostApproval `protobuf:"bytes,11,rep,name=host_approvals,json=hostApprovals,proto3" json:"host_approvals,omitempty"`
+	// For an owner change that was applied, the host approvals of the record that
+	// the cluster does not hold, in the same order, each with the reason. They
+	// hold back nothing else of the record. The broker looks at each approval
+	// again with each record, so one that was open is here once the platform
+	// team denies its host.
+	RefusedHostApprovals []*Answer_RefusedHostApproval `protobuf:"bytes,12,rep,name=refused_host_approvals,json=refusedHostApprovals,proto3" json:"refused_host_approvals,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Answer) Reset() {
 	*x = Answer{}
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1007,7 +1187,7 @@ func (x *Answer) String() string {
 func (*Answer) ProtoMessage() {}
 
 func (x *Answer) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1020,7 +1200,7 @@ func (x *Answer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Answer.ProtoReflect.Descriptor instead.
 func (*Answer) Descriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Answer) GetRequestId() string {
@@ -1093,6 +1273,76 @@ func (x *Answer) GetEnabledCapabilities() []string {
 	return nil
 }
 
+func (x *Answer) GetHostApprovals() []*HostApproval {
+	if x != nil {
+		return x.HostApprovals
+	}
+	return nil
+}
+
+func (x *Answer) GetRefusedHostApprovals() []*Answer_RefusedHostApproval {
+	if x != nil {
+		return x.RefusedHostApprovals
+	}
+	return nil
+}
+
+// RefusedHostApproval is an approval of an owner that the cluster does not
+// hold.
+type Answer_RefusedHostApproval struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The approval, with no approver.
+	Approval *HostApproval `protobuf:"bytes,1,opt,name=approval,proto3" json:"approval,omitempty"`
+	// Why the cluster does not hold it.
+	Reason        Answer_RefusedHostApproval_Reason `protobuf:"varint,2,opt,name=reason,proto3,enum=holos.console.delegation.v1.Answer_RefusedHostApproval_Reason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Answer_RefusedHostApproval) Reset() {
+	*x = Answer_RefusedHostApproval{}
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Answer_RefusedHostApproval) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Answer_RefusedHostApproval) ProtoMessage() {}
+
+func (x *Answer_RefusedHostApproval) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Answer_RefusedHostApproval.ProtoReflect.Descriptor instead.
+func (*Answer_RefusedHostApproval) Descriptor() ([]byte, []int) {
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 0}
+}
+
+func (x *Answer_RefusedHostApproval) GetApproval() *HostApproval {
+	if x != nil {
+		return x.Approval
+	}
+	return nil
+}
+
+func (x *Answer_RefusedHostApproval) GetReason() Answer_RefusedHostApproval_Reason {
+	if x != nil {
+		return x.Reason
+	}
+	return Answer_RefusedHostApproval_REASON_UNSPECIFIED
+}
+
 var File_holos_console_delegation_v1_delegation_proto protoreflect.FileDescriptor
 
 const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
@@ -1103,7 +1353,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\tplacement\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tplacement\x12!\n" +
 	"\tapi_group\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\bapiGroup\x12\x18\n" +
 	"\x04kind\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x04kind\x12\x18\n" +
-	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xfc\x06\n" +
+	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xd4\a\n" +
 	"\x06Claims\x12\x1c\n" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12 \n" +
 	"\baudience\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\baudience\x12\x1e\n" +
@@ -1128,11 +1378,16 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\aviewers\x18\x11 \x03(\tB\x04\xe2A\x01\x01R\aviewers\x12'\n" +
 	"\fdisplay_name\x18\x12 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12&\n" +
 	"\vdescription\x18\x13 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x127\n" +
-	"\x14enabled_capabilities\x18\x14 \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\"c\n" +
+	"\x14enabled_capabilities\x18\x14 \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\x12V\n" +
+	"\x0ehost_approvals\x18\x15 \x03(\v2).holos.console.delegation.v1.HostApprovalB\x04\xe2A\x01\x01R\rhostApprovals\"~\n" +
+	"\fHostApproval\x12\x18\n" +
+	"\x04kind\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x04kind\x12\x18\n" +
+	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04name\x12\x18\n" +
+	"\x04host\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x04host\x12 \n" +
+	"\bapprover\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\bapprover\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
-	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\x97\n" +
-	"\n" +
+	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xb6\x0e\n" +
 	"\x06Answer\x12+\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x12E\n" +
@@ -1146,7 +1401,19 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"answerTime\x127\n" +
 	"\x14placement_generation\x18\t \x01(\x03B\x04\xe2A\x01\x01R\x13placementGeneration\x127\n" +
 	"\x14enabled_capabilities\x18\n" +
-	" \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\"V\n" +
+	" \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\x12V\n" +
+	"\x0ehost_approvals\x18\v \x03(\v2).holos.console.delegation.v1.HostApprovalB\x04\xe2A\x01\x01R\rhostApprovals\x12s\n" +
+	"\x16refused_host_approvals\x18\f \x03(\v27.holos.console.delegation.v1.Answer.RefusedHostApprovalB\x04\xe2A\x01\x01R\x14refusedHostApprovals\x1a\xcf\x02\n" +
+	"\x13RefusedHostApproval\x12K\n" +
+	"\bapproval\x18\x01 \x01(\v2).holos.console.delegation.v1.HostApprovalB\x04\xe2A\x01\x02R\bapproval\x12\\\n" +
+	"\x06reason\x18\x02 \x01(\x0e2>.holos.console.delegation.v1.Answer.RefusedHostApproval.ReasonB\x04\xe2A\x01\x02R\x06reason\"\x8c\x01\n" +
+	"\x06Reason\x12\x16\n" +
+	"\x12REASON_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rREASON_DENIED\x10\x01\x12\x19\n" +
+	"\x15REASON_MODEL_PROVIDER\x10\x02\x12\x15\n" +
+	"\x11REASON_IN_CLUSTER\x10\x03\x12\x0f\n" +
+	"\vREASON_KIND\x10\x04\x12\x14\n" +
+	"\x10REASON_NOT_TAKEN\x10\x05\"V\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_APPLIED\x10\x01\x12\x11\n" +
@@ -1205,36 +1472,44 @@ func file_holos_console_delegation_v1_delegation_proto_rawDescGZIP() []byte {
 	return file_holos_console_delegation_v1_delegation_proto_rawDescData
 }
 
-var file_holos_console_delegation_v1_delegation_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_holos_console_delegation_v1_delegation_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_holos_console_delegation_v1_delegation_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_holos_console_delegation_v1_delegation_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_holos_console_delegation_v1_delegation_proto_goTypes = []any{
-	(Purpose)(0),                  // 0: holos.console.delegation.v1.Purpose
-	(Role)(0),                     // 1: holos.console.delegation.v1.Role
-	(Answer_State)(0),             // 2: holos.console.delegation.v1.Answer.State
-	(Answer_Reason)(0),            // 3: holos.console.delegation.v1.Answer.Reason
-	(*ObjectRef)(nil),             // 4: holos.console.delegation.v1.ObjectRef
-	(*Claims)(nil),                // 5: holos.console.delegation.v1.Claims
-	(*Envelope)(nil),              // 6: holos.console.delegation.v1.Envelope
-	(*Answer)(nil),                // 7: holos.console.delegation.v1.Answer
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),       // 9: google.protobuf.Struct
+	(Purpose)(0),                           // 0: holos.console.delegation.v1.Purpose
+	(Role)(0),                              // 1: holos.console.delegation.v1.Role
+	(Answer_State)(0),                      // 2: holos.console.delegation.v1.Answer.State
+	(Answer_Reason)(0),                     // 3: holos.console.delegation.v1.Answer.Reason
+	(Answer_RefusedHostApproval_Reason)(0), // 4: holos.console.delegation.v1.Answer.RefusedHostApproval.Reason
+	(*ObjectRef)(nil),                      // 5: holos.console.delegation.v1.ObjectRef
+	(*Claims)(nil),                         // 6: holos.console.delegation.v1.Claims
+	(*HostApproval)(nil),                   // 7: holos.console.delegation.v1.HostApproval
+	(*Envelope)(nil),                       // 8: holos.console.delegation.v1.Envelope
+	(*Answer)(nil),                         // 9: holos.console.delegation.v1.Answer
+	(*Answer_RefusedHostApproval)(nil),     // 10: holos.console.delegation.v1.Answer.RefusedHostApproval
+	(*timestamppb.Timestamp)(nil),          // 11: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),                // 12: google.protobuf.Struct
 }
 var file_holos_console_delegation_v1_delegation_proto_depIdxs = []int32{
 	0,  // 0: holos.console.delegation.v1.Claims.purpose:type_name -> holos.console.delegation.v1.Purpose
-	4,  // 1: holos.console.delegation.v1.Claims.object:type_name -> holos.console.delegation.v1.ObjectRef
-	8,  // 2: holos.console.delegation.v1.Claims.issue_time:type_name -> google.protobuf.Timestamp
-	8,  // 3: holos.console.delegation.v1.Claims.expire_time:type_name -> google.protobuf.Timestamp
-	9,  // 4: holos.console.delegation.v1.Envelope.instance:type_name -> google.protobuf.Struct
-	2,  // 5: holos.console.delegation.v1.Answer.state:type_name -> holos.console.delegation.v1.Answer.State
-	3,  // 6: holos.console.delegation.v1.Answer.reason:type_name -> holos.console.delegation.v1.Answer.Reason
-	0,  // 7: holos.console.delegation.v1.Answer.purpose:type_name -> holos.console.delegation.v1.Purpose
-	4,  // 8: holos.console.delegation.v1.Answer.object:type_name -> holos.console.delegation.v1.ObjectRef
-	8,  // 9: holos.console.delegation.v1.Answer.answer_time:type_name -> google.protobuf.Timestamp
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	5,  // 1: holos.console.delegation.v1.Claims.object:type_name -> holos.console.delegation.v1.ObjectRef
+	11, // 2: holos.console.delegation.v1.Claims.issue_time:type_name -> google.protobuf.Timestamp
+	11, // 3: holos.console.delegation.v1.Claims.expire_time:type_name -> google.protobuf.Timestamp
+	7,  // 4: holos.console.delegation.v1.Claims.host_approvals:type_name -> holos.console.delegation.v1.HostApproval
+	12, // 5: holos.console.delegation.v1.Envelope.instance:type_name -> google.protobuf.Struct
+	2,  // 6: holos.console.delegation.v1.Answer.state:type_name -> holos.console.delegation.v1.Answer.State
+	3,  // 7: holos.console.delegation.v1.Answer.reason:type_name -> holos.console.delegation.v1.Answer.Reason
+	0,  // 8: holos.console.delegation.v1.Answer.purpose:type_name -> holos.console.delegation.v1.Purpose
+	5,  // 9: holos.console.delegation.v1.Answer.object:type_name -> holos.console.delegation.v1.ObjectRef
+	11, // 10: holos.console.delegation.v1.Answer.answer_time:type_name -> google.protobuf.Timestamp
+	7,  // 11: holos.console.delegation.v1.Answer.host_approvals:type_name -> holos.console.delegation.v1.HostApproval
+	10, // 12: holos.console.delegation.v1.Answer.refused_host_approvals:type_name -> holos.console.delegation.v1.Answer.RefusedHostApproval
+	7,  // 13: holos.console.delegation.v1.Answer.RefusedHostApproval.approval:type_name -> holos.console.delegation.v1.HostApproval
+	4,  // 14: holos.console.delegation.v1.Answer.RefusedHostApproval.reason:type_name -> holos.console.delegation.v1.Answer.RefusedHostApproval.Reason
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_delegation_v1_delegation_proto_init() }
@@ -1247,8 +1522,8 @@ func file_holos_console_delegation_v1_delegation_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_delegation_v1_delegation_proto_rawDesc), len(file_holos_console_delegation_v1_delegation_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   4,
+			NumEnums:      5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

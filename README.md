@@ -473,10 +473,11 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `jti` | string | The request ID again. |
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
-| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description or enabled capabilities. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description, enabled capabilities or host approvals. |
 | `holos_editors`, `holos_viewers` | strings | Owner change only: every editor's and every viewer's email, in the form of `holos_owners`, each address in one list alone. Absent when empty. |
 | `holos_display_name`, `holos_description` | string | Owner change only: the project's name, up to 63 characters on one line, and what it is for, up to 500. Absent when empty, and for a broker whose `ClaimPolicy.project_details` is false. |
 | `holos_enabled_capabilities` | strings | Owner change only: the ID of each capability that an owner of the project enabled on the cluster, sorted, no repeats, at most 200. Absent when empty, and for a broker whose `ClaimPolicy.project_capabilities` is false. |
+| `holos_host_approvals` | objects | Owner change only: each host outside the cluster that an owner of the project approved on the cluster, for one app or agent: its `kind`, `name` and `host`, and the `approver`, a WorkOS user id. Sorted by `{kind}/{name}/{host}`, no repeats, at most 100 and 16 KiB in that form. Absent when empty, and for a broker whose `ClaimPolicy.host_approvals` is false. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 | `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
@@ -535,7 +536,8 @@ The broker sends an `Answer` back as a Machine Room submission with the
 subject `holos.console.delegation.answer`: the request ID, a state,
 APPLIED, REFUSED or FAILED, a `Reason` and a message for the person, so a
 refusal reaches them. The console takes the cluster from the subject, never
-the payload.
+the payload. The answer to an owner change says which host approvals the
+cluster holds, and which it does not, each with its reason.
 
 The broker also sends, as Machine Room submissions, a
 `holos.console.v1.PlacementReport` with the subject
