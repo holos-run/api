@@ -94,3 +94,26 @@ func TestCheckReportedList(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckReportedLimits(t *testing.T) {
+	limit := func(figure, used, limit, def, max string) *consolev1.ProjectObjectsReport_ReportedLimit {
+		return &consolev1.ProjectObjectsReport_ReportedLimit{Figure: figure, Used: used, Limit: limit, DefaultLimit: def, Maximum: max}
+	}
+	pods := limit("pods", "0", "20", "20", "50")
+	cpu := limit("requests.cpu", "2100m", "4", "2", "4")
+	if err := CheckReportedLimits([]*consolev1.ProjectObjectsReport_ReportedLimit{pods, cpu}); err != nil {
+		t.Error(err)
+	}
+	for name, list := range map[string][]*consolev1.ProjectObjectsReport_ReportedLimit{
+		"unsorted":       {cpu, pods},
+		"twice":          {pods, pods},
+		"no maximum":     {limit("pods", "0", "20", "20", "")},
+		"another form":   {limit("requests.cpu", "0", "2000m", "2", "4")},
+		"another figure": {limit("limits.cpu", "0", "2", "2", "4")},
+		"another unit":   {limit("requests.memory", "0", "4G", "4Gi", "8Gi")},
+	} {
+		if err := CheckReportedLimits(list); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

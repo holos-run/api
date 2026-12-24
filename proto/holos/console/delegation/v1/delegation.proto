@@ -88,8 +88,8 @@ message ObjectRef {
 //     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
-//     description, enabled_capabilities and host_approvals claims when the
-//     project has any.
+//     description, enabled_capabilities, host_approvals and limits claims when
+//     the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -166,8 +166,8 @@ message Claims {
   repeated string owners = 12 [(google.api.field_behavior) = OPTIONAL];
 
   // In an owner change only: a counter that only grows, 1 or more, for each
-  // change of the project's owners, editors, viewers, name, description or
-  // enabled capabilities. The broker refuses a record whose counter is lower
+  // change of the project's owners, editors, viewers, name, description,
+  // enabled capabilities, host approvals or limits. The broker refuses a record whose counter is lower
   // than the one it holds. 0 in any other record. JWT claim
   // `holos_owners_generation`, a JSON number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
@@ -240,6 +240,37 @@ message Claims {
   // `holos_host_approvals`, a JSON array of objects with the fields of
   // HostApproval.
   repeated HostApproval host_approvals = 21 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: each limit that an owner of the project raised on
+  // this cluster, sorted by figure and without repeats, at most 32. It is the
+  // whole list: one that is gone from it goes back to the platform's default,
+  // and the claim is absent when there is none. The maximum that the platform
+  // team sets in Git always wins: the cluster never holds a limit above it,
+  // whatever an owner asked for. A broker that does not know the claim refuses
+  // the record, so the console sends it only to a broker whose
+  // holos.console.v1.ClaimPolicy sets project_limits. JWT claim
+  // `holos_limits`, a JSON array of objects with the fields of LimitRaise.
+  repeated LimitRaise limits = 22 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// LimitRaise is one limit of a project on a cluster that an owner of the
+// project raised above the platform's default.
+message LimitRaise {
+  // The figure, as the ResourceQuota of the project's namespace names it:
+  // `requests.cpu`, `requests.memory`, `limits.memory`, `requests.storage`,
+  // `pods`, or `count/{resource}.{group}` for how many objects of a kind the
+  // project may have, such as `count/clusters.postgresql.cnpg.io`.
+  string figure = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The limit, in the largest unit that keeps it whole: `4` or `2500m` for
+  // CPU, `16Gi` or `1536Mi` for memory and storage, and a whole number for a
+  // count. It does not have the room that the platform adds for the restore of a
+  // database.
+  string value = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The WorkOS user ID of the owner who raised it. Unset in an Answer, since a
+  // cluster does not keep it.
+  string raiser = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // HostApproval is one host outside the cluster that an owner of a project
@@ -438,6 +469,35 @@ message Answer {
     Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
   }
 
+  // RefusedLimit is a limit of an owner that the cluster does not hold as the
+  // owner asked for it.
+  message RefusedLimit {
+    // Reason says why. The outer enum has the reasons of a whole answer.
+    enum Reason {
+      // No reason was given.
+      REASON_UNSPECIFIED = 0;
+      // The limit is above the maximum, which the platform team sets in Git. The
+      // cluster keeps the limit that the project had, or the maximum when that
+      // is lower.
+      REASON_ABOVE_MAXIMUM = 1;
+      // The cluster has no maximum for the figure, so no owner can raise it.
+      REASON_NO_SUCH_FIGURE = 2;
+      // The cluster did not take the limit, such as a platform that is too old
+      // to keep it. Ask the platform team.
+      REASON_NOT_TAKEN = 3;
+    }
+
+    // The limit that the owner asked for, with no raiser.
+    LimitRaise limit = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Why the cluster does not hold it.
+    Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The maximum of the figure, in the form of LimitRaise.value. Unset when the
+    // cluster has none.
+    string maximum = 3 [(google.api.field_behavior) = OPTIONAL];
+  }
+
   // The request the answer is for, the record's `holos_request_id`.
   string request_id = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -501,6 +561,20 @@ message Answer {
   // again with each record, so one that was open is here once the platform
   // team denies its host.
   repeated RefusedHostApproval refused_host_approvals = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the raised limits that the cluster
+  // holds after the answer, sorted by figure, with no raiser. A limit that is
+  // not above the platform's default is not among them, since the project has
+  // the default. Empty for any other answer, and from a broker whose
+  // ClaimPolicy does not set project_limits.
+  repeated LimitRaise limits = 13 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the limits of the record that the
+  // cluster does not hold as asked, in the same order, each with the reason and
+  // the maximum. They hold back nothing else of the record. The broker looks at
+  // each limit again with each record, so one that was held is here once the
+  // platform team lowers its maximum.
+  repeated RefusedLimit refused_limits = 14 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one

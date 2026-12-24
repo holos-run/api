@@ -11,6 +11,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
+	"github.com/holos-run/api/delegation"
 	consolev1 "github.com/holos-run/api/gen/holos/console/v1"
 )
 
@@ -141,6 +142,30 @@ func checkObjectField(f *consolev1.ProjectObject_Field) error {
 			if utf8.RuneCountInString(e) > MaxText {
 				return fmt.Errorf("an entry of the field %s is longer than %d characters", f.GetPath(), MaxText)
 			}
+		}
+	}
+	return nil
+}
+
+// CheckReportedLimits returns nil when list keeps the rules of
+// ProjectObjectsReport.limits.
+func CheckReportedLimits(list []*consolev1.ProjectObjectsReport_ReportedLimit) error {
+	if len(list) > delegation.MaxLimitRaises {
+		return fmt.Errorf("%d limits, more than %d", len(list), delegation.MaxLimitRaises)
+	}
+	for i, l := range list {
+		f := l.GetFigure()
+		for _, v := range []string{l.GetUsed(), l.GetLimit(), l.GetDefaultLimit(), l.GetMaximum()} {
+			n, err := delegation.ParseLimit(f, v)
+			if err != nil {
+				return err
+			}
+			if want := delegation.FormatLimit(f, n); v != want {
+				return fmt.Errorf("%s %s is not written as %s", f, v, want)
+			}
+		}
+		if i > 0 && list[i-1].GetFigure() >= f {
+			return errors.New("the limits are not sorted without repeats")
 		}
 	}
 	return nil

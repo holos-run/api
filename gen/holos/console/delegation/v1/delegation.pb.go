@@ -279,7 +279,7 @@ func (x Answer_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Answer_State.Descriptor instead.
 func (Answer_State) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 0}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{5, 0}
 }
 
 // Reason says why a request was refused or failed.
@@ -425,7 +425,7 @@ func (x Answer_Reason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Answer_Reason.Descriptor instead.
 func (Answer_Reason) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 1}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{5, 1}
 }
 
 // Reason says why. The outer enum has the reasons of a whole answer.
@@ -493,7 +493,67 @@ func (x Answer_RefusedHostApproval_Reason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Answer_RefusedHostApproval_Reason.Descriptor instead.
 func (Answer_RefusedHostApproval_Reason) EnumDescriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 0, 0}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{5, 0, 0}
+}
+
+// Reason says why. The outer enum has the reasons of a whole answer.
+type Answer_RefusedLimit_Reason int32
+
+const (
+	// No reason was given.
+	Answer_RefusedLimit_REASON_UNSPECIFIED Answer_RefusedLimit_Reason = 0
+	// The limit is above the maximum, which the platform team sets in Git. The
+	// cluster keeps the limit that the project had, or the maximum when that
+	// is lower.
+	Answer_RefusedLimit_REASON_ABOVE_MAXIMUM Answer_RefusedLimit_Reason = 1
+	// The cluster has no maximum for the figure, so no owner can raise it.
+	Answer_RefusedLimit_REASON_NO_SUCH_FIGURE Answer_RefusedLimit_Reason = 2
+	// The cluster did not take the limit, such as a platform that is too old
+	// to keep it. Ask the platform team.
+	Answer_RefusedLimit_REASON_NOT_TAKEN Answer_RefusedLimit_Reason = 3
+)
+
+// Enum value maps for Answer_RefusedLimit_Reason.
+var (
+	Answer_RefusedLimit_Reason_name = map[int32]string{
+		0: "REASON_UNSPECIFIED",
+		1: "REASON_ABOVE_MAXIMUM",
+		2: "REASON_NO_SUCH_FIGURE",
+		3: "REASON_NOT_TAKEN",
+	}
+	Answer_RefusedLimit_Reason_value = map[string]int32{
+		"REASON_UNSPECIFIED":    0,
+		"REASON_ABOVE_MAXIMUM":  1,
+		"REASON_NO_SUCH_FIGURE": 2,
+		"REASON_NOT_TAKEN":      3,
+	}
+)
+
+func (x Answer_RefusedLimit_Reason) Enum() *Answer_RefusedLimit_Reason {
+	p := new(Answer_RefusedLimit_Reason)
+	*p = x
+	return p
+}
+
+func (x Answer_RefusedLimit_Reason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Answer_RefusedLimit_Reason) Descriptor() protoreflect.EnumDescriptor {
+	return file_holos_console_delegation_v1_delegation_proto_enumTypes[5].Descriptor()
+}
+
+func (Answer_RefusedLimit_Reason) Type() protoreflect.EnumType {
+	return &file_holos_console_delegation_v1_delegation_proto_enumTypes[5]
+}
+
+func (x Answer_RefusedLimit_Reason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Answer_RefusedLimit_Reason.Descriptor instead.
+func (Answer_RefusedLimit_Reason) EnumDescriptor() ([]byte, []int) {
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{5, 1, 0}
 }
 
 // ObjectRef names the single object a record is for: one Kubernetes object
@@ -617,8 +677,8 @@ func (x *ObjectRef) GetName() string {
 //     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
-//     description, enabled_capabilities and host_approvals claims when the
-//     project has any.
+//     description, enabled_capabilities, host_approvals and limits claims when
+//     the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -681,8 +741,8 @@ type Claims struct {
 	// record. JWT claim `holos_owners`, a JSON array of strings.
 	Owners []string `protobuf:"bytes,12,rep,name=owners,proto3" json:"owners,omitempty"`
 	// In an owner change only: a counter that only grows, 1 or more, for each
-	// change of the project's owners, editors, viewers, name, description or
-	// enabled capabilities. The broker refuses a record whose counter is lower
+	// change of the project's owners, editors, viewers, name, description,
+	// enabled capabilities, host approvals or limits. The broker refuses a record whose counter is lower
 	// than the one it holds. 0 in any other record. JWT claim
 	// `holos_owners_generation`, a JSON number.
 	OwnersGeneration int64 `protobuf:"varint,13,opt,name=owners_generation,json=ownersGeneration,proto3" json:"owners_generation,omitempty"`
@@ -747,6 +807,16 @@ type Claims struct {
 	// `holos_host_approvals`, a JSON array of objects with the fields of
 	// HostApproval.
 	HostApprovals []*HostApproval `protobuf:"bytes,21,rep,name=host_approvals,json=hostApprovals,proto3" json:"host_approvals,omitempty"`
+	// In an owner change only: each limit that an owner of the project raised on
+	// this cluster, sorted by figure and without repeats, at most 32. It is the
+	// whole list: one that is gone from it goes back to the platform's default,
+	// and the claim is absent when there is none. The maximum that the platform
+	// team sets in Git always wins: the cluster never holds a limit above it,
+	// whatever an owner asked for. A broker that does not know the claim refuses
+	// the record, so the console sends it only to a broker whose
+	// holos.console.v1.ClaimPolicy sets project_limits. JWT claim
+	// `holos_limits`, a JSON array of objects with the fields of LimitRaise.
+	Limits        []*LimitRaise `protobuf:"bytes,22,rep,name=limits,proto3" json:"limits,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -928,6 +998,85 @@ func (x *Claims) GetHostApprovals() []*HostApproval {
 	return nil
 }
 
+func (x *Claims) GetLimits() []*LimitRaise {
+	if x != nil {
+		return x.Limits
+	}
+	return nil
+}
+
+// LimitRaise is one limit of a project on a cluster that an owner of the
+// project raised above the platform's default.
+type LimitRaise struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The figure, as the ResourceQuota of the project's namespace names it:
+	// `requests.cpu`, `requests.memory`, `limits.memory`, `requests.storage`,
+	// `pods`, or `count/{resource}.{group}` for how many objects of a kind the
+	// project may have, such as `count/clusters.postgresql.cnpg.io`.
+	Figure string `protobuf:"bytes,1,opt,name=figure,proto3" json:"figure,omitempty"`
+	// The limit, in the largest unit that keeps it whole: `4` or `2500m` for
+	// CPU, `16Gi` or `1536Mi` for memory and storage, and a whole number for a
+	// count. It does not have the room that the platform adds for the restore of a
+	// database.
+	Value string `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	// The WorkOS user ID of the owner who raised it. Unset in an Answer, since a
+	// cluster does not keep it.
+	Raiser        string `protobuf:"bytes,3,opt,name=raiser,proto3" json:"raiser,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LimitRaise) Reset() {
+	*x = LimitRaise{}
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LimitRaise) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LimitRaise) ProtoMessage() {}
+
+func (x *LimitRaise) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LimitRaise.ProtoReflect.Descriptor instead.
+func (*LimitRaise) Descriptor() ([]byte, []int) {
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *LimitRaise) GetFigure() string {
+	if x != nil {
+		return x.Figure
+	}
+	return ""
+}
+
+func (x *LimitRaise) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *LimitRaise) GetRaiser() string {
+	if x != nil {
+		return x.Raiser
+	}
+	return ""
+}
+
 // HostApproval is one host outside the cluster that an owner of a project
 // approved for one app or agent of the project, and for no other.
 //
@@ -954,7 +1103,7 @@ type HostApproval struct {
 
 func (x *HostApproval) Reset() {
 	*x = HostApproval{}
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -966,7 +1115,7 @@ func (x *HostApproval) String() string {
 func (*HostApproval) ProtoMessage() {}
 
 func (x *HostApproval) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[2]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -979,7 +1128,7 @@ func (x *HostApproval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostApproval.ProtoReflect.Descriptor instead.
 func (*HostApproval) Descriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{2}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *HostApproval) GetKind() string {
@@ -1067,7 +1216,7 @@ type Envelope struct {
 
 func (x *Envelope) Reset() {
 	*x = Envelope{}
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1079,7 +1228,7 @@ func (x *Envelope) String() string {
 func (*Envelope) ProtoMessage() {}
 
 func (x *Envelope) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[3]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1092,7 +1241,7 @@ func (x *Envelope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Envelope.ProtoReflect.Descriptor instead.
 func (*Envelope) Descriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{3}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Envelope) GetRecord() string {
@@ -1169,13 +1318,25 @@ type Answer struct {
 	// again with each record, so one that was open is here once the platform
 	// team denies its host.
 	RefusedHostApprovals []*Answer_RefusedHostApproval `protobuf:"bytes,12,rep,name=refused_host_approvals,json=refusedHostApprovals,proto3" json:"refused_host_approvals,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// For an owner change that was applied, the raised limits that the cluster
+	// holds after the answer, sorted by figure, with no raiser. A limit that is
+	// not above the platform's default is not among them, since the project has
+	// the default. Empty for any other answer, and from a broker whose
+	// ClaimPolicy does not set project_limits.
+	Limits []*LimitRaise `protobuf:"bytes,13,rep,name=limits,proto3" json:"limits,omitempty"`
+	// For an owner change that was applied, the limits of the record that the
+	// cluster does not hold as asked, in the same order, each with the reason and
+	// the maximum. They hold back nothing else of the record. The broker looks at
+	// each limit again with each record, so one that was held is here once the
+	// platform team lowers its maximum.
+	RefusedLimits []*Answer_RefusedLimit `protobuf:"bytes,14,rep,name=refused_limits,json=refusedLimits,proto3" json:"refused_limits,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Answer) Reset() {
 	*x = Answer{}
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[4]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1187,7 +1348,7 @@ func (x *Answer) String() string {
 func (*Answer) ProtoMessage() {}
 
 func (x *Answer) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[4]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1200,7 +1361,7 @@ func (x *Answer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Answer.ProtoReflect.Descriptor instead.
 func (*Answer) Descriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Answer) GetRequestId() string {
@@ -1287,6 +1448,20 @@ func (x *Answer) GetRefusedHostApprovals() []*Answer_RefusedHostApproval {
 	return nil
 }
 
+func (x *Answer) GetLimits() []*LimitRaise {
+	if x != nil {
+		return x.Limits
+	}
+	return nil
+}
+
+func (x *Answer) GetRefusedLimits() []*Answer_RefusedLimit {
+	if x != nil {
+		return x.RefusedLimits
+	}
+	return nil
+}
+
 // RefusedHostApproval is an approval of an owner that the cluster does not
 // hold.
 type Answer_RefusedHostApproval struct {
@@ -1301,7 +1476,7 @@ type Answer_RefusedHostApproval struct {
 
 func (x *Answer_RefusedHostApproval) Reset() {
 	*x = Answer_RefusedHostApproval{}
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[5]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1313,7 +1488,7 @@ func (x *Answer_RefusedHostApproval) String() string {
 func (*Answer_RefusedHostApproval) ProtoMessage() {}
 
 func (x *Answer_RefusedHostApproval) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[5]
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1326,7 +1501,7 @@ func (x *Answer_RefusedHostApproval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Answer_RefusedHostApproval.ProtoReflect.Descriptor instead.
 func (*Answer_RefusedHostApproval) Descriptor() ([]byte, []int) {
-	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{4, 0}
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{5, 0}
 }
 
 func (x *Answer_RefusedHostApproval) GetApproval() *HostApproval {
@@ -1343,6 +1518,72 @@ func (x *Answer_RefusedHostApproval) GetReason() Answer_RefusedHostApproval_Reas
 	return Answer_RefusedHostApproval_REASON_UNSPECIFIED
 }
 
+// RefusedLimit is a limit of an owner that the cluster does not hold as the
+// owner asked for it.
+type Answer_RefusedLimit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The limit that the owner asked for, with no raiser.
+	Limit *LimitRaise `protobuf:"bytes,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Why the cluster does not hold it.
+	Reason Answer_RefusedLimit_Reason `protobuf:"varint,2,opt,name=reason,proto3,enum=holos.console.delegation.v1.Answer_RefusedLimit_Reason" json:"reason,omitempty"`
+	// The maximum of the figure, in the form of LimitRaise.value. Unset when the
+	// cluster has none.
+	Maximum       string `protobuf:"bytes,3,opt,name=maximum,proto3" json:"maximum,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Answer_RefusedLimit) Reset() {
+	*x = Answer_RefusedLimit{}
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Answer_RefusedLimit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Answer_RefusedLimit) ProtoMessage() {}
+
+func (x *Answer_RefusedLimit) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_delegation_v1_delegation_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Answer_RefusedLimit.ProtoReflect.Descriptor instead.
+func (*Answer_RefusedLimit) Descriptor() ([]byte, []int) {
+	return file_holos_console_delegation_v1_delegation_proto_rawDescGZIP(), []int{5, 1}
+}
+
+func (x *Answer_RefusedLimit) GetLimit() *LimitRaise {
+	if x != nil {
+		return x.Limit
+	}
+	return nil
+}
+
+func (x *Answer_RefusedLimit) GetReason() Answer_RefusedLimit_Reason {
+	if x != nil {
+		return x.Reason
+	}
+	return Answer_RefusedLimit_REASON_UNSPECIFIED
+}
+
+func (x *Answer_RefusedLimit) GetMaximum() string {
+	if x != nil {
+		return x.Maximum
+	}
+	return ""
+}
+
 var File_holos_console_delegation_v1_delegation_proto protoreflect.FileDescriptor
 
 const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
@@ -1353,7 +1594,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\tplacement\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\tplacement\x12!\n" +
 	"\tapi_group\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\bapiGroup\x12\x18\n" +
 	"\x04kind\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x04kind\x12\x18\n" +
-	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\xd4\a\n" +
+	"\x04name\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x04name\"\x9b\b\n" +
 	"\x06Claims\x12\x1c\n" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12 \n" +
 	"\baudience\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\baudience\x12\x1e\n" +
@@ -1379,7 +1620,13 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\fdisplay_name\x18\x12 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12&\n" +
 	"\vdescription\x18\x13 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x127\n" +
 	"\x14enabled_capabilities\x18\x14 \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\x12V\n" +
-	"\x0ehost_approvals\x18\x15 \x03(\v2).holos.console.delegation.v1.HostApprovalB\x04\xe2A\x01\x01R\rhostApprovals\"~\n" +
+	"\x0ehost_approvals\x18\x15 \x03(\v2).holos.console.delegation.v1.HostApprovalB\x04\xe2A\x01\x01R\rhostApprovals\x12E\n" +
+	"\x06limits\x18\x16 \x03(\v2'.holos.console.delegation.v1.LimitRaiseB\x04\xe2A\x01\x01R\x06limits\"d\n" +
+	"\n" +
+	"LimitRaise\x12\x1c\n" +
+	"\x06figure\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06figure\x12\x1a\n" +
+	"\x05value\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05value\x12\x1c\n" +
+	"\x06raiser\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x06raiser\"~\n" +
 	"\fHostApproval\x12\x18\n" +
 	"\x04kind\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x04kind\x12\x18\n" +
 	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04name\x12\x18\n" +
@@ -1387,7 +1634,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\bapprover\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\bapprover\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
-	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xb6\x0e\n" +
+	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\x96\x12\n" +
 	"\x06Answer\x12+\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x12E\n" +
@@ -1403,7 +1650,9 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x14enabled_capabilities\x18\n" +
 	" \x03(\tB\x04\xe2A\x01\x01R\x13enabledCapabilities\x12V\n" +
 	"\x0ehost_approvals\x18\v \x03(\v2).holos.console.delegation.v1.HostApprovalB\x04\xe2A\x01\x01R\rhostApprovals\x12s\n" +
-	"\x16refused_host_approvals\x18\f \x03(\v27.holos.console.delegation.v1.Answer.RefusedHostApprovalB\x04\xe2A\x01\x01R\x14refusedHostApprovals\x1a\xcf\x02\n" +
+	"\x16refused_host_approvals\x18\f \x03(\v27.holos.console.delegation.v1.Answer.RefusedHostApprovalB\x04\xe2A\x01\x01R\x14refusedHostApprovals\x12E\n" +
+	"\x06limits\x18\r \x03(\v2'.holos.console.delegation.v1.LimitRaiseB\x04\xe2A\x01\x01R\x06limits\x12]\n" +
+	"\x0erefused_limits\x18\x0e \x03(\v20.holos.console.delegation.v1.Answer.RefusedLimitB\x04\xe2A\x01\x01R\rrefusedLimits\x1a\xcf\x02\n" +
 	"\x13RefusedHostApproval\x12K\n" +
 	"\bapproval\x18\x01 \x01(\v2).holos.console.delegation.v1.HostApprovalB\x04\xe2A\x01\x02R\bapproval\x12\\\n" +
 	"\x06reason\x18\x02 \x01(\x0e2>.holos.console.delegation.v1.Answer.RefusedHostApproval.ReasonB\x04\xe2A\x01\x02R\x06reason\"\x8c\x01\n" +
@@ -1413,7 +1662,16 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x15REASON_MODEL_PROVIDER\x10\x02\x12\x15\n" +
 	"\x11REASON_IN_CLUSTER\x10\x03\x12\x0f\n" +
 	"\vREASON_KIND\x10\x04\x12\x14\n" +
-	"\x10REASON_NOT_TAKEN\x10\x05\"V\n" +
+	"\x10REASON_NOT_TAKEN\x10\x05\x1a\xb7\x02\n" +
+	"\fRefusedLimit\x12C\n" +
+	"\x05limit\x18\x01 \x01(\v2'.holos.console.delegation.v1.LimitRaiseB\x04\xe2A\x01\x02R\x05limit\x12U\n" +
+	"\x06reason\x18\x02 \x01(\x0e27.holos.console.delegation.v1.Answer.RefusedLimit.ReasonB\x04\xe2A\x01\x02R\x06reason\x12\x1e\n" +
+	"\amaximum\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\amaximum\"k\n" +
+	"\x06Reason\x12\x16\n" +
+	"\x12REASON_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14REASON_ABOVE_MAXIMUM\x10\x01\x12\x19\n" +
+	"\x15REASON_NO_SUCH_FIGURE\x10\x02\x12\x14\n" +
+	"\x10REASON_NOT_TAKEN\x10\x03\"V\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_APPLIED\x10\x01\x12\x11\n" +
@@ -1472,44 +1730,52 @@ func file_holos_console_delegation_v1_delegation_proto_rawDescGZIP() []byte {
 	return file_holos_console_delegation_v1_delegation_proto_rawDescData
 }
 
-var file_holos_console_delegation_v1_delegation_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_holos_console_delegation_v1_delegation_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_holos_console_delegation_v1_delegation_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_holos_console_delegation_v1_delegation_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_holos_console_delegation_v1_delegation_proto_goTypes = []any{
 	(Purpose)(0),                           // 0: holos.console.delegation.v1.Purpose
 	(Role)(0),                              // 1: holos.console.delegation.v1.Role
 	(Answer_State)(0),                      // 2: holos.console.delegation.v1.Answer.State
 	(Answer_Reason)(0),                     // 3: holos.console.delegation.v1.Answer.Reason
 	(Answer_RefusedHostApproval_Reason)(0), // 4: holos.console.delegation.v1.Answer.RefusedHostApproval.Reason
-	(*ObjectRef)(nil),                      // 5: holos.console.delegation.v1.ObjectRef
-	(*Claims)(nil),                         // 6: holos.console.delegation.v1.Claims
-	(*HostApproval)(nil),                   // 7: holos.console.delegation.v1.HostApproval
-	(*Envelope)(nil),                       // 8: holos.console.delegation.v1.Envelope
-	(*Answer)(nil),                         // 9: holos.console.delegation.v1.Answer
-	(*Answer_RefusedHostApproval)(nil),     // 10: holos.console.delegation.v1.Answer.RefusedHostApproval
-	(*timestamppb.Timestamp)(nil),          // 11: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),                // 12: google.protobuf.Struct
+	(Answer_RefusedLimit_Reason)(0),        // 5: holos.console.delegation.v1.Answer.RefusedLimit.Reason
+	(*ObjectRef)(nil),                      // 6: holos.console.delegation.v1.ObjectRef
+	(*Claims)(nil),                         // 7: holos.console.delegation.v1.Claims
+	(*LimitRaise)(nil),                     // 8: holos.console.delegation.v1.LimitRaise
+	(*HostApproval)(nil),                   // 9: holos.console.delegation.v1.HostApproval
+	(*Envelope)(nil),                       // 10: holos.console.delegation.v1.Envelope
+	(*Answer)(nil),                         // 11: holos.console.delegation.v1.Answer
+	(*Answer_RefusedHostApproval)(nil),     // 12: holos.console.delegation.v1.Answer.RefusedHostApproval
+	(*Answer_RefusedLimit)(nil),            // 13: holos.console.delegation.v1.Answer.RefusedLimit
+	(*timestamppb.Timestamp)(nil),          // 14: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),                // 15: google.protobuf.Struct
 }
 var file_holos_console_delegation_v1_delegation_proto_depIdxs = []int32{
 	0,  // 0: holos.console.delegation.v1.Claims.purpose:type_name -> holos.console.delegation.v1.Purpose
-	5,  // 1: holos.console.delegation.v1.Claims.object:type_name -> holos.console.delegation.v1.ObjectRef
-	11, // 2: holos.console.delegation.v1.Claims.issue_time:type_name -> google.protobuf.Timestamp
-	11, // 3: holos.console.delegation.v1.Claims.expire_time:type_name -> google.protobuf.Timestamp
-	7,  // 4: holos.console.delegation.v1.Claims.host_approvals:type_name -> holos.console.delegation.v1.HostApproval
-	12, // 5: holos.console.delegation.v1.Envelope.instance:type_name -> google.protobuf.Struct
-	2,  // 6: holos.console.delegation.v1.Answer.state:type_name -> holos.console.delegation.v1.Answer.State
-	3,  // 7: holos.console.delegation.v1.Answer.reason:type_name -> holos.console.delegation.v1.Answer.Reason
-	0,  // 8: holos.console.delegation.v1.Answer.purpose:type_name -> holos.console.delegation.v1.Purpose
-	5,  // 9: holos.console.delegation.v1.Answer.object:type_name -> holos.console.delegation.v1.ObjectRef
-	11, // 10: holos.console.delegation.v1.Answer.answer_time:type_name -> google.protobuf.Timestamp
-	7,  // 11: holos.console.delegation.v1.Answer.host_approvals:type_name -> holos.console.delegation.v1.HostApproval
-	10, // 12: holos.console.delegation.v1.Answer.refused_host_approvals:type_name -> holos.console.delegation.v1.Answer.RefusedHostApproval
-	7,  // 13: holos.console.delegation.v1.Answer.RefusedHostApproval.approval:type_name -> holos.console.delegation.v1.HostApproval
-	4,  // 14: holos.console.delegation.v1.Answer.RefusedHostApproval.reason:type_name -> holos.console.delegation.v1.Answer.RefusedHostApproval.Reason
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	6,  // 1: holos.console.delegation.v1.Claims.object:type_name -> holos.console.delegation.v1.ObjectRef
+	14, // 2: holos.console.delegation.v1.Claims.issue_time:type_name -> google.protobuf.Timestamp
+	14, // 3: holos.console.delegation.v1.Claims.expire_time:type_name -> google.protobuf.Timestamp
+	9,  // 4: holos.console.delegation.v1.Claims.host_approvals:type_name -> holos.console.delegation.v1.HostApproval
+	8,  // 5: holos.console.delegation.v1.Claims.limits:type_name -> holos.console.delegation.v1.LimitRaise
+	15, // 6: holos.console.delegation.v1.Envelope.instance:type_name -> google.protobuf.Struct
+	2,  // 7: holos.console.delegation.v1.Answer.state:type_name -> holos.console.delegation.v1.Answer.State
+	3,  // 8: holos.console.delegation.v1.Answer.reason:type_name -> holos.console.delegation.v1.Answer.Reason
+	0,  // 9: holos.console.delegation.v1.Answer.purpose:type_name -> holos.console.delegation.v1.Purpose
+	6,  // 10: holos.console.delegation.v1.Answer.object:type_name -> holos.console.delegation.v1.ObjectRef
+	14, // 11: holos.console.delegation.v1.Answer.answer_time:type_name -> google.protobuf.Timestamp
+	9,  // 12: holos.console.delegation.v1.Answer.host_approvals:type_name -> holos.console.delegation.v1.HostApproval
+	12, // 13: holos.console.delegation.v1.Answer.refused_host_approvals:type_name -> holos.console.delegation.v1.Answer.RefusedHostApproval
+	8,  // 14: holos.console.delegation.v1.Answer.limits:type_name -> holos.console.delegation.v1.LimitRaise
+	13, // 15: holos.console.delegation.v1.Answer.refused_limits:type_name -> holos.console.delegation.v1.Answer.RefusedLimit
+	9,  // 16: holos.console.delegation.v1.Answer.RefusedHostApproval.approval:type_name -> holos.console.delegation.v1.HostApproval
+	4,  // 17: holos.console.delegation.v1.Answer.RefusedHostApproval.reason:type_name -> holos.console.delegation.v1.Answer.RefusedHostApproval.Reason
+	8,  // 18: holos.console.delegation.v1.Answer.RefusedLimit.limit:type_name -> holos.console.delegation.v1.LimitRaise
+	5,  // 19: holos.console.delegation.v1.Answer.RefusedLimit.reason:type_name -> holos.console.delegation.v1.Answer.RefusedLimit.Reason
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_delegation_v1_delegation_proto_init() }
@@ -1522,8 +1788,8 @@ func file_holos_console_delegation_v1_delegation_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_delegation_v1_delegation_proto_rawDesc), len(file_holos_console_delegation_v1_delegation_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   6,
+			NumEnums:      6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -939,6 +939,12 @@ type ClaimPolicy struct {
 	// denies. The console leaves them out of the owner change it signs for such
 	// a broker, so an approval waits until the platform team updates the cluster.
 	HostApprovals bool `protobuf:"varint,12,opt,name=host_approvals,json=hostApprovals,proto3" json:"host_approvals,omitempty"`
+	// Whether the broker takes the limits that an owner of a project raised, up to
+	// the maximum that the platform team sets in Git. False for a broker from
+	// before them, and on a cluster whose platform gives the broker no list of the
+	// maximums. The console leaves the limits out of the owner change it signs for
+	// such a broker, so a raise waits until the platform team updates the cluster.
+	ProjectLimits bool `protobuf:"varint,13,opt,name=project_limits,json=projectLimits,proto3" json:"project_limits,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1053,6 +1059,13 @@ func (x *ClaimPolicy) GetFormChanges() bool {
 func (x *ClaimPolicy) GetHostApprovals() bool {
 	if x != nil {
 		return x.HostApprovals
+	}
+	return false
+}
+
+func (x *ClaimPolicy) GetProjectLimits() bool {
+	if x != nil {
+		return x.ProjectLimits
 	}
 	return false
 }
@@ -1601,7 +1614,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\xf7\x05\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xa4\x06\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1616,7 +1629,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x14project_capabilities\x18\n" +
 	" \x01(\bB\x04\xe2A\x01\x03R\x13projectCapabilities\x12'\n" +
 	"\fform_changes\x18\v \x01(\bB\x04\xe2A\x01\x03R\vformChanges\x12+\n" +
-	"\x0ehost_approvals\x18\f \x01(\bB\x04\xe2A\x01\x03R\rhostApprovals:{\xeaAx\n" +
+	"\x0ehost_approvals\x18\f \x01(\bB\x04\xe2A\x01\x03R\rhostApprovals\x12+\n" +
+	"\x0eproject_limits\x18\r \x01(\bB\x04\xe2A\x01\x03R\rprojectLimits:{\xeaAx\n" +
 	"\x1dconsole.holos.run/ClaimPolicy\x12;organizations/{organization}/clusters/{cluster}/claimPolicy*\rclaimPolicies2\vclaimPolicy\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
