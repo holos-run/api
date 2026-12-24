@@ -619,6 +619,18 @@ and fails if `gen/` is not up to date.
 
 ## Changes
 
+### v0.53.0
+
+An owner of a project raises a limit of the project on a cluster, up to the
+maximum that the platform team sets in Git. Every change is additive:
+
+- In `holos.console.v1`: `ProjectLimitService`, with `QueryProjectLimits` and
+  `ChangeProjectLimits`; `ClaimPolicy.project_limits`; and
+  `ProjectObjectsReport.limits`.
+- In `holos.console.delegation.v1`: `Claims.limits`, `LimitRaise`,
+  `Answer.limits` and `Answer.refused_limits`. The console sends the claim only
+  to a broker whose `ClaimPolicy.project_limits` is set.
+
 ### v0.51.0
 
 One set of methods serves the objects of every capability of a cluster, so a
