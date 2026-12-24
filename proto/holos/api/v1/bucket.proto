@@ -39,6 +39,11 @@ service BucketService {
 
   // Creates a bucket. The operation is done when the bucket can be used or
   // has failed.
+  //
+  // The capability `buckets` takes the place of this. Call ListCapabilities
+  // first. When the project can use `buckets`, make the bucket with
+  // CreateCapabilityObject, and call this only when the person asks for it by
+  // name or `buckets` cannot be used.
   rpc CreateBucket(CreateBucketRequest) returns (google.longrunning.Operation) {
     option (google.api.http) = {
       post: "/v1/{parent=projects/*}/buckets"

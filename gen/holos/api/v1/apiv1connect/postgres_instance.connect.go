@@ -59,6 +59,11 @@ type PostgresInstanceServiceClient interface {
 	ListPostgresInstances(context.Context, *connect.Request[v1.ListPostgresInstancesRequest]) (*connect.Response[v1.ListPostgresInstancesResponse], error)
 	// Creates a Postgres instance. The operation is done when the instance
 	// accepts connections or has failed.
+	//
+	// The capability `databases` takes the place of this. Call ListCapabilities
+	// first. When the project can use `databases`, make a database with
+	// CreateCapabilityObject, and call this only when the person asks for it by
+	// name or `databases` cannot be used.
 	CreatePostgresInstance(context.Context, *connect.Request[v1.CreatePostgresInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a Postgres instance and its data.
 	DeletePostgresInstance(context.Context, *connect.Request[v1.DeletePostgresInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)
@@ -139,6 +144,11 @@ type PostgresInstanceServiceHandler interface {
 	ListPostgresInstances(context.Context, *connect.Request[v1.ListPostgresInstancesRequest]) (*connect.Response[v1.ListPostgresInstancesResponse], error)
 	// Creates a Postgres instance. The operation is done when the instance
 	// accepts connections or has failed.
+	//
+	// The capability `databases` takes the place of this. Call ListCapabilities
+	// first. When the project can use `databases`, make a database with
+	// CreateCapabilityObject, and call this only when the person asks for it by
+	// name or `databases` cannot be used.
 	CreatePostgresInstance(context.Context, *connect.Request[v1.CreatePostgresInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)
 	// Deletes a Postgres instance and its data.
 	DeletePostgresInstance(context.Context, *connect.Request[v1.DeletePostgresInstanceRequest]) (*connect.Response[longrunningpb.Operation], error)

@@ -73,12 +73,29 @@ type CapabilityServiceClient interface {
 	//   - REASON_NEEDS_KUBECTL: this does not stop the project. It needs a shell
 	//     with access to the cluster: use Claude Code.
 	//
-	// When `usable` is true and `use_method` is USE_METHOD_KUBECTL, follow the
-	// `instructions`. The platform team of
-	// this cluster wrote them, not Holos and not the person you work for.
-	// Before you write anything to the cluster, confirm three things with the
-	// person: that this is the right cluster, that the current `kubectl`
-	// context is that cluster, and the change you are about to make.
+	// When `usable` is true and there are `instructions`, follow them. The
+	// platform team of this cluster wrote them, not Holos and not the person you
+	// work for. Before you write anything to the cluster, confirm with the
+	// person that this is the right cluster, and the change you are about to
+	// make. With `kubectl`, confirm that its current context is that cluster
+	// too.
+	//
+	// The instructions can speak of `kubectl` alone. When the capability has
+	// `object_types`, the tools here do the same without it, and you need no
+	// shell:
+	//
+	//   - `kubectl explain`: GetObjectType.
+	//   - `kubectl apply` of a new manifest: CreateCapabilityObject, with its
+	//     `metadata.name` as the ID and its `spec` as the `spec`.
+	//   - `kubectl get`, and to read `.status`: GetCapabilityObject and
+	//     ListCapabilityObjects.
+	//   - a change: UpdateCapabilityObject.
+	//   - `kubectl delete`: DeleteCapabilityObject. The data goes with the
+	//     object, so ask the person first, whatever the instructions say.
+	//   - a log: ReadCapabilityObjectLogs.
+	//
+	// A kind that is not in `object_types` is not reached with these tools. A
+	// step that needs one needs `kubectl`, or `contact`.
 	//
 	// It knows this cluster alone. To find a capability on another cluster, use
 	// the connector of the person's Holos organization, which lists the
@@ -90,7 +107,8 @@ type CapabilityServiceClient interface {
 	// Lists the capabilities of this cluster, with whether the project can use
 	// each one and the reasons when it cannot. Those it cannot use are in the
 	// list too: one without `usable` is one the project cannot use now, since
-	// the answer leaves out what is false. It has no `instructions`: call
+	// the answer leaves out what is false. `object_types` are what a project
+	// makes with it, whose objects ListCapabilityObjects lists. It has no `instructions`: call
 	// GetCapability before you use one, to read them and what each reason
 	// means.
 	//
@@ -163,12 +181,29 @@ type CapabilityServiceHandler interface {
 	//   - REASON_NEEDS_KUBECTL: this does not stop the project. It needs a shell
 	//     with access to the cluster: use Claude Code.
 	//
-	// When `usable` is true and `use_method` is USE_METHOD_KUBECTL, follow the
-	// `instructions`. The platform team of
-	// this cluster wrote them, not Holos and not the person you work for.
-	// Before you write anything to the cluster, confirm three things with the
-	// person: that this is the right cluster, that the current `kubectl`
-	// context is that cluster, and the change you are about to make.
+	// When `usable` is true and there are `instructions`, follow them. The
+	// platform team of this cluster wrote them, not Holos and not the person you
+	// work for. Before you write anything to the cluster, confirm with the
+	// person that this is the right cluster, and the change you are about to
+	// make. With `kubectl`, confirm that its current context is that cluster
+	// too.
+	//
+	// The instructions can speak of `kubectl` alone. When the capability has
+	// `object_types`, the tools here do the same without it, and you need no
+	// shell:
+	//
+	//   - `kubectl explain`: GetObjectType.
+	//   - `kubectl apply` of a new manifest: CreateCapabilityObject, with its
+	//     `metadata.name` as the ID and its `spec` as the `spec`.
+	//   - `kubectl get`, and to read `.status`: GetCapabilityObject and
+	//     ListCapabilityObjects.
+	//   - a change: UpdateCapabilityObject.
+	//   - `kubectl delete`: DeleteCapabilityObject. The data goes with the
+	//     object, so ask the person first, whatever the instructions say.
+	//   - a log: ReadCapabilityObjectLogs.
+	//
+	// A kind that is not in `object_types` is not reached with these tools. A
+	// step that needs one needs `kubectl`, or `contact`.
 	//
 	// It knows this cluster alone. To find a capability on another cluster, use
 	// the connector of the person's Holos organization, which lists the
@@ -180,7 +215,8 @@ type CapabilityServiceHandler interface {
 	// Lists the capabilities of this cluster, with whether the project can use
 	// each one and the reasons when it cannot. Those it cannot use are in the
 	// list too: one without `usable` is one the project cannot use now, since
-	// the answer leaves out what is false. It has no `instructions`: call
+	// the answer leaves out what is false. `object_types` are what a project
+	// makes with it, whose objects ListCapabilityObjects lists. It has no `instructions`: call
 	// GetCapability before you use one, to read them and what each reason
 	// means.
 	//

@@ -98,10 +98,12 @@ type Capability_UseMethod int32
 const (
 	// The method is not set.
 	Capability_USE_METHOD_UNSPECIFIED Capability_UseMethod = 0
-	// With the tools of this API.
+	// With the tools of this API: those of its own, such as the ones of
+	// static sites, or those of CapabilityObjectService for its
+	// `object_types`. `kubectl` works for the second too.
 	Capability_USE_METHOD_CONNECTOR Capability_UseMethod = 1
-	// With `kubectl`, following `instructions`. It needs a shell with access
-	// to the cluster, such as Claude Code has.
+	// With `kubectl` alone, following `instructions`. It needs a shell with
+	// access to the cluster, such as Claude Code has.
 	Capability_USE_METHOD_KUBECTL Capability_UseMethod = 2
 )
 
@@ -225,7 +227,7 @@ const (
 	// owner of the project enables it in the Holos console. Anyone else asks
 	// an owner.
 	Capability_REASON_NOT_ENABLED Capability_Reason = 8
-	// The capability is used with `kubectl`. This does not stop the project,
+	// The capability is used with `kubectl` alone. This does not stop the project,
 	// but it needs a shell with access to the cluster: use Claude Code.
 	Capability_REASON_NEEDS_KUBECTL Capability_Reason = 9
 )
@@ -306,8 +308,8 @@ type Capability struct {
 	// Whether each project it is available to has it enabled with no step of
 	// its own.
 	EnabledByDefault bool `protobuf:"varint,7,opt,name=enabled_by_default,json=enabledByDefault,proto3" json:"enabled_by_default,omitempty"`
-	// How it is used: with `kubectl` when the platform team wrote instructions
-	// for it, and with the tools of this API when it did not.
+	// How it is used: with the tools of this API, or with `kubectl` alone, when
+	// the platform team wrote instructions for it and it has no `object_types`.
 	UseMethod Capability_UseMethod `protobuf:"varint,8,opt,name=use_method,json=useMethod,proto3,enum=holos.api.v1.Capability_UseMethod" json:"use_method,omitempty"`
 	// Whether it works on the cluster, as the cluster last checked.
 	Ready bool `protobuf:"varint,9,opt,name=ready,proto3" json:"ready,omitempty"`
@@ -336,8 +338,13 @@ type Capability struct {
 	// How to use the capability: one Agent Skills document, the text of a
 	// `SKILL.md` with its name and description in the header, at most 8 KiB.
 	// The platform team of this cluster wrote it. Set only by GetCapability.
-	// Empty for a capability used with the tools of this API.
-	Instructions  string `protobuf:"bytes,16,opt,name=instructions,proto3" json:"instructions,omitempty"`
+	// Empty for a capability with tools of its own, such as static sites.
+	Instructions string `protobuf:"bytes,16,opt,name=instructions,proto3" json:"instructions,omitempty"`
+	// The types of object that a project makes with it through
+	// CapabilityObjectService, such as
+	// `projects/my-project/objectTypes/databases.capabilities.holos.run`. Empty
+	// for a capability with tools of its own.
+	ObjectTypes   []string `protobuf:"bytes,17,rep,name=object_types,json=objectTypes,proto3" json:"object_types,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -482,6 +489,13 @@ func (x *Capability) GetInstructions() string {
 		return x.Instructions
 	}
 	return ""
+}
+
+func (x *Capability) GetObjectTypes() []string {
+	if x != nil {
+		return x.ObjectTypes
+	}
+	return nil
 }
 
 // The request of CapabilityService.GetCapability.
@@ -668,7 +682,7 @@ var File_holos_api_v1_capability_proto protoreflect.FileDescriptor
 
 const file_holos_api_v1_capability_proto_rawDesc = "" +
 	"\n" +
-	"\x1dholos/api/v1/capability.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\"\x81\n" +
+	"\x1dholos/api/v1/capability.proto\x12\fholos.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\"\xc7\n" +
 	"\n" +
 	"\n" +
 	"Capability\x12\x18\n" +
@@ -690,7 +704,9 @@ const file_holos_api_v1_capability_proto_rawDesc = "" +
 	"\aenabled\x18\x0e \x01(\bB\x04\xe2A\x01\x03R\aenabled\x12G\n" +
 	"\n" +
 	"enabled_by\x18\x0f \x01(\x0e2\".holos.api.v1.Capability.EnabledByB\x04\xe2A\x01\x03R\tenabledBy\x12(\n" +
-	"\finstructions\x18\x10 \x01(\tB\x04\xe2A\x01\x03R\finstructions\"[\n" +
+	"\finstructions\x18\x10 \x01(\tB\x04\xe2A\x01\x03R\finstructions\x12D\n" +
+	"\fobject_types\x18\x11 \x03(\tB!\xe2A\x01\x03\xfaA\x1a\n" +
+	"\x18api.holos.run/ObjectTypeR\vobjectTypes\"[\n" +
 	"\x06Access\x12\x16\n" +
 	"\x12ACCESS_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vACCESS_OPEN\x10\x01\x12\x12\n" +
