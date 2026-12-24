@@ -619,6 +619,14 @@ and fails if `gen/` is not up to date.
 
 ## Changes
 
+### v0.54.0
+
+The people of a project ask for a host outside a cluster, and an owner of the
+project answers. The change is additive:
+
+- In `holos.console.v1`: `HostRequestService`, with `HostRequest`. An approval
+  travels to the cluster as `Claims.host_approvals`, which v0.52.0 added.
+
 ### v0.53.0
 
 An owner of a project raises a limit of the project on a cluster, up to the
