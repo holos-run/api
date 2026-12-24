@@ -1,0 +1,201 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/project_member.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "ProjectLimitProto";
+option java_package = "run.holos.console.v1";
+
+// ProjectLimitService reads how much a project may use on a cluster, and lets an
+// owner of the project raise it, up to the maximum that the platform team sets
+// in Git. The maximum always wins: the cluster checks each raise again, and
+// takes a raise back to the maximum when the platform team lowers it.
+//
+// The project's members alone may call it: its owners, editors and viewers.
+// Its owners alone may raise a limit.
+service ProjectLimitService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Reads the limits of a project on a cluster: for each, what the project uses,
+  // the limit, the platform's default and the maximum that an owner may raise it
+  // to.
+  //
+  // An empty list does not mean that the project has no limit: read state to
+  // know why it is empty.
+  rpc QueryProjectLimits(QueryProjectLimitsRequest) returns (QueryProjectLimitsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/placements/*}:queryProjectLimits"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryProjectLimits"}
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Raises limits of a project on a cluster, or lowers ones that an owner
+  // raised. An owner of the project may call it, signed in as themselves with a
+  // verified email address. All of the limits change, or none.
+  //
+  // The response says that the change is on its way, not that it is made: call
+  // QueryProjectLimits until raise_state is another than RAISE_STATE_SAVING. The
+  // cluster answers within seconds.
+  //
+  // It fails with FAILED_PRECONDITION when a limit is above the maximum, and the
+  // message then says what the project uses, its limit and the maximum. It fails
+  // with the same code when the cluster's broker is not connected or takes no
+  // raise from an owner, and for a project claimed in Git, whose limits are the
+  // `quota` of its claim: a pull request to the claim raises them. It fails with
+  // INVALID_ARGUMENT when an amount is below the platform's default or does not
+  // fit its figure.
+  rpc ChangeProjectLimits(ChangeProjectLimitsRequest) returns (ChangeProjectLimitsResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*}:changeProjectLimits"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,limits";
+  }
+}
+
+// ProjectLimit is one limit of a project on a cluster. Each amount is a whole
+// number, in the largest unit that keeps it whole: `4` or `2500m` for CPU,
+// `16Gi` or `1536Mi` for memory and storage, and a plain number for a count.
+message ProjectLimit {
+  // RaiseState says what became of the limit that an owner asked for.
+  enum RaiseState {
+    // No owner raised the limit.
+    RAISE_STATE_UNSPECIFIED = 0;
+    // The raise is on its way to the cluster.
+    RAISE_STATE_SAVING = 1;
+    // The cluster holds the raise.
+    RAISE_STATE_SAVED = 2;
+    // The cluster did not take the raise as asked. raise_message says why.
+    RAISE_STATE_REFUSED = 3;
+    // The raise waits, since the cluster's broker is not connected or takes no
+    // raise from an owner now. raise_message says which.
+    RAISE_STATE_WAITING = 4;
+  }
+
+  // The figure, as the ResourceQuota of the project's namespace names it, such
+  // as `requests.memory`, `pods` or `count/clusters.postgresql.cnpg.io`.
+  string figure = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The words that a person reads for the figure, such as `Memory requested`.
+  string label = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How much the project uses, as its cluster reported it.
+  string used = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The limit that the project has on the cluster.
+  string limit = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The limit of a project whose owner raised nothing.
+  string default_limit = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The most that an owner may raise the limit to. The platform team sets it in
+  // Git, and raises it there.
+  string maximum = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The limit that an owner asked for. Empty when no owner did.
+  string requested_limit = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What became of requested_limit.
+  RaiseState raise_state = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A sentence for the person that says why the cluster does not hold
+  // requested_limit. Empty when it does.
+  string raise_message = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the owner who asked for requested_limit.
+  string raiser_email = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When that owner asked for it.
+  google.protobuf.Timestamp raise_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ProjectLimitService.QueryProjectLimits.
+message QueryProjectLimitsRequest {
+  // The project on the cluster: a placement, such as
+  // `projects/checkout/placements/dev-east`, or a project claimed in Git, such
+  // as `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+}
+
+// The response of ProjectLimitService.QueryProjectLimits.
+message QueryProjectLimitsResponse {
+  // State says what the console knows of the limits.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The cluster's broker has not reported the limits: the cluster has no
+    // broker, or one from before brokers reported them, or the project was
+    // claimed a moment ago.
+    STATE_NOT_REPORTED = 1;
+    // No report of the project arrived in the last 2 hours, twice the time
+    // between two reports. The limits listed are the last ones reported.
+    STATE_SILENT = 2;
+    // The limits listed are the ones that the project has.
+    STATE_CURRENT = 3;
+  }
+
+  // The limits, sorted by figure.
+  repeated ProjectLimit limits = 1;
+
+  // What the console knows of the limits.
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the broker made the report, by the broker's clock. Unset when there is
+  // no report.
+  google.protobuf.Timestamp report_time = 3;
+
+  // The role that the caller has on the project itself. An owner may call
+  // ChangeProjectLimits.
+  ProjectRole caller_role = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why nobody can raise a limit here now, as a sentence for a person, such as
+  // for a project claimed in Git, whose limits are the `quota` of its claim.
+  // Empty when an owner of the project can.
+  string change_disabled_reason = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ProjectLimitService.ChangeProjectLimits.
+message ChangeProjectLimitsRequest {
+  // Change is one limit to change.
+  message Change {
+    // The figure, as ProjectLimit.figure names it, such as `requests.memory`.
+    string figure = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The limit that the project shall have, at most ProjectLimit.maximum: a
+    // whole number, with the unit `m` or none for CPU, and `Mi` or `Gi` for
+    // memory and storage. ProjectLimit.default_limit takes a raise back.
+    string limit = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // The project on the cluster: its placement, such as
+  // `projects/checkout/placements/dev-east`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/Placement"
+  ];
+
+  // The limits to change, each figure once. One that is not here stays as it
+  // is.
+  repeated Change limits = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ProjectLimitService.ChangeProjectLimits.
+message ChangeProjectLimitsResponse {
+  // Every limit of the project on the cluster, after the change was sent.
+  repeated ProjectLimit limits = 1;
+}

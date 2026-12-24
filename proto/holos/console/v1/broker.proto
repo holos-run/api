@@ -533,6 +533,28 @@ message ProjectObjectsReport {
     repeated ReportedObject objects = 6 [(google.api.field_behavior) = OPTIONAL];
   }
 
+  // ReportedLimit is one limit of the project on the cluster. Each amount has
+  // the form of holos.console.delegation.v1.LimitRaise.value, and `0` for none.
+  message ReportedLimit {
+    // The figure, as the ResourceQuota of the project's namespace names it, such
+    // as `requests.memory`.
+    string figure = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // How much the project uses, rounded up to a whole millicore or MiB.
+    string used = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The limit that the project has now, without the room that the platform
+    // adds for the restore of a database.
+    string limit = 3 [(google.api.field_behavior) = REQUIRED];
+
+    // The limit of a project whose owner raised nothing.
+    string default_limit = 4 [(google.api.field_behavior) = REQUIRED];
+
+    // The most that an owner may raise the limit to. The platform team sets it
+    // in Git.
+    string maximum = 5 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // The number of the report, 1 or more, higher with each report of the
   // project. It is the broker's clock in seconds since the epoch, or one more
   // than the project's last number where that is higher. The console ignores a
@@ -553,6 +575,10 @@ message ProjectObjectsReport {
   // When the broker made the report, by the broker's clock, for people to
   // read.
   google.protobuf.Timestamp report_time = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // The limits of the project on the cluster, sorted by figure, each figure
+  // once, at most 32. Empty from a broker that cannot read them.
+  repeated ReportedLimit limits = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // CapabilityUsageReport is how many objects the projects of a cluster had of

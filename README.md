@@ -98,6 +98,7 @@ The comments of the methods and requests in `static_site.proto`,
 | Capability | `organizations/{organization}/clusters/{cluster}/capabilities/{capability}` | Get, List, EnableCapability and DisableCapability (an owner of the project they name) |
 | GitProject | `organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}` | Get, List, read only |
 | ProjectObject | no name of its own: read by its project on a cluster | QueryProjectObjects (the project's members) |
+| ProjectLimit | no name of its own: read by its project on a cluster | QueryProjectLimits (the project's members), ChangeProjectLimits (an owner of the project claimed in the console) |
 | CapabilityUsage | no name of its own: read by its project, or by its cluster | QueryCapabilityUsage (whoever may read the project; every project of a cluster for a Cluster Admin) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
@@ -473,11 +474,12 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `jti` | string | The request ID again. |
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
-| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description, enabled capabilities or host approvals. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description, enabled capabilities, host approvals or limits. |
 | `holos_editors`, `holos_viewers` | strings | Owner change only: every editor's and every viewer's email, in the form of `holos_owners`, each address in one list alone. Absent when empty. |
 | `holos_display_name`, `holos_description` | string | Owner change only: the project's name, up to 63 characters on one line, and what it is for, up to 500. Absent when empty, and for a broker whose `ClaimPolicy.project_details` is false. |
 | `holos_enabled_capabilities` | strings | Owner change only: the ID of each capability that an owner of the project enabled on the cluster, sorted, no repeats, at most 200. Absent when empty, and for a broker whose `ClaimPolicy.project_capabilities` is false. |
 | `holos_host_approvals` | objects | Owner change only: each host outside the cluster that an owner of the project approved on the cluster, for one app or agent: its `kind`, `name` and `host`, and the `approver`, a WorkOS user id. Sorted by `{kind}/{name}/{host}`, no repeats, at most 100 and 16 KiB in that form. Absent when empty, and for a broker whose `ClaimPolicy.host_approvals` is false. |
+| `holos_limits` | objects | Owner change only: each limit that an owner of the project raised on the cluster: its `figure`, the name in the ResourceQuota, its `value`, such as `16Gi`, and the `raiser`, a WorkOS user id. Sorted by figure, no repeats, at most 32. The cluster never holds one above the maximum that the platform team sets in Git. Absent when empty, and for a broker whose `ClaimPolicy.project_limits` is false. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 | `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
@@ -536,8 +538,9 @@ The broker sends an `Answer` back as a Machine Room submission with the
 subject `holos.console.delegation.answer`: the request ID, a state,
 APPLIED, REFUSED or FAILED, a `Reason` and a message for the person, so a
 refusal reaches them. The console takes the cluster from the subject, never
-the payload. The answer to an owner change says which host approvals the
-cluster holds, and which it does not, each with its reason.
+the payload. The answer to an owner change says which host approvals and
+raised limits the cluster holds, and which it does not, each with its reason,
+and a limit that is too high with the maximum.
 
 The broker also sends, as Machine Room submissions, a
 `holos.console.v1.PlacementReport` with the subject
@@ -557,7 +560,8 @@ them has the broker send a report that says so and holds no project.
 
 What each project made goes as one `holos.console.v1.ProjectObjectsReport` for
 each project, with the subject `holos.console.broker.objects`. It has the fields
-that a capability's lists and forms name, and no other.
+that a capability's lists and forms name, and no other. It also has the
+project's limits: what the project uses, the limit, the default and the maximum.
 
 How many objects the projects had goes as `holos.console.v1.CapabilityUsageReport`,
 with the subject `holos.console.broker.usage`, for each of the last seven days in
@@ -614,6 +618,18 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.53.0
+
+An owner of a project raises a limit of the project on a cluster, up to the
+maximum that the platform team sets in Git. Every change is additive:
+
+- In `holos.console.v1`: `ProjectLimitService`, with `QueryProjectLimits` and
+  `ChangeProjectLimits`; `ClaimPolicy.project_limits`; and
+  `ProjectObjectsReport.limits`.
+- In `holos.console.delegation.v1`: `Claims.limits`, `LimitRaise`,
+  `Answer.limits` and `Answer.refused_limits`. The console sends the claim only
+  to a broker whose `ClaimPolicy.project_limits` is set.
 
 ### v0.51.0
 

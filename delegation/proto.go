@@ -106,6 +106,7 @@ func (c Claims) Proto() *delegationv1.Claims {
 		Description:         c.Description,
 		EnabledCapabilities: slices.Clone(c.EnabledCapabilities),
 		HostApprovals:       HostApprovalsProto(c.HostApprovals),
+		Limits:              LimitRaisesProto(c.Limits),
 	}
 }
 
@@ -140,6 +141,7 @@ func ClaimsFromProto(m *delegationv1.Claims) (Claims, error) {
 		Description:         m.GetDescription(),
 		EnabledCapabilities: slices.Clone(m.GetEnabledCapabilities()),
 		HostApprovals:       HostApprovalsFromProto(m.GetHostApprovals()),
+		Limits:              LimitRaisesFromProto(m.GetLimits()),
 	}
 	return c, nil
 }

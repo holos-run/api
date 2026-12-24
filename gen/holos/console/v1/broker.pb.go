@@ -918,7 +918,10 @@ type ProjectObjectsReport struct {
 	Lists []*ProjectObjectsReport_ReportedList `protobuf:"bytes,4,rep,name=lists,proto3" json:"lists,omitempty"`
 	// When the broker made the report, by the broker's clock, for people to
 	// read.
-	ReportTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	ReportTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
+	// The limits of the project on the cluster, sorted by figure, each figure
+	// once, at most 32. Empty from a broker that cannot read them.
+	Limits        []*ProjectObjectsReport_ReportedLimit `protobuf:"bytes,6,rep,name=limits,proto3" json:"limits,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -984,6 +987,13 @@ func (x *ProjectObjectsReport) GetLists() []*ProjectObjectsReport_ReportedList {
 func (x *ProjectObjectsReport) GetReportTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ReportTime
+	}
+	return nil
+}
+
+func (x *ProjectObjectsReport) GetLimits() []*ProjectObjectsReport_ReportedLimit {
+	if x != nil {
+		return x.Limits
 	}
 	return nil
 }
@@ -1790,6 +1800,92 @@ func (x *ProjectObjectsReport_ReportedList) GetObjects() []*ProjectObjectsReport
 	return nil
 }
 
+// ReportedLimit is one limit of the project on the cluster. Each amount has
+// the form of holos.console.delegation.v1.LimitRaise.value, and `0` for none.
+type ProjectObjectsReport_ReportedLimit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The figure, as the ResourceQuota of the project's namespace names it, such
+	// as `requests.memory`.
+	Figure string `protobuf:"bytes,1,opt,name=figure,proto3" json:"figure,omitempty"`
+	// How much the project uses, rounded up to a whole millicore or MiB.
+	Used string `protobuf:"bytes,2,opt,name=used,proto3" json:"used,omitempty"`
+	// The limit that the project has now, without the room that the platform
+	// adds for the restore of a database.
+	Limit string `protobuf:"bytes,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	// The limit of a project whose owner raised nothing.
+	DefaultLimit string `protobuf:"bytes,4,opt,name=default_limit,json=defaultLimit,proto3" json:"default_limit,omitempty"`
+	// The most that an owner may raise the limit to. The platform team sets it
+	// in Git.
+	Maximum       string `protobuf:"bytes,5,opt,name=maximum,proto3" json:"maximum,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectObjectsReport_ReportedLimit) Reset() {
+	*x = ProjectObjectsReport_ReportedLimit{}
+	mi := &file_holos_console_v1_broker_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectObjectsReport_ReportedLimit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectObjectsReport_ReportedLimit) ProtoMessage() {}
+
+func (x *ProjectObjectsReport_ReportedLimit) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_broker_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectObjectsReport_ReportedLimit.ProtoReflect.Descriptor instead.
+func (*ProjectObjectsReport_ReportedLimit) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_broker_proto_rawDescGZIP(), []int{7, 2}
+}
+
+func (x *ProjectObjectsReport_ReportedLimit) GetFigure() string {
+	if x != nil {
+		return x.Figure
+	}
+	return ""
+}
+
+func (x *ProjectObjectsReport_ReportedLimit) GetUsed() string {
+	if x != nil {
+		return x.Used
+	}
+	return ""
+}
+
+func (x *ProjectObjectsReport_ReportedLimit) GetLimit() string {
+	if x != nil {
+		return x.Limit
+	}
+	return ""
+}
+
+func (x *ProjectObjectsReport_ReportedLimit) GetDefaultLimit() string {
+	if x != nil {
+		return x.DefaultLimit
+	}
+	return ""
+}
+
+func (x *ProjectObjectsReport_ReportedLimit) GetMaximum() string {
+	if x != nil {
+		return x.Maximum
+	}
+	return ""
+}
+
 // ReportedKind is a kind that a capability offers.
 type CapabilityUsageReport_ReportedKind struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1805,7 +1901,7 @@ type CapabilityUsageReport_ReportedKind struct {
 
 func (x *CapabilityUsageReport_ReportedKind) Reset() {
 	*x = CapabilityUsageReport_ReportedKind{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[15]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1817,7 +1913,7 @@ func (x *CapabilityUsageReport_ReportedKind) String() string {
 func (*CapabilityUsageReport_ReportedKind) ProtoMessage() {}
 
 func (x *CapabilityUsageReport_ReportedKind) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[15]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1868,7 +1964,7 @@ type CapabilityUsageReport_ReportedCount struct {
 
 func (x *CapabilityUsageReport_ReportedCount) Reset() {
 	*x = CapabilityUsageReport_ReportedCount{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[16]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1880,7 +1976,7 @@ func (x *CapabilityUsageReport_ReportedCount) String() string {
 func (*CapabilityUsageReport_ReportedCount) ProtoMessage() {}
 
 func (x *CapabilityUsageReport_ReportedCount) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[16]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1928,7 +2024,7 @@ type CapabilityUsageReport_ReportedProject struct {
 
 func (x *CapabilityUsageReport_ReportedProject) Reset() {
 	*x = CapabilityUsageReport_ReportedProject{}
-	mi := &file_holos_console_v1_broker_proto_msgTypes[17]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1940,7 +2036,7 @@ func (x *CapabilityUsageReport_ReportedProject) String() string {
 func (*CapabilityUsageReport_ReportedProject) ProtoMessage() {}
 
 func (x *CapabilityUsageReport_ReportedProject) ProtoReflect() protoreflect.Message {
-	mi := &file_holos_console_v1_broker_proto_msgTypes[17]
+	mi := &file_holos_console_v1_broker_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2064,7 +2160,7 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x12\x1c\n" +
 	"\x06owners\x18\x04 \x03(\tB\x04\xe2A\x01\x01R\x06owners\x12\x1e\n" +
 	"\aeditors\x18\x05 \x03(\tB\x04\xe2A\x01\x01R\aeditors\x12\x1e\n" +
-	"\aviewers\x18\x06 \x03(\tB\x04\xe2A\x01\x01R\aviewers\"\xa7\x06\n" +
+	"\aviewers\x18\x06 \x03(\tB\x04\xe2A\x01\x01R\aviewers\"\xac\b\n" +
 	"\x14ProjectObjectsReport\x12)\n" +
 	"\rreport_number\x18\x01 \x01(\x03B\x04\xe2A\x01\x02R\freportNumber\x12#\n" +
 	"\n" +
@@ -2072,7 +2168,8 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\x06source\x18\x03 \x01(\x0e2-.holos.console.v1.ProjectObjectsReport.SourceB\x04\xe2A\x01\x02R\x06source\x12O\n" +
 	"\x05lists\x18\x04 \x03(\v23.holos.console.v1.ProjectObjectsReport.ReportedListB\x04\xe2A\x01\x01R\x05lists\x12A\n" +
 	"\vreport_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
-	"reportTime\x1ax\n" +
+	"reportTime\x12R\n" +
+	"\x06limits\x18\x06 \x03(\v24.holos.console.v1.ProjectObjectsReport.ReportedLimitB\x04\xe2A\x01\x01R\x06limits\x1ax\n" +
 	"\x0eReportedObject\x12!\n" +
 	"\tobject_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\bobjectId\x12C\n" +
 	"\x06fields\x18\x02 \x03(\v2%.holos.console.v1.ProjectObject.FieldB\x04\xe2A\x01\x01R\x06fields\x1a\x9d\x02\n" +
@@ -2084,7 +2181,13 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"unreadable\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\n" +
 	"unreadable\x12'\n" +
 	"\fobject_count\x18\x05 \x01(\x05B\x04\xe2A\x01\x01R\vobjectCount\x12U\n" +
-	"\aobjects\x18\x06 \x03(\v25.holos.console.v1.ProjectObjectsReport.ReportedObjectB\x04\xe2A\x01\x01R\aobjects\"D\n" +
+	"\aobjects\x18\x06 \x03(\v25.holos.console.v1.ProjectObjectsReport.ReportedObjectB\x04\xe2A\x01\x01R\aobjects\x1a\xae\x01\n" +
+	"\rReportedLimit\x12\x1c\n" +
+	"\x06figure\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06figure\x12\x18\n" +
+	"\x04used\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04used\x12\x1a\n" +
+	"\x05limit\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x05limit\x12)\n" +
+	"\rdefault_limit\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\fdefaultLimit\x12\x1e\n" +
+	"\amaximum\x18\x05 \x01(\tB\x04\xe2A\x01\x02R\amaximum\"D\n" +
 	"\x06Source\x12\x16\n" +
 	"\x12SOURCE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSOURCE_CONSOLE\x10\x01\x12\x0e\n" +
@@ -2141,7 +2244,7 @@ func file_holos_console_v1_broker_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_console_v1_broker_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_holos_console_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_holos_console_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_holos_console_v1_broker_proto_goTypes = []any{
 	(CapabilityReport_Catalog)(0),                 // 0: holos.console.v1.CapabilityReport.Catalog
 	(ProjectObjectsReport_Source)(0),              // 1: holos.console.v1.ProjectObjectsReport.Source
@@ -2160,58 +2263,60 @@ var file_holos_console_v1_broker_proto_goTypes = []any{
 	(*GitProjectsReport_ReportedProject)(nil),     // 14: holos.console.v1.GitProjectsReport.ReportedProject
 	(*ProjectObjectsReport_ReportedObject)(nil),   // 15: holos.console.v1.ProjectObjectsReport.ReportedObject
 	(*ProjectObjectsReport_ReportedList)(nil),     // 16: holos.console.v1.ProjectObjectsReport.ReportedList
-	(*CapabilityUsageReport_ReportedKind)(nil),    // 17: holos.console.v1.CapabilityUsageReport.ReportedKind
-	(*CapabilityUsageReport_ReportedCount)(nil),   // 18: holos.console.v1.CapabilityUsageReport.ReportedCount
-	(*CapabilityUsageReport_ReportedProject)(nil), // 19: holos.console.v1.CapabilityUsageReport.ReportedProject
-	(*v1.Envelope)(nil),                           // 20: holos.console.delegation.v1.Envelope
-	(*FormChange)(nil),                            // 21: holos.console.v1.FormChange
-	(Placement_State)(0),                          // 22: holos.console.v1.Placement.State
-	(Placement_Reason)(0),                         // 23: holos.console.v1.Placement.Reason
-	(*timestamppb.Timestamp)(nil),                 // 24: google.protobuf.Timestamp
-	(*ClusterConnector)(nil),                      // 25: holos.console.v1.ClusterConnector
-	(Capability_Access)(0),                        // 26: holos.console.v1.Capability.Access
-	(Capability_UseMethod)(0),                     // 27: holos.console.v1.Capability.UseMethod
-	(*Capability_ObjectList)(nil),                 // 28: holos.console.v1.Capability.ObjectList
-	(*Capability_Form)(nil),                       // 29: holos.console.v1.Capability.Form
-	(*ProjectObject_Field)(nil),                   // 30: holos.console.v1.ProjectObject.Field
+	(*ProjectObjectsReport_ReportedLimit)(nil),    // 17: holos.console.v1.ProjectObjectsReport.ReportedLimit
+	(*CapabilityUsageReport_ReportedKind)(nil),    // 18: holos.console.v1.CapabilityUsageReport.ReportedKind
+	(*CapabilityUsageReport_ReportedCount)(nil),   // 19: holos.console.v1.CapabilityUsageReport.ReportedCount
+	(*CapabilityUsageReport_ReportedProject)(nil), // 20: holos.console.v1.CapabilityUsageReport.ReportedProject
+	(*v1.Envelope)(nil),                           // 21: holos.console.delegation.v1.Envelope
+	(*FormChange)(nil),                            // 22: holos.console.v1.FormChange
+	(Placement_State)(0),                          // 23: holos.console.v1.Placement.State
+	(Placement_Reason)(0),                         // 24: holos.console.v1.Placement.Reason
+	(*timestamppb.Timestamp)(nil),                 // 25: google.protobuf.Timestamp
+	(*ClusterConnector)(nil),                      // 26: holos.console.v1.ClusterConnector
+	(Capability_Access)(0),                        // 27: holos.console.v1.Capability.Access
+	(Capability_UseMethod)(0),                     // 28: holos.console.v1.Capability.UseMethod
+	(*Capability_ObjectList)(nil),                 // 29: holos.console.v1.Capability.ObjectList
+	(*Capability_Form)(nil),                       // 30: holos.console.v1.Capability.Form
+	(*ProjectObject_Field)(nil),                   // 31: holos.console.v1.ProjectObject.Field
 }
 var file_holos_console_v1_broker_proto_depIdxs = []int32{
 	3,  // 0: holos.console.v1.PlacementRecord.claim:type_name -> holos.console.v1.ClaimRecord
 	4,  // 1: holos.console.v1.PlacementRecord.release:type_name -> holos.console.v1.ReleaseRecord
-	20, // 2: holos.console.v1.ClaimRecord.first_write:type_name -> holos.console.delegation.v1.Envelope
-	21, // 3: holos.console.v1.FormChangeRecord.change:type_name -> holos.console.v1.FormChange
-	22, // 4: holos.console.v1.PlacementReport.state:type_name -> holos.console.v1.Placement.State
-	23, // 5: holos.console.v1.PlacementReport.reason:type_name -> holos.console.v1.Placement.Reason
-	24, // 6: holos.console.v1.PlacementReport.purge_time:type_name -> google.protobuf.Timestamp
-	24, // 7: holos.console.v1.PlacementReport.report_time:type_name -> google.protobuf.Timestamp
+	21, // 2: holos.console.v1.ClaimRecord.first_write:type_name -> holos.console.delegation.v1.Envelope
+	22, // 3: holos.console.v1.FormChangeRecord.change:type_name -> holos.console.v1.FormChange
+	23, // 4: holos.console.v1.PlacementReport.state:type_name -> holos.console.v1.Placement.State
+	24, // 5: holos.console.v1.PlacementReport.reason:type_name -> holos.console.v1.Placement.Reason
+	25, // 6: holos.console.v1.PlacementReport.purge_time:type_name -> google.protobuf.Timestamp
+	25, // 7: holos.console.v1.PlacementReport.report_time:type_name -> google.protobuf.Timestamp
 	0,  // 8: holos.console.v1.CapabilityReport.catalog:type_name -> holos.console.v1.CapabilityReport.Catalog
 	13, // 9: holos.console.v1.CapabilityReport.capability:type_name -> holos.console.v1.CapabilityReport.ReportedCapability
-	25, // 10: holos.console.v1.CapabilityReport.connector:type_name -> holos.console.v1.ClusterConnector
-	24, // 11: holos.console.v1.CapabilityReport.report_time:type_name -> google.protobuf.Timestamp
+	26, // 10: holos.console.v1.CapabilityReport.connector:type_name -> holos.console.v1.ClusterConnector
+	25, // 11: holos.console.v1.CapabilityReport.report_time:type_name -> google.protobuf.Timestamp
 	14, // 12: holos.console.v1.GitProjectsReport.projects:type_name -> holos.console.v1.GitProjectsReport.ReportedProject
-	24, // 13: holos.console.v1.GitProjectsReport.report_time:type_name -> google.protobuf.Timestamp
+	25, // 13: holos.console.v1.GitProjectsReport.report_time:type_name -> google.protobuf.Timestamp
 	1,  // 14: holos.console.v1.ProjectObjectsReport.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
 	16, // 15: holos.console.v1.ProjectObjectsReport.lists:type_name -> holos.console.v1.ProjectObjectsReport.ReportedList
-	24, // 16: holos.console.v1.ProjectObjectsReport.report_time:type_name -> google.protobuf.Timestamp
-	17, // 17: holos.console.v1.CapabilityUsageReport.kinds:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
-	17, // 18: holos.console.v1.CapabilityUsageReport.not_counted:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
-	19, // 19: holos.console.v1.CapabilityUsageReport.projects:type_name -> holos.console.v1.CapabilityUsageReport.ReportedProject
-	24, // 20: holos.console.v1.CapabilityUsageReport.report_time:type_name -> google.protobuf.Timestamp
-	24, // 21: holos.console.v1.EmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
-	24, // 22: holos.console.v1.EmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
-	26, // 23: holos.console.v1.CapabilityReport.ReportedCapability.access:type_name -> holos.console.v1.Capability.Access
-	27, // 24: holos.console.v1.CapabilityReport.ReportedCapability.use_method:type_name -> holos.console.v1.Capability.UseMethod
-	28, // 25: holos.console.v1.CapabilityReport.ReportedCapability.lists:type_name -> holos.console.v1.Capability.ObjectList
-	29, // 26: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
-	30, // 27: holos.console.v1.ProjectObjectsReport.ReportedObject.fields:type_name -> holos.console.v1.ProjectObject.Field
-	15, // 28: holos.console.v1.ProjectObjectsReport.ReportedList.objects:type_name -> holos.console.v1.ProjectObjectsReport.ReportedObject
-	1,  // 29: holos.console.v1.CapabilityUsageReport.ReportedProject.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
-	18, // 30: holos.console.v1.CapabilityUsageReport.ReportedProject.counts:type_name -> holos.console.v1.CapabilityUsageReport.ReportedCount
-	31, // [31:31] is the sub-list for method output_type
-	31, // [31:31] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	25, // 16: holos.console.v1.ProjectObjectsReport.report_time:type_name -> google.protobuf.Timestamp
+	17, // 17: holos.console.v1.ProjectObjectsReport.limits:type_name -> holos.console.v1.ProjectObjectsReport.ReportedLimit
+	18, // 18: holos.console.v1.CapabilityUsageReport.kinds:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
+	18, // 19: holos.console.v1.CapabilityUsageReport.not_counted:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
+	20, // 20: holos.console.v1.CapabilityUsageReport.projects:type_name -> holos.console.v1.CapabilityUsageReport.ReportedProject
+	25, // 21: holos.console.v1.CapabilityUsageReport.report_time:type_name -> google.protobuf.Timestamp
+	25, // 22: holos.console.v1.EmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
+	25, // 23: holos.console.v1.EmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
+	27, // 24: holos.console.v1.CapabilityReport.ReportedCapability.access:type_name -> holos.console.v1.Capability.Access
+	28, // 25: holos.console.v1.CapabilityReport.ReportedCapability.use_method:type_name -> holos.console.v1.Capability.UseMethod
+	29, // 26: holos.console.v1.CapabilityReport.ReportedCapability.lists:type_name -> holos.console.v1.Capability.ObjectList
+	30, // 27: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
+	31, // 28: holos.console.v1.ProjectObjectsReport.ReportedObject.fields:type_name -> holos.console.v1.ProjectObject.Field
+	15, // 29: holos.console.v1.ProjectObjectsReport.ReportedList.objects:type_name -> holos.console.v1.ProjectObjectsReport.ReportedObject
+	1,  // 30: holos.console.v1.CapabilityUsageReport.ReportedProject.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
+	19, // 31: holos.console.v1.CapabilityUsageReport.ReportedProject.counts:type_name -> holos.console.v1.CapabilityUsageReport.ReportedCount
+	32, // [32:32] is the sub-list for method output_type
+	32, // [32:32] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_broker_proto_init() }
@@ -2233,7 +2338,7 @@ func file_holos_console_v1_broker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_broker_proto_rawDesc), len(file_holos_console_v1_broker_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   18,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

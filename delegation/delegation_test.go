@@ -198,7 +198,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -292,6 +292,16 @@ func TestBadShapes(t *testing.T) {
 		{"hosts that are too long together", PurposeOwnerChange, func(c *Claims) {
 			for i := range MaxHostApprovals {
 				c.HostApprovals = append(c.HostApprovals, approval("Workload", "web", fmt.Sprintf("a%03d%s.example.com", i, strings.Repeat("."+strings.Repeat("a", 60), 3))))
+			}
+		}},
+		{"a limit on a claim", PurposeClaim, func(c *Claims) { c.Limits = []LimitRaise{raise("pods", "30")} }},
+		{"a limit on a write", PurposeContractWrite, func(c *Claims) { c.Limits = []LimitRaise{raise("pods", "30")} }},
+		{"unsorted limits", PurposeOwnerChange, func(c *Claims) { c.Limits = []LimitRaise{raise("requests.cpu", "4"), raise("pods", "30")} }},
+		{"a limit that is there twice", PurposeOwnerChange, func(c *Claims) { c.Limits = []LimitRaise{raise("pods", "30"), raise("pods", "40")} }},
+		{"a limit in another unit", PurposeOwnerChange, func(c *Claims) { c.Limits = []LimitRaise{raise("requests.memory", "1024Mi")} }},
+		{"too many limits", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxLimitRaises + 1 {
+				c.Limits = append(c.Limits, raise(fmt.Sprintf("count/k%02d.example.com", i), "3"))
 			}
 		}},
 		{"viewers on a claim", PurposeClaim, func(c *Claims) { c.Viewers = []string{"vi@example.com"} }},
@@ -682,6 +692,7 @@ func TestMembersRoundTrip(t *testing.T) {
 	c.DisplayName, c.Description = strings.Repeat("é", 63), "Takes payments.\n\t<b>& refunds</b>"+strings.Repeat("é", 400)
 	c.EnabledCapabilities = []string{"cache", "static-sites"}
 	c.HostApprovals = []HostApproval{approval("EgressPolicy", "payments", "api.example.com"), approval(KindPod, "Web_1", "api.example.com")}
+	c.Limits = []LimitRaise{raise("count/clusters.postgresql.cnpg.io", "5"), raise("limits.memory", "12Gi")}
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)
