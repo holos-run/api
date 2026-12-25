@@ -147,17 +147,32 @@ func FormChangeKey(o ObjectRef, change *consolev1.FormChange) (string, error) {
 	} else {
 		parts = append(parts, "form", change.GetCapabilityId(), change.GetFormId())
 	}
+	return digestKey(o.Project, parts)
+}
+
+// ObjectDeletionKey returns the CONFIG bucket key of the record that deletes the
+// object o: `holos.console.forms.{project}.{digest}`, with a digest that no form
+// change of the object has. So a deletion takes the place of no change, and no
+// change takes its place.
+func ObjectDeletionKey(o ObjectRef) (string, error) {
+	if err := o.ValidateFormObject(); err != nil {
+		return "", err
+	}
+	return digestKey(o.Project, []string{o.APIGroup, o.Kind, o.Name, "delete"})
+}
+
+func digestKey(project string, parts []string) (string, error) {
 	b, err := json.Marshal(parts)
 	if err != nil {
 		return "", err
 	}
 	sum := sha256.Sum256(b)
-	return FormChangeKeyPrefix + "." + o.Project + "." + hex.EncodeToString(sum[:16]), nil
+	return FormChangeKeyPrefix + "." + project + "." + hex.EncodeToString(sum[:16]), nil
 }
 
 // Key returns the CONFIG bucket key of the record: OwnersKey for an owner
-// change, PlacementKey for a claim or a release, and EnvelopeKey for any
-// other purpose but a form write, whose key FormChangeKey makes from the change
+// change, PlacementKey for a claim or a release, ObjectDeletionKey for an object
+// delete, and EnvelopeKey for any other purpose but a form write, whose key FormChangeKey makes from the change
 // too.
 func (c Claims) Key() (string, error) {
 	switch c.Purpose {
@@ -167,6 +182,8 @@ func (c Claims) Key() (string, error) {
 		return PlacementKey(c.Project)
 	case PurposeFormWrite:
 		return "", fmt.Errorf("%w: the key of a %s record needs the change", ErrPurposeMismatch, c.Purpose)
+	case PurposeObjectDelete:
+		return ObjectDeletionKey(c.ObjectRef)
 	}
 	return EnvelopeKey(c.ObjectRef)
 }
@@ -211,7 +228,7 @@ func CheckEnvelope(c Claims, instance map[string]any) error {
 		return nil
 	case PurposeClaim, PurposeRelease:
 		return fmt.Errorf("%w: a %s record travels in a placement record, not an envelope", ErrPurposeMismatch, c.Purpose)
-	case PurposeFormWrite:
+	case PurposeFormWrite, PurposeObjectDelete:
 		return fmt.Errorf("%w: a %s record travels in a form change record, not an envelope", ErrPurposeMismatch, c.Purpose)
 	}
 	return fmt.Errorf("%w: purpose %q is not known", ErrInvalidRecord, c.Purpose)

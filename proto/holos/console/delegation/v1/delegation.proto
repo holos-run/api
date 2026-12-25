@@ -427,17 +427,23 @@ message Answer {
     // cluster.
     REASON_NOT_A_MEMBER = 16;
     // The capability on the cluster has no such form, the form has no such
-    // field, or the broker writes no object of the form's kind.
+    // field, or the broker writes no object of the form's kind. For an object
+    // delete, no list of the capability has the kind, or the broker deletes no
+    // object of it.
     REASON_FORM_NOT_OFFERED = 17;
     // The project may not use the capability on the cluster now: it is
     // withdrawn, not available to the project or not enabled for it.
     REASON_CAPABILITY_NOT_USABLE = 18;
-    // The object that the form changes is not on the cluster.
+    // The object that the form changes is not on the cluster. A deletion of an
+    // object that is gone is applied instead.
     REASON_OBJECT_NOT_FOUND = 19;
     // An object of the name that the form gives a new one is on the cluster.
     REASON_OBJECT_EXISTS = 20;
     // The list that the form adds an entry to holds as many as it may.
     REASON_LIST_FULL = 21;
+    // Something on the cluster would make the object again: Argo CD, from a Git
+    // repository that holds it, or the object that made it.
+    REASON_OBJECT_HELD = 22;
   }
 
   // RefusedHostApproval is an approval of an owner that the cluster does not
@@ -585,8 +591,8 @@ message Answer {
 // lifetime, whatever its purpose. So the authenticator's backend and the
 // cluster's admission must enforce `holos_purpose` against the verb: no
 // backend ever accepts an owner change, a claim or a release, a delete is
-// allowed only with contract delete, and a create or update only with
-// contract write, first write or form write.
+// allowed only with contract delete or object delete, and a create or update
+// only with contract write, first write or form write.
 enum Purpose {
   // The purpose is not set. A record without a purpose is refused.
   PURPOSE_UNSPECIFIED = 0;
@@ -640,6 +646,14 @@ enum Purpose {
   // refuses it, so the console sends it only to a broker whose
   // holos.console.v1.ClaimPolicy sets form_changes.
   PURPOSE_FORM_WRITE = 7;
+
+  // `object-delete`: an owner or an editor of the project deletes one object
+  // that the project made with a capability, the object the record names, by the
+  // plural name of its kind. The record's one group is the group of the person's
+  // role. It travels in a holos.console.v1.FormChangeRecord, as a form write
+  // does. A broker from before it refuses it, so the console sends it only for a
+  // kind that the broker's holos.console.v1.ClaimPolicy has in object_deletes.
+  PURPOSE_OBJECT_DELETE = 8;
 }
 
 // Role is a person's role on a project, as a record's group names it:

@@ -21,6 +21,7 @@ var purposeProto = map[Purpose]delegationv1.Purpose{
 	PurposeClaim:          delegationv1.Purpose_PURPOSE_CLAIM,
 	PurposeRelease:        delegationv1.Purpose_PURPOSE_RELEASE,
 	PurposeFormWrite:      delegationv1.Purpose_PURPOSE_FORM_WRITE,
+	PurposeObjectDelete:   delegationv1.Purpose_PURPOSE_OBJECT_DELETE,
 }
 
 // Proto returns the purpose's proto enum, PURPOSE_UNSPECIFIED for a purpose

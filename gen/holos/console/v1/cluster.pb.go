@@ -945,6 +945,12 @@ type ClaimPolicy struct {
 	// maximums. The console leaves the limits out of the owner change it signs for
 	// such a broker, so a raise waits until the platform team updates the cluster.
 	ProjectLimits bool `protobuf:"varint,13,opt,name=project_limits,json=projectLimits,proto3" json:"project_limits,omitempty"`
+	// The kinds whose objects the broker deletes for an owner or an editor of a
+	// project, as that person, sorted by group and resource, at most 200. The
+	// platform team's package names them. Empty for a broker from before them, and
+	// on a cluster whose platform does not let it. The console offers to delete no
+	// object of another kind.
+	ObjectDeletes []*ClaimPolicy_DeletableKind `protobuf:"bytes,14,rep,name=object_deletes,json=objectDeletes,proto3" json:"object_deletes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1068,6 +1074,13 @@ func (x *ClaimPolicy) GetProjectLimits() bool {
 		return x.ProjectLimits
 	}
 	return false
+}
+
+func (x *ClaimPolicy) GetObjectDeletes() []*ClaimPolicy_DeletableKind {
+	if x != nil {
+		return x.ObjectDeletes
+	}
+	return nil
 }
 
 // The request of ClusterService.GetCluster.
@@ -1534,6 +1547,71 @@ func (x *DeleteClusterRequest) GetName() string {
 	return ""
 }
 
+// DeletableKind is a kind whose objects the broker deletes for a person.
+type ClaimPolicy_DeletableKind struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The API group of the kind, such as `capabilities.holos.run`.
+	Group string `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
+	// The plural name of the kind, such as `databases`.
+	Resource string `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	// Whether the cluster lets an owner of the project alone delete one, and not
+	// an editor.
+	OwnerOnly     bool `protobuf:"varint,3,opt,name=owner_only,json=ownerOnly,proto3" json:"owner_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimPolicy_DeletableKind) Reset() {
+	*x = ClaimPolicy_DeletableKind{}
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimPolicy_DeletableKind) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimPolicy_DeletableKind) ProtoMessage() {}
+
+func (x *ClaimPolicy_DeletableKind) ProtoReflect() protoreflect.Message {
+	mi := &file_holos_console_v1_cluster_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimPolicy_DeletableKind.ProtoReflect.Descriptor instead.
+func (*ClaimPolicy_DeletableKind) Descriptor() ([]byte, []int) {
+	return file_holos_console_v1_cluster_proto_rawDescGZIP(), []int{3, 0}
+}
+
+func (x *ClaimPolicy_DeletableKind) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *ClaimPolicy_DeletableKind) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *ClaimPolicy_DeletableKind) GetOwnerOnly() bool {
+	if x != nil {
+		return x.OwnerOnly
+	}
+	return false
+}
+
 var File_holos_console_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_holos_console_v1_cluster_proto_rawDesc = "" +
@@ -1614,7 +1692,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\xa4\x06\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xf2\a\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1630,7 +1708,13 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	" \x01(\bB\x04\xe2A\x01\x03R\x13projectCapabilities\x12'\n" +
 	"\fform_changes\x18\v \x01(\bB\x04\xe2A\x01\x03R\vformChanges\x12+\n" +
 	"\x0ehost_approvals\x18\f \x01(\bB\x04\xe2A\x01\x03R\rhostApprovals\x12+\n" +
-	"\x0eproject_limits\x18\r \x01(\bB\x04\xe2A\x01\x03R\rprojectLimits:{\xeaAx\n" +
+	"\x0eproject_limits\x18\r \x01(\bB\x04\xe2A\x01\x03R\rprojectLimits\x12X\n" +
+	"\x0eobject_deletes\x18\x0e \x03(\v2+.holos.console.v1.ClaimPolicy.DeletableKindB\x04\xe2A\x01\x03R\robjectDeletes\x1ar\n" +
+	"\rDeletableKind\x12\x1a\n" +
+	"\x05group\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x05group\x12 \n" +
+	"\bresource\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\bresource\x12#\n" +
+	"\n" +
+	"owner_only\x18\x03 \x01(\bB\x04\xe2A\x01\x03R\townerOnly:{\xeaAx\n" +
 	"\x1dconsole.holos.run/ClaimPolicy\x12;organizations/{organization}/clusters/{cluster}/claimPolicy*\rclaimPolicies2\vclaimPolicy\"K\n" +
 	"\x11GetClusterRequest\x126\n" +
 	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
@@ -1687,7 +1771,7 @@ func file_holos_console_v1_cluster_proto_rawDescGZIP() []byte {
 }
 
 var file_holos_console_v1_cluster_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_holos_console_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_holos_console_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_holos_console_v1_cluster_proto_goTypes = []any{
 	(Cluster_State)(0),                     // 0: holos.console.v1.Cluster.State
 	(Cluster_BrokerConnectionState)(0),     // 1: holos.console.v1.Cluster.BrokerConnectionState
@@ -1706,56 +1790,58 @@ var file_holos_console_v1_cluster_proto_goTypes = []any{
 	(*ConfirmClusterConnectorRequest)(nil), // 14: holos.console.v1.ConfirmClusterConnectorRequest
 	(*GetClaimPolicyRequest)(nil),          // 15: holos.console.v1.GetClaimPolicyRequest
 	(*DeleteClusterRequest)(nil),           // 16: holos.console.v1.DeleteClusterRequest
-	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
-	(*IdentityRenewal)(nil),                // 18: holos.console.v1.IdentityRenewal
-	(*durationpb.Duration)(nil),            // 19: google.protobuf.Duration
-	(ProjectRole)(0),                       // 20: holos.console.v1.ProjectRole
-	(*emptypb.Empty)(nil),                  // 21: google.protobuf.Empty
+	(*ClaimPolicy_DeletableKind)(nil),      // 17: holos.console.v1.ClaimPolicy.DeletableKind
+	(*timestamppb.Timestamp)(nil),          // 18: google.protobuf.Timestamp
+	(*IdentityRenewal)(nil),                // 19: holos.console.v1.IdentityRenewal
+	(*durationpb.Duration)(nil),            // 20: google.protobuf.Duration
+	(ProjectRole)(0),                       // 21: holos.console.v1.ProjectRole
+	(*emptypb.Empty)(nil),                  // 22: google.protobuf.Empty
 }
 var file_holos_console_v1_cluster_proto_depIdxs = []int32{
 	0,  // 0: holos.console.v1.Cluster.state:type_name -> holos.console.v1.Cluster.State
-	17, // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
-	17, // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
+	18, // 1: holos.console.v1.Cluster.create_time:type_name -> google.protobuf.Timestamp
+	18, // 2: holos.console.v1.Cluster.update_time:type_name -> google.protobuf.Timestamp
 	1,  // 3: holos.console.v1.Cluster.broker_connection_state:type_name -> holos.console.v1.Cluster.BrokerConnectionState
-	17, // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
-	17, // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
+	18, // 4: holos.console.v1.Cluster.broker_enroll_time:type_name -> google.protobuf.Timestamp
+	18, // 5: holos.console.v1.Cluster.broker_last_seen_time:type_name -> google.protobuf.Timestamp
 	7,  // 6: holos.console.v1.Cluster.broker_emergency_update:type_name -> holos.console.v1.BrokerEmergencyUpdate
-	17, // 7: holos.console.v1.Cluster.broker_identity_expire_time:type_name -> google.protobuf.Timestamp
-	18, // 8: holos.console.v1.Cluster.broker_identity_renewal:type_name -> holos.console.v1.IdentityRenewal
+	18, // 7: holos.console.v1.Cluster.broker_identity_expire_time:type_name -> google.protobuf.Timestamp
+	19, // 8: holos.console.v1.Cluster.broker_identity_renewal:type_name -> holos.console.v1.IdentityRenewal
 	6,  // 9: holos.console.v1.Cluster.connector:type_name -> holos.console.v1.ClusterConnector
 	6,  // 10: holos.console.v1.Cluster.pending_connector:type_name -> holos.console.v1.ClusterConnector
 	2,  // 11: holos.console.v1.Cluster.catalog_state:type_name -> holos.console.v1.Cluster.CatalogState
-	17, // 12: holos.console.v1.Cluster.catalog_receive_time:type_name -> google.protobuf.Timestamp
+	18, // 12: holos.console.v1.Cluster.catalog_receive_time:type_name -> google.protobuf.Timestamp
 	3,  // 13: holos.console.v1.Cluster.git_projects_state:type_name -> holos.console.v1.Cluster.GitProjectsState
-	17, // 14: holos.console.v1.Cluster.git_projects_receive_time:type_name -> google.protobuf.Timestamp
+	18, // 14: holos.console.v1.Cluster.git_projects_receive_time:type_name -> google.protobuf.Timestamp
 	4,  // 15: holos.console.v1.BrokerEmergencyUpdate.state:type_name -> holos.console.v1.BrokerEmergencyUpdate.State
-	17, // 16: holos.console.v1.BrokerEmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
-	17, // 17: holos.console.v1.BrokerEmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
-	17, // 18: holos.console.v1.BrokerEmergencyUpdate.deliver_time:type_name -> google.protobuf.Timestamp
-	19, // 19: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
-	17, // 20: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
-	20, // 21: holos.console.v1.ClaimPolicy.project_roles:type_name -> holos.console.v1.ProjectRole
-	5,  // 22: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
-	5,  // 23: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
-	9,  // 24: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
-	10, // 25: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
-	12, // 26: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
-	16, // 27: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
-	13, // 28: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
-	14, // 29: holos.console.v1.ClusterService.ConfirmClusterConnector:input_type -> holos.console.v1.ConfirmClusterConnectorRequest
-	15, // 30: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
-	5,  // 31: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
-	11, // 32: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
-	5,  // 33: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
-	21, // 34: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
-	5,  // 35: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
-	5,  // 36: holos.console.v1.ClusterService.ConfirmClusterConnector:output_type -> holos.console.v1.Cluster
-	8,  // 37: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
-	31, // [31:38] is the sub-list for method output_type
-	24, // [24:31] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	18, // 16: holos.console.v1.BrokerEmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
+	18, // 17: holos.console.v1.BrokerEmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
+	18, // 18: holos.console.v1.BrokerEmergencyUpdate.deliver_time:type_name -> google.protobuf.Timestamp
+	20, // 19: holos.console.v1.ClaimPolicy.hold_duration:type_name -> google.protobuf.Duration
+	18, // 20: holos.console.v1.ClaimPolicy.report_time:type_name -> google.protobuf.Timestamp
+	21, // 21: holos.console.v1.ClaimPolicy.project_roles:type_name -> holos.console.v1.ProjectRole
+	17, // 22: holos.console.v1.ClaimPolicy.object_deletes:type_name -> holos.console.v1.ClaimPolicy.DeletableKind
+	5,  // 23: holos.console.v1.ListClustersResponse.clusters:type_name -> holos.console.v1.Cluster
+	5,  // 24: holos.console.v1.CreateClusterRequest.cluster:type_name -> holos.console.v1.Cluster
+	9,  // 25: holos.console.v1.ClusterService.GetCluster:input_type -> holos.console.v1.GetClusterRequest
+	10, // 26: holos.console.v1.ClusterService.ListClusters:input_type -> holos.console.v1.ListClustersRequest
+	12, // 27: holos.console.v1.ClusterService.CreateCluster:input_type -> holos.console.v1.CreateClusterRequest
+	16, // 28: holos.console.v1.ClusterService.DeleteCluster:input_type -> holos.console.v1.DeleteClusterRequest
+	13, // 29: holos.console.v1.ClusterService.UnmanageCluster:input_type -> holos.console.v1.UnmanageClusterRequest
+	14, // 30: holos.console.v1.ClusterService.ConfirmClusterConnector:input_type -> holos.console.v1.ConfirmClusterConnectorRequest
+	15, // 31: holos.console.v1.ClusterService.GetClaimPolicy:input_type -> holos.console.v1.GetClaimPolicyRequest
+	5,  // 32: holos.console.v1.ClusterService.GetCluster:output_type -> holos.console.v1.Cluster
+	11, // 33: holos.console.v1.ClusterService.ListClusters:output_type -> holos.console.v1.ListClustersResponse
+	5,  // 34: holos.console.v1.ClusterService.CreateCluster:output_type -> holos.console.v1.Cluster
+	22, // 35: holos.console.v1.ClusterService.DeleteCluster:output_type -> google.protobuf.Empty
+	5,  // 36: holos.console.v1.ClusterService.UnmanageCluster:output_type -> holos.console.v1.Cluster
+	5,  // 37: holos.console.v1.ClusterService.ConfirmClusterConnector:output_type -> holos.console.v1.Cluster
+	8,  // 38: holos.console.v1.ClusterService.GetClaimPolicy:output_type -> holos.console.v1.ClaimPolicy
+	32, // [32:39] is the sub-list for method output_type
+	25, // [25:32] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_cluster_proto_init() }
@@ -1771,7 +1857,7 @@ func file_holos_console_v1_cluster_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_holos_console_v1_cluster_proto_rawDesc), len(file_holos_console_v1_cluster_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   12,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

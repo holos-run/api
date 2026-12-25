@@ -195,7 +195,11 @@ capability's lists and forms name. The members of the project alone read them,
 and not an owner of the organization who is none of them, nor staff. The state in the answer
 says why a list is empty, and `object_count` above `total_size` says that the
 report was cut. `caller_role` says whether the caller may change one with a form: an
-owner and an editor may, and a viewer may not.
+owner and an editor may, and a viewer may not. `deletion` says whether the
+console offers to delete them. An object with a `holder` is never offered, since
+a Git repository or another object would make it again. `SubmitObjectDeletion`
+deletes one object by its name and its UID, as the person who asked, and the
+capability does not have to be on.
 
 `ClaimProject` claims a project on a list of cluster IDs, read in the
 project's organization. It makes the project when it does not exist, adds
@@ -447,12 +451,12 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `sub` | string | The person's WorkOS user id: who asked, claimed or released. Empty only in an owner change that names no person. |
 | `email` | string | The person's email address, in lower case. Empty only in an owner change that names no person. |
 | `email_verified` | boolean | True, in every record of a person, claims and releases included; false only in an owner change that names no person. |
-| `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/{project}/roles/editor` in a form write of an editor, or `/projects/claimers` for a first write. None for an owner change, a claim or a release. |
-| `holos_purpose` | string | `contract-write`, `first-write`, `owner-change`, `contract-delete`, `claim`, `release` or `form-write`. |
+| `groups` | strings | Exactly one: `/projects/{project}/roles/owner`, or `/projects/{project}/roles/editor` in a form write or an object delete of an editor, or `/projects/claimers` for a first write. None for an owner change, a claim or a release. |
+| `holos_purpose` | string | `contract-write`, `first-write`, `owner-change`, `contract-delete`, `claim`, `release`, `form-write` or `object-delete`. |
 | `holos_project` | string | The project's ID, the object's namespace. |
 | `holos_placement` | string | The placement's ID, the cluster's ID. |
 | `holos_api_group` | string | The object's API group, without its version. |
-| `holos_kind` | string | The object's kind. In a form write, the plural name of the kind, which is what a form names. |
+| `holos_kind` | string | The object's kind. In a form write and an object delete, the plural name of the kind, which is what a form and a list name. |
 | `holos_name` | string | The object's name. |
 | `holos_request_id` | string | A lowercase UUID4 the console picks for the request. |
 | `jti` | string | The request ID again. |
@@ -472,7 +476,7 @@ authenticator can map each to an `Impersonate-Extra-` header and an
 admission policy can match the namespace, kind and name against them. Each
 purpose has one shape, and `Validate` refuses any other: one group, the
 project's owner group for a contract write or delete and the claimers group
-for a first write, and the whole object; or, for a form write, the owner or the
+for a first write, and the whole object; or, for a form write or an object delete, the owner or the
 editor group by the person's role, and the whole object; or, for an owner change, no group,
 no object but the project and placement, and the lists of owners, editors
 and viewers with their one counter; or, for a claim or a release, no group, no object but the project
@@ -494,8 +498,8 @@ Every record is a bearer token at the authenticator for its whole
 lifetime, whatever its purpose. So the authenticator's backend and the
 cluster's admission must enforce `holos_purpose` against the verb: no
 backend accepts an owner change, a claim or a release, a delete is
-allowed only with contract delete, and a create or update only with
-contract write or first write.
+allowed only with contract delete or object delete, and a create or update
+only with contract write, first write or form write.
 
 The console writes an `Envelope`, the record with the contract instance as a
 `google.protobuf.Struct`, as protobuf JSON to the broker's `CONFIG` bucket,

@@ -135,16 +135,20 @@ const (
 	// role, and the object's Kind is the plural name of the kind, as the form
 	// names it.
 	PurposeFormWrite Purpose = "form-write"
+	// PurposeObjectDelete: an owner or an editor of the project deletes one
+	// object that the project made with a capability. Its group and its object
+	// are as those of a form write.
+	PurposeObjectDelete Purpose = "object-delete"
 )
 
 // Purposes lists every purpose.
-var Purposes = []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeOwnerChange, PurposeContractDelete, PurposeClaim, PurposeRelease, PurposeFormWrite}
+var Purposes = []Purpose{PurposeContractWrite, PurposeFirstWrite, PurposeOwnerChange, PurposeContractDelete, PurposeClaim, PurposeRelease, PurposeFormWrite, PurposeObjectDelete}
 
 // namesObject reports whether a record of the purpose names one object and
 // carries one group. An owner change, a claim and a release name only the
 // project and the placement.
 func (p Purpose) namesObject() bool {
-	return p == PurposeContractWrite || p == PurposeFirstWrite || p == PurposeContractDelete || p == PurposeFormWrite
+	return p == PurposeContractWrite || p == PurposeFirstWrite || p == PurposeContractDelete || p == PurposeFormWrite || p == PurposeObjectDelete
 }
 
 // Valid reports whether p is one of Purposes.
@@ -157,7 +161,8 @@ const (
 	// RoleOwner is an owner of the project, direct or inherited.
 	RoleOwner Role = "owner"
 	// RoleEditor may change what is in the project, and not its members. Only
-	// a form write carries the editor group, and no record the viewer group.
+	// a form write and an object delete carry the editor group, and no record the
+	// viewer group.
 	RoleEditor Role = "editor"
 	// RoleViewer may see what is in the project, and change nothing.
 	RoleViewer Role = "viewer"
@@ -459,7 +464,7 @@ func validToken(field, v string) error {
 // Validate checks that the object names one object: the project and
 // placement follow the ID rule, the API group is a DNS subdomain with a
 // dot, the kind is a Kubernetes kind and the name a DNS subdomain. The object
-// of a form write is not one: ValidateFormObject checks it.
+// of a form write or an object delete is not one: ValidateFormObject checks it.
 func (o ObjectRef) Validate() error {
 	if err := o.validateNames(); err != nil {
 		return err
@@ -470,7 +475,7 @@ func (o ObjectRef) Validate() error {
 	return nil
 }
 
-// ValidateFormObject checks the object of a form write, as Validate does, but
+// ValidateFormObject checks the object of a form write or an object delete, as Validate does, but
 // that its Kind is the plural name of a kind, such as staticsites.
 func (o ObjectRef) ValidateFormObject() error {
 	if err := o.validateNames(); err != nil {
@@ -559,7 +564,7 @@ func (c Claims) validateShape() error {
 	switch c.Purpose {
 	case PurposeFirstWrite:
 		want = []string{ClaimersGroup}
-	case PurposeFormWrite:
+	case PurposeFormWrite, PurposeObjectDelete:
 		validate = c.ObjectRef.ValidateFormObject
 		want = append(want, ProjectGroup(c.Project, RoleEditor))
 	}

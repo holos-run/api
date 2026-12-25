@@ -424,7 +424,8 @@ func (x *ReleaseRecord) GetRecord() string {
 	return ""
 }
 
-// FormChangeRecord is what a person filled in in a form of a capability, at the
+// FormChangeRecord is what a person filled in in a form of a capability, or one
+// object that they delete, at the
 // key `holos.console.forms.{project}.{digest}` of the broker's `CONFIG` bucket.
 //
 // The digest is of the thing that the change is about, FormChangeKey of the Go
@@ -442,13 +443,18 @@ func (x *ReleaseRecord) GetRecord() string {
 // The console signs the record once, and not again: a change that the cluster
 // did not make in the record's lifetime is not made later. It deletes the key
 // once the change ended.
+//
+// A deletion has the key ObjectDeletionKey of the Go package, one for the
+// object, apart from every change of it.
 type FormChangeRecord struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The form write record, a delegation JWT in JWS compact serialization with
-	// the purpose `form-write`.
+	// The record, a delegation JWT in JWS compact serialization with the purpose
+	// `form-write` for a change, and `object-delete` for a deletion.
 	Record string `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
-	// What the person filled in.
-	Change        *FormChange `protobuf:"bytes,2,opt,name=change,proto3" json:"change,omitempty"`
+	// What the person filled in. Set for a form write alone.
+	Change *FormChange `protobuf:"bytes,2,opt,name=change,proto3" json:"change,omitempty"`
+	// The object that the person deletes. Set for an object delete alone.
+	Deletion      *ObjectDeletion `protobuf:"bytes,3,opt,name=deletion,proto3" json:"deletion,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -493,6 +499,13 @@ func (x *FormChangeRecord) GetRecord() string {
 func (x *FormChangeRecord) GetChange() *FormChange {
 	if x != nil {
 		return x.Change
+	}
+	return nil
+}
+
+func (x *FormChangeRecord) GetDeletion() *ObjectDeletion {
+	if x != nil {
+		return x.Deletion
 	}
 	return nil
 }
@@ -921,7 +934,11 @@ type ProjectObjectsReport struct {
 	ReportTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
 	// The limits of the project on the cluster, sorted by figure, each figure
 	// once, at most 32. Empty from a broker that cannot read them.
-	Limits        []*ProjectObjectsReport_ReportedLimit `protobuf:"bytes,6,rep,name=limits,proto3" json:"limits,omitempty"`
+	Limits []*ProjectObjectsReport_ReportedLimit `protobuf:"bytes,6,rep,name=limits,proto3" json:"limits,omitempty"`
+	// Whether the project is production on the cluster, which then takes a change
+	// from its Git repository alone. Such a cluster refuses every deletion by a
+	// person.
+	Production    bool `protobuf:"varint,7,opt,name=production,proto3" json:"production,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -996,6 +1013,13 @@ func (x *ProjectObjectsReport) GetLimits() []*ProjectObjectsReport_ReportedLimit
 		return x.Limits
 	}
 	return nil
+}
+
+func (x *ProjectObjectsReport) GetProduction() bool {
+	if x != nil {
+		return x.Production
+	}
+	return false
 }
 
 // CapabilityUsageReport is how many objects the projects of a cluster had of
@@ -1659,7 +1683,15 @@ type ProjectObjectsReport_ReportedObject struct {
 	// The object's name on the cluster.
 	ObjectId string `protobuf:"bytes,1,opt,name=object_id,json=objectId,proto3" json:"object_id,omitempty"`
 	// The fields that have a value, sorted by path, each path once.
-	Fields        []*ProjectObject_Field `protobuf:"bytes,2,rep,name=fields,proto3" json:"fields,omitempty"`
+	Fields []*ProjectObject_Field `protobuf:"bytes,2,rep,name=fields,proto3" json:"fields,omitempty"`
+	// The object's UID on the cluster, so that a deletion is of the object that
+	// the person saw. Empty from a broker from before it.
+	ObjectUid string `protobuf:"bytes,3,opt,name=object_uid,json=objectUid,proto3" json:"object_uid,omitempty"`
+	// What makes the object again when it is deleted by itself. Unset when
+	// nothing does.
+	Holder *ProjectObject_Holder `protobuf:"bytes,4,opt,name=holder,proto3" json:"holder,omitempty"`
+	// Whether the cluster deletes the object now.
+	Deleting      bool `protobuf:"varint,5,opt,name=deleting,proto3" json:"deleting,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1706,6 +1738,27 @@ func (x *ProjectObjectsReport_ReportedObject) GetFields() []*ProjectObject_Field
 		return x.Fields
 	}
 	return nil
+}
+
+func (x *ProjectObjectsReport_ReportedObject) GetObjectUid() string {
+	if x != nil {
+		return x.ObjectUid
+	}
+	return ""
+}
+
+func (x *ProjectObjectsReport_ReportedObject) GetHolder() *ProjectObject_Holder {
+	if x != nil {
+		return x.Holder
+	}
+	return nil
+}
+
+func (x *ProjectObjectsReport_ReportedObject) GetDeleting() bool {
+	if x != nil {
+		return x.Deleting
+	}
+	return false
 }
 
 // ReportedList has the objects of one list of a capability.
@@ -2094,10 +2147,11 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\vfirst_write\x18\x02 \x01(\v2%.holos.console.delegation.v1.EnvelopeB\x04\xe2A\x01\x02R\n" +
 	"firstWrite\"-\n" +
 	"\rReleaseRecord\x12\x1c\n" +
-	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\"l\n" +
+	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\"\xb0\x01\n" +
 	"\x10FormChangeRecord\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x12:\n" +
-	"\x06change\x18\x02 \x01(\v2\x1c.holos.console.v1.FormChangeB\x04\xe2A\x01\x02R\x06change\"\xe2\x03\n" +
+	"\x06change\x18\x02 \x01(\v2\x1c.holos.console.v1.FormChangeB\x04\xe2A\x01\x01R\x06change\x12B\n" +
+	"\bdeletion\x18\x03 \x01(\v2 .holos.console.v1.ObjectDeletionB\x04\xe2A\x01\x01R\bdeletion\"\xe2\x03\n" +
 	"\x0fPlacementReport\x12B\n" +
 	"\tplacement\x18\x01 \x01(\tB$\xe2A\x01\x02\xfaA\x1d\n" +
 	"\x1bconsole.holos.run/PlacementR\tplacement\x127\n" +
@@ -2160,7 +2214,7 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x12\x1c\n" +
 	"\x06owners\x18\x04 \x03(\tB\x04\xe2A\x01\x01R\x06owners\x12\x1e\n" +
 	"\aeditors\x18\x05 \x03(\tB\x04\xe2A\x01\x01R\aeditors\x12\x1e\n" +
-	"\aviewers\x18\x06 \x03(\tB\x04\xe2A\x01\x01R\aviewers\"\xac\b\n" +
+	"\aviewers\x18\x06 \x03(\tB\x04\xe2A\x01\x01R\aviewers\"\xe0\t\n" +
 	"\x14ProjectObjectsReport\x12)\n" +
 	"\rreport_number\x18\x01 \x01(\x03B\x04\xe2A\x01\x02R\freportNumber\x12#\n" +
 	"\n" +
@@ -2169,10 +2223,17 @@ const file_holos_console_v1_broker_proto_rawDesc = "" +
 	"\x05lists\x18\x04 \x03(\v23.holos.console.v1.ProjectObjectsReport.ReportedListB\x04\xe2A\x01\x01R\x05lists\x12A\n" +
 	"\vreport_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x02R\n" +
 	"reportTime\x12R\n" +
-	"\x06limits\x18\x06 \x03(\v24.holos.console.v1.ProjectObjectsReport.ReportedLimitB\x04\xe2A\x01\x01R\x06limits\x1ax\n" +
+	"\x06limits\x18\x06 \x03(\v24.holos.console.v1.ProjectObjectsReport.ReportedLimitB\x04\xe2A\x01\x01R\x06limits\x12$\n" +
+	"\n" +
+	"production\x18\a \x01(\bB\x04\xe2A\x01\x01R\n" +
+	"production\x1a\x85\x02\n" +
 	"\x0eReportedObject\x12!\n" +
 	"\tobject_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\bobjectId\x12C\n" +
-	"\x06fields\x18\x02 \x03(\v2%.holos.console.v1.ProjectObject.FieldB\x04\xe2A\x01\x01R\x06fields\x1a\x9d\x02\n" +
+	"\x06fields\x18\x02 \x03(\v2%.holos.console.v1.ProjectObject.FieldB\x04\xe2A\x01\x01R\x06fields\x12#\n" +
+	"\n" +
+	"object_uid\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tobjectUid\x12D\n" +
+	"\x06holder\x18\x04 \x01(\v2&.holos.console.v1.ProjectObject.HolderB\x04\xe2A\x01\x01R\x06holder\x12 \n" +
+	"\bdeleting\x18\x05 \x01(\bB\x04\xe2A\x01\x01R\bdeleting\x1a\x9d\x02\n" +
 	"\fReportedList\x12)\n" +
 	"\rcapability_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\fcapabilityId\x12\x1a\n" +
 	"\x05group\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05group\x12 \n" +
@@ -2269,54 +2330,58 @@ var file_holos_console_v1_broker_proto_goTypes = []any{
 	(*CapabilityUsageReport_ReportedProject)(nil), // 20: holos.console.v1.CapabilityUsageReport.ReportedProject
 	(*v1.Envelope)(nil),                           // 21: holos.console.delegation.v1.Envelope
 	(*FormChange)(nil),                            // 22: holos.console.v1.FormChange
-	(Placement_State)(0),                          // 23: holos.console.v1.Placement.State
-	(Placement_Reason)(0),                         // 24: holos.console.v1.Placement.Reason
-	(*timestamppb.Timestamp)(nil),                 // 25: google.protobuf.Timestamp
-	(*ClusterConnector)(nil),                      // 26: holos.console.v1.ClusterConnector
-	(Capability_Access)(0),                        // 27: holos.console.v1.Capability.Access
-	(Capability_UseMethod)(0),                     // 28: holos.console.v1.Capability.UseMethod
-	(*Capability_ObjectList)(nil),                 // 29: holos.console.v1.Capability.ObjectList
-	(*Capability_Form)(nil),                       // 30: holos.console.v1.Capability.Form
-	(*ProjectObject_Field)(nil),                   // 31: holos.console.v1.ProjectObject.Field
+	(*ObjectDeletion)(nil),                        // 23: holos.console.v1.ObjectDeletion
+	(Placement_State)(0),                          // 24: holos.console.v1.Placement.State
+	(Placement_Reason)(0),                         // 25: holos.console.v1.Placement.Reason
+	(*timestamppb.Timestamp)(nil),                 // 26: google.protobuf.Timestamp
+	(*ClusterConnector)(nil),                      // 27: holos.console.v1.ClusterConnector
+	(Capability_Access)(0),                        // 28: holos.console.v1.Capability.Access
+	(Capability_UseMethod)(0),                     // 29: holos.console.v1.Capability.UseMethod
+	(*Capability_ObjectList)(nil),                 // 30: holos.console.v1.Capability.ObjectList
+	(*Capability_Form)(nil),                       // 31: holos.console.v1.Capability.Form
+	(*ProjectObject_Field)(nil),                   // 32: holos.console.v1.ProjectObject.Field
+	(*ProjectObject_Holder)(nil),                  // 33: holos.console.v1.ProjectObject.Holder
 }
 var file_holos_console_v1_broker_proto_depIdxs = []int32{
 	3,  // 0: holos.console.v1.PlacementRecord.claim:type_name -> holos.console.v1.ClaimRecord
 	4,  // 1: holos.console.v1.PlacementRecord.release:type_name -> holos.console.v1.ReleaseRecord
 	21, // 2: holos.console.v1.ClaimRecord.first_write:type_name -> holos.console.delegation.v1.Envelope
 	22, // 3: holos.console.v1.FormChangeRecord.change:type_name -> holos.console.v1.FormChange
-	23, // 4: holos.console.v1.PlacementReport.state:type_name -> holos.console.v1.Placement.State
-	24, // 5: holos.console.v1.PlacementReport.reason:type_name -> holos.console.v1.Placement.Reason
-	25, // 6: holos.console.v1.PlacementReport.purge_time:type_name -> google.protobuf.Timestamp
-	25, // 7: holos.console.v1.PlacementReport.report_time:type_name -> google.protobuf.Timestamp
-	0,  // 8: holos.console.v1.CapabilityReport.catalog:type_name -> holos.console.v1.CapabilityReport.Catalog
-	13, // 9: holos.console.v1.CapabilityReport.capability:type_name -> holos.console.v1.CapabilityReport.ReportedCapability
-	26, // 10: holos.console.v1.CapabilityReport.connector:type_name -> holos.console.v1.ClusterConnector
-	25, // 11: holos.console.v1.CapabilityReport.report_time:type_name -> google.protobuf.Timestamp
-	14, // 12: holos.console.v1.GitProjectsReport.projects:type_name -> holos.console.v1.GitProjectsReport.ReportedProject
-	25, // 13: holos.console.v1.GitProjectsReport.report_time:type_name -> google.protobuf.Timestamp
-	1,  // 14: holos.console.v1.ProjectObjectsReport.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
-	16, // 15: holos.console.v1.ProjectObjectsReport.lists:type_name -> holos.console.v1.ProjectObjectsReport.ReportedList
-	25, // 16: holos.console.v1.ProjectObjectsReport.report_time:type_name -> google.protobuf.Timestamp
-	17, // 17: holos.console.v1.ProjectObjectsReport.limits:type_name -> holos.console.v1.ProjectObjectsReport.ReportedLimit
-	18, // 18: holos.console.v1.CapabilityUsageReport.kinds:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
-	18, // 19: holos.console.v1.CapabilityUsageReport.not_counted:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
-	20, // 20: holos.console.v1.CapabilityUsageReport.projects:type_name -> holos.console.v1.CapabilityUsageReport.ReportedProject
-	25, // 21: holos.console.v1.CapabilityUsageReport.report_time:type_name -> google.protobuf.Timestamp
-	25, // 22: holos.console.v1.EmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
-	25, // 23: holos.console.v1.EmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
-	27, // 24: holos.console.v1.CapabilityReport.ReportedCapability.access:type_name -> holos.console.v1.Capability.Access
-	28, // 25: holos.console.v1.CapabilityReport.ReportedCapability.use_method:type_name -> holos.console.v1.Capability.UseMethod
-	29, // 26: holos.console.v1.CapabilityReport.ReportedCapability.lists:type_name -> holos.console.v1.Capability.ObjectList
-	30, // 27: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
-	31, // 28: holos.console.v1.ProjectObjectsReport.ReportedObject.fields:type_name -> holos.console.v1.ProjectObject.Field
-	15, // 29: holos.console.v1.ProjectObjectsReport.ReportedList.objects:type_name -> holos.console.v1.ProjectObjectsReport.ReportedObject
-	1,  // 30: holos.console.v1.CapabilityUsageReport.ReportedProject.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
-	19, // 31: holos.console.v1.CapabilityUsageReport.ReportedProject.counts:type_name -> holos.console.v1.CapabilityUsageReport.ReportedCount
-	32, // [32:32] is the sub-list for method output_type
-	32, // [32:32] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	23, // 4: holos.console.v1.FormChangeRecord.deletion:type_name -> holos.console.v1.ObjectDeletion
+	24, // 5: holos.console.v1.PlacementReport.state:type_name -> holos.console.v1.Placement.State
+	25, // 6: holos.console.v1.PlacementReport.reason:type_name -> holos.console.v1.Placement.Reason
+	26, // 7: holos.console.v1.PlacementReport.purge_time:type_name -> google.protobuf.Timestamp
+	26, // 8: holos.console.v1.PlacementReport.report_time:type_name -> google.protobuf.Timestamp
+	0,  // 9: holos.console.v1.CapabilityReport.catalog:type_name -> holos.console.v1.CapabilityReport.Catalog
+	13, // 10: holos.console.v1.CapabilityReport.capability:type_name -> holos.console.v1.CapabilityReport.ReportedCapability
+	27, // 11: holos.console.v1.CapabilityReport.connector:type_name -> holos.console.v1.ClusterConnector
+	26, // 12: holos.console.v1.CapabilityReport.report_time:type_name -> google.protobuf.Timestamp
+	14, // 13: holos.console.v1.GitProjectsReport.projects:type_name -> holos.console.v1.GitProjectsReport.ReportedProject
+	26, // 14: holos.console.v1.GitProjectsReport.report_time:type_name -> google.protobuf.Timestamp
+	1,  // 15: holos.console.v1.ProjectObjectsReport.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
+	16, // 16: holos.console.v1.ProjectObjectsReport.lists:type_name -> holos.console.v1.ProjectObjectsReport.ReportedList
+	26, // 17: holos.console.v1.ProjectObjectsReport.report_time:type_name -> google.protobuf.Timestamp
+	17, // 18: holos.console.v1.ProjectObjectsReport.limits:type_name -> holos.console.v1.ProjectObjectsReport.ReportedLimit
+	18, // 19: holos.console.v1.CapabilityUsageReport.kinds:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
+	18, // 20: holos.console.v1.CapabilityUsageReport.not_counted:type_name -> holos.console.v1.CapabilityUsageReport.ReportedKind
+	20, // 21: holos.console.v1.CapabilityUsageReport.projects:type_name -> holos.console.v1.CapabilityUsageReport.ReportedProject
+	26, // 22: holos.console.v1.CapabilityUsageReport.report_time:type_name -> google.protobuf.Timestamp
+	26, // 23: holos.console.v1.EmergencyUpdate.issue_time:type_name -> google.protobuf.Timestamp
+	26, // 24: holos.console.v1.EmergencyUpdate.expire_time:type_name -> google.protobuf.Timestamp
+	28, // 25: holos.console.v1.CapabilityReport.ReportedCapability.access:type_name -> holos.console.v1.Capability.Access
+	29, // 26: holos.console.v1.CapabilityReport.ReportedCapability.use_method:type_name -> holos.console.v1.Capability.UseMethod
+	30, // 27: holos.console.v1.CapabilityReport.ReportedCapability.lists:type_name -> holos.console.v1.Capability.ObjectList
+	31, // 28: holos.console.v1.CapabilityReport.ReportedCapability.forms:type_name -> holos.console.v1.Capability.Form
+	32, // 29: holos.console.v1.ProjectObjectsReport.ReportedObject.fields:type_name -> holos.console.v1.ProjectObject.Field
+	33, // 30: holos.console.v1.ProjectObjectsReport.ReportedObject.holder:type_name -> holos.console.v1.ProjectObject.Holder
+	15, // 31: holos.console.v1.ProjectObjectsReport.ReportedList.objects:type_name -> holos.console.v1.ProjectObjectsReport.ReportedObject
+	1,  // 32: holos.console.v1.CapabilityUsageReport.ReportedProject.source:type_name -> holos.console.v1.ProjectObjectsReport.Source
+	19, // 33: holos.console.v1.CapabilityUsageReport.ReportedProject.counts:type_name -> holos.console.v1.CapabilityUsageReport.ReportedCount
+	34, // [34:34] is the sub-list for method output_type
+	34, // [34:34] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_holos_console_v1_broker_proto_init() }

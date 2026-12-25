@@ -42,6 +42,9 @@ const (
 	// ProjectObjectServiceSubmitFormChangeProcedure is the fully-qualified name of the
 	// ProjectObjectService's SubmitFormChange RPC.
 	ProjectObjectServiceSubmitFormChangeProcedure = "/holos.console.v1.ProjectObjectService/SubmitFormChange"
+	// ProjectObjectServiceSubmitObjectDeletionProcedure is the fully-qualified name of the
+	// ProjectObjectService's SubmitObjectDeletion RPC.
+	ProjectObjectServiceSubmitObjectDeletionProcedure = "/holos.console.v1.ProjectObjectService/SubmitObjectDeletion"
 	// ProjectObjectServiceQueryFormChangeProcedure is the fully-qualified name of the
 	// ProjectObjectService's QueryFormChange RPC.
 	ProjectObjectServiceQueryFormChangeProcedure = "/holos.console.v1.ProjectObjectService/QueryFormChange"
@@ -74,7 +77,27 @@ type ProjectObjectServiceClient interface {
 	// INVALID_ARGUMENT when a value does not fit its field, and with
 	// RESOURCE_EXHAUSTED when too many changes of the project are on their way.
 	SubmitFormChange(context.Context, *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error)
-	// Reads what became of a change that SubmitFormChange sent. The person who
+	// Deletes one object that a project made with a capability, and its data. The
+	// cluster deletes it as the person who asked, whether the project may use the
+	// capability now or not. An owner or an editor of the project may call it,
+	// signed in as themselves with a verified email address. A viewer is refused.
+	//
+	// The response says that the deletion is on its way: call QueryFormChange with
+	// its change_id until the state is another than STATE_SAVING. STATE_SAVED says
+	// that the cluster began to delete the object, which can take minutes. The
+	// object stays in QueryProjectObjects, with deleting set, until it is gone.
+	//
+	// Nothing can take a deletion back. A client asks the person first, and names
+	// the object.
+	//
+	// It fails with FAILED_PRECONDITION when the console cannot offer the
+	// deletion: QueryProjectObjectsResponse.deletion says why for a kind, and
+	// ProjectObject.holder for one object. It fails the same way when the report
+	// does not have the object, or has another one of its name, or the broker is
+	// not connected.
+	SubmitObjectDeletion(context.Context, *connect.Request[v1.SubmitObjectDeletionRequest]) (*connect.Response[v1.SubmitObjectDeletionResponse], error)
+	// Reads what became of a change that SubmitFormChange sent, or of a deletion
+	// that SubmitObjectDeletion sent. The person who
 	// sent it alone may call it, while they are an owner or an editor of the
 	// project. The console forgets a change a day after it ended.
 	QueryFormChange(context.Context, *connect.Request[v1.QueryFormChangeRequest]) (*connect.Response[v1.QueryFormChangeResponse], error)
@@ -103,6 +126,12 @@ func NewProjectObjectServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(projectObjectServiceMethods.ByName("SubmitFormChange")),
 			connect.WithClientOptions(opts...),
 		),
+		submitObjectDeletion: connect.NewClient[v1.SubmitObjectDeletionRequest, v1.SubmitObjectDeletionResponse](
+			httpClient,
+			baseURL+ProjectObjectServiceSubmitObjectDeletionProcedure,
+			connect.WithSchema(projectObjectServiceMethods.ByName("SubmitObjectDeletion")),
+			connect.WithClientOptions(opts...),
+		),
 		queryFormChange: connect.NewClient[v1.QueryFormChangeRequest, v1.QueryFormChangeResponse](
 			httpClient,
 			baseURL+ProjectObjectServiceQueryFormChangeProcedure,
@@ -114,9 +143,10 @@ func NewProjectObjectServiceClient(httpClient connect.HTTPClient, baseURL string
 
 // projectObjectServiceClient implements ProjectObjectServiceClient.
 type projectObjectServiceClient struct {
-	queryProjectObjects *connect.Client[v1.QueryProjectObjectsRequest, v1.QueryProjectObjectsResponse]
-	submitFormChange    *connect.Client[v1.SubmitFormChangeRequest, v1.SubmitFormChangeResponse]
-	queryFormChange     *connect.Client[v1.QueryFormChangeRequest, v1.QueryFormChangeResponse]
+	queryProjectObjects  *connect.Client[v1.QueryProjectObjectsRequest, v1.QueryProjectObjectsResponse]
+	submitFormChange     *connect.Client[v1.SubmitFormChangeRequest, v1.SubmitFormChangeResponse]
+	submitObjectDeletion *connect.Client[v1.SubmitObjectDeletionRequest, v1.SubmitObjectDeletionResponse]
+	queryFormChange      *connect.Client[v1.QueryFormChangeRequest, v1.QueryFormChangeResponse]
 }
 
 // QueryProjectObjects calls holos.console.v1.ProjectObjectService.QueryProjectObjects.
@@ -127,6 +157,11 @@ func (c *projectObjectServiceClient) QueryProjectObjects(ctx context.Context, re
 // SubmitFormChange calls holos.console.v1.ProjectObjectService.SubmitFormChange.
 func (c *projectObjectServiceClient) SubmitFormChange(ctx context.Context, req *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error) {
 	return c.submitFormChange.CallUnary(ctx, req)
+}
+
+// SubmitObjectDeletion calls holos.console.v1.ProjectObjectService.SubmitObjectDeletion.
+func (c *projectObjectServiceClient) SubmitObjectDeletion(ctx context.Context, req *connect.Request[v1.SubmitObjectDeletionRequest]) (*connect.Response[v1.SubmitObjectDeletionResponse], error) {
+	return c.submitObjectDeletion.CallUnary(ctx, req)
 }
 
 // QueryFormChange calls holos.console.v1.ProjectObjectService.QueryFormChange.
@@ -162,7 +197,27 @@ type ProjectObjectServiceHandler interface {
 	// INVALID_ARGUMENT when a value does not fit its field, and with
 	// RESOURCE_EXHAUSTED when too many changes of the project are on their way.
 	SubmitFormChange(context.Context, *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error)
-	// Reads what became of a change that SubmitFormChange sent. The person who
+	// Deletes one object that a project made with a capability, and its data. The
+	// cluster deletes it as the person who asked, whether the project may use the
+	// capability now or not. An owner or an editor of the project may call it,
+	// signed in as themselves with a verified email address. A viewer is refused.
+	//
+	// The response says that the deletion is on its way: call QueryFormChange with
+	// its change_id until the state is another than STATE_SAVING. STATE_SAVED says
+	// that the cluster began to delete the object, which can take minutes. The
+	// object stays in QueryProjectObjects, with deleting set, until it is gone.
+	//
+	// Nothing can take a deletion back. A client asks the person first, and names
+	// the object.
+	//
+	// It fails with FAILED_PRECONDITION when the console cannot offer the
+	// deletion: QueryProjectObjectsResponse.deletion says why for a kind, and
+	// ProjectObject.holder for one object. It fails the same way when the report
+	// does not have the object, or has another one of its name, or the broker is
+	// not connected.
+	SubmitObjectDeletion(context.Context, *connect.Request[v1.SubmitObjectDeletionRequest]) (*connect.Response[v1.SubmitObjectDeletionResponse], error)
+	// Reads what became of a change that SubmitFormChange sent, or of a deletion
+	// that SubmitObjectDeletion sent. The person who
 	// sent it alone may call it, while they are an owner or an editor of the
 	// project. The console forgets a change a day after it ended.
 	QueryFormChange(context.Context, *connect.Request[v1.QueryFormChangeRequest]) (*connect.Response[v1.QueryFormChangeResponse], error)
@@ -187,6 +242,12 @@ func NewProjectObjectServiceHandler(svc ProjectObjectServiceHandler, opts ...con
 		connect.WithSchema(projectObjectServiceMethods.ByName("SubmitFormChange")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectObjectServiceSubmitObjectDeletionHandler := connect.NewUnaryHandler(
+		ProjectObjectServiceSubmitObjectDeletionProcedure,
+		svc.SubmitObjectDeletion,
+		connect.WithSchema(projectObjectServiceMethods.ByName("SubmitObjectDeletion")),
+		connect.WithHandlerOptions(opts...),
+	)
 	projectObjectServiceQueryFormChangeHandler := connect.NewUnaryHandler(
 		ProjectObjectServiceQueryFormChangeProcedure,
 		svc.QueryFormChange,
@@ -199,6 +260,8 @@ func NewProjectObjectServiceHandler(svc ProjectObjectServiceHandler, opts ...con
 			projectObjectServiceQueryProjectObjectsHandler.ServeHTTP(w, r)
 		case ProjectObjectServiceSubmitFormChangeProcedure:
 			projectObjectServiceSubmitFormChangeHandler.ServeHTTP(w, r)
+		case ProjectObjectServiceSubmitObjectDeletionProcedure:
+			projectObjectServiceSubmitObjectDeletionHandler.ServeHTTP(w, r)
 		case ProjectObjectServiceQueryFormChangeProcedure:
 			projectObjectServiceQueryFormChangeHandler.ServeHTTP(w, r)
 		default:
@@ -216,6 +279,10 @@ func (UnimplementedProjectObjectServiceHandler) QueryProjectObjects(context.Cont
 
 func (UnimplementedProjectObjectServiceHandler) SubmitFormChange(context.Context, *connect.Request[v1.SubmitFormChangeRequest]) (*connect.Response[v1.SubmitFormChangeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectObjectService.SubmitFormChange is not implemented"))
+}
+
+func (UnimplementedProjectObjectServiceHandler) SubmitObjectDeletion(context.Context, *connect.Request[v1.SubmitObjectDeletionRequest]) (*connect.Response[v1.SubmitObjectDeletionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("holos.console.v1.ProjectObjectService.SubmitObjectDeletion is not implemented"))
 }
 
 func (UnimplementedProjectObjectServiceHandler) QueryFormChange(context.Context, *connect.Request[v1.QueryFormChangeRequest]) (*connect.Response[v1.QueryFormChangeResponse], error) {
