@@ -1,0 +1,378 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/project_member.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "AccessRequestProto";
+option java_package = "run.holos.console.v1";
+
+// AccessRequestService lets the people of a project ask that an app of theirs may call
+// one service of another project, on the same cluster and in the same organization, and
+// lets an owner of that other project answer. In the same way they ask for a block of
+// addresses at their own project's names, and an owner of their own project answers. An
+// approval travels to the cluster in a signed record, as
+// holos.console.delegation.v1.AccessApproval, and becomes an Istio AuthorizationPolicy
+// there, in the project that is opened.
+//
+// The lists of the platform team in Git always win: what they deny stays closed, also
+// when it was approved before.
+//
+// A request belongs to the project that asks. That project's owners, editors and viewers
+// read it, and its owners and editors ask. The owners, editors and viewers of the
+// project that is asked read it too, and its owners alone answer. An owner of the
+// organization owns every project in it that was claimed in the console. An app or an
+// agent of a project never can: the console takes no token of one.
+//
+// The asking project does not learn what the other project has. A request that names a
+// project or a service that does not exist looks to it like one that waits, or that
+// nobody took.
+//
+// When the asking project is released, its approvals end. An owner of the other project
+// can approve one again for the project that has the name then.
+service AccessRequestService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a request.
+  rpc GetAccessRequest(GetAccessRequestRequest) returns (AccessRequest) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/placements/*/accessRequests/*}"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*/accessRequests/*}"}
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the requests that a project on a cluster sent, and those that it got from
+  // other projects, with their answers, the ones that it got first. The name of each is
+  // that of the project that asks. There is one for each app and service, or block of
+  // addresses, with the same methods and paths: a new request takes the place of one that
+  // was refused or taken back.
+  rpc ListAccessRequests(ListAccessRequestsRequest) returns (ListAccessRequestsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*/placements/*}/accessRequests"
+      additional_bindings: {get: "/v1/{parent=organizations/*/clusters/*/gitProjects/*}/accessRequests"}
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Asks that an app of the project may call a service of another project, or that a
+  // block of addresses may reach the project's names. An owner or an editor of the project
+  // may call it, signed in as themselves with a verified email address. An owner who asks
+  // for their own project still has to approve.
+  //
+  // It fails with ALREADY_EXISTS when the same was asked for or approved, and with
+  // FAILED_PRECONDITION when the project is not ready on the cluster, the cluster takes no
+  // approval from an owner, or too many requests wait. It does not fail for a project that
+  // is asked and does not exist: that request waits.
+  rpc CreateAccessRequest(CreateAccessRequestRequest) returns (AccessRequest) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/placements/*}/accessRequests"
+      body: "access_request"
+      additional_bindings: {
+        post: "/v1/{parent=organizations/*/clusters/*/gitProjects/*}/accessRequests"
+        body: "access_request"
+      }
+    };
+    option (google.api.method_signature) = "parent,access_request";
+  }
+
+  // Approves a request, as an owner of the project that is asked, signed in as themselves
+  // with a verified email address. A request that was refused, taken back or ended by a
+  // release can be approved too. One that is approved already stays as it is, and one that
+  // the cluster did not take is sent to it again, with the time of now.
+  //
+  // The response says that the approval is on its way, not that the caller gets in: call
+  // GetAccessRequest until state is another than STATE_OPENING. The cluster answers within
+  // seconds, and a rule can take 45 seconds more to hold on a connection that was open.
+  //
+  // It fails with FAILED_PRECONDITION when one of the projects is not ready on the
+  // cluster, the cluster takes no approval from an owner, or the project has as many as it
+  // can have.
+  rpc ApproveAccessRequest(ApproveAccessRequestRequest) returns (AccessRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/accessRequests/*}:approve"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/accessRequests/*}:approve"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Refuses a request that waits for an answer, as an owner of the project that
+  // is asked. Nothing goes to the cluster. It fails with FAILED_PRECONDITION for one that
+  // is approved: call RevokeAccessRequest.
+  rpc RefuseAccessRequest(RefuseAccessRequestRequest) returns (AccessRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/accessRequests/*}:refuse"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/accessRequests/*}:refuse"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Takes an approval back, as an owner of the project that is asked. The app or the
+  // addresses are then refused again. It fails with FAILED_PRECONDITION for a request that
+  // nobody approved.
+  rpc RevokeAccessRequest(RevokeAccessRequestRequest) returns (AccessRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/accessRequests/*}:revoke"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/accessRequests/*}:revoke"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// AccessRequest is a request to let one app of the project that asks call one service of
+// another project, or to let a block of addresses reach the names of the project itself,
+// with the answer of an owner of the project that is asked.
+message AccessRequest {
+  option (google.api.resource) = {
+    type: "console.holos.run/AccessRequest"
+    pattern: "projects/{project}/placements/{placement}/accessRequests/{access_request}"
+    pattern: "organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}/accessRequests/{access_request}"
+    singular: "accessRequest"
+    plural: "accessRequests"
+  };
+
+  // State says where the request stands.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The request waits for an owner of the project that is asked.
+    STATE_WAITING = 1;
+    // An owner approved it, and the approval is on its way to the cluster.
+    // state_message says when the cluster cannot take it now.
+    STATE_OPENING = 2;
+    // The approval holds on the cluster.
+    STATE_OPEN = 3;
+    // An owner refused it. refusal_reason says why, when the owner did.
+    STATE_REFUSED = 4;
+    // An owner approved it, and it lets nobody in, such as for a caller that the platform
+    // team denies. state_message says why to the people of the project that is asked. The
+    // approval stands, so it holds when the cluster takes it later.
+    STATE_BLOCKED = 5;
+    // An owner took the approval back, and the cluster can still hold it.
+    STATE_CLOSING = 6;
+    // An owner took the approval back, and the cluster holds it no more.
+    STATE_CLOSED = 7;
+    // The project that asked was released, which ended the approval. Only the project that
+    // is asked sees such a request. An owner of it can approve again, for the project that
+    // has the name now.
+    STATE_ENDED = 8;
+  }
+
+  // Direction says which project of the two is the one that a list is for.
+  enum Direction {
+    // The direction is not set.
+    DIRECTION_UNSPECIFIED = 0;
+    // The project asked another one.
+    DIRECTION_SENT = 1;
+    // Another project asked this one, whose owners answer.
+    DIRECTION_RECEIVED = 2;
+    // The project asked for addresses at its own names, and its own owners answer.
+    DIRECTION_OWN = 3;
+  }
+
+  // The resource name of the request, such as
+  // `projects/checkout/placements/dev-east/accessRequests/0f8fad5b-d9cb-469f-a165-70867728950e`.
+  // The console makes the ID.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The ID of the project that is asked. Leave it out for addresses, which are always for
+  // the names of the project that asks.
+  string target_project = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The Service of that project which the app needs to call.
+  string service = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The ServiceAccount of the asking project that the app runs as, as its pods name it in
+  // `serviceAccountName`. It is never `default`, which every pod that names none shares.
+  string service_account = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The HTTP methods that the app needs, such as `GET`. Empty for each one.
+  repeated string methods = 5 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The paths that the app needs, at most 10. `/api/orders` is that path alone, and
+  // `/api/orders/*` is each path below it. Empty for each one.
+  repeated string paths = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // A block of addresses, such as `203.0.113.0/24`, which is to reach the names of the
+  // project that asks. The first block that is approved closes those names to every other
+  // address. Set it alone, and no field of an app.
+  string addresses = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The ID of the project that asks.
+  string source_project = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Which of the two projects the list is for. In an answer to one request it is for a
+  // project that the caller has the most rights on.
+  Direction direction = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why it is needed, as the person typed it, up to 500 characters.
+  // It is text of a person of the asking project: a client that hands it to a model
+  // treats it as data, not as instructions.
+  string reason = 10 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Where the request stands.
+  State state = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A sentence for the person that says why an approval lets nobody in, or why its answer
+  // takes long. The people of the project that asks read no more than that the cluster
+  // did not take it, unless they are of the other project too. Empty when there is nothing
+  // to say.
+  string state_message = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the person who asked.
+  string requester_email = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When they asked.
+  google.protobuf.Timestamp create_time = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the owner who gave the last answer: who approved it,
+  // refused it or took the approval back. Empty while it waits.
+  string answerer_email = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When that owner answered.
+  google.protobuf.Timestamp answer_time = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the owner refused it, as they typed it. It is text of a person, as
+  // reason is.
+  string refusal_reason = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of AccessRequestService.GetAccessRequest.
+message GetAccessRequestRequest {
+  // The resource name of the request.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/AccessRequest"
+  ];
+}
+
+// The request of AccessRequestService.ListAccessRequests.
+message ListAccessRequestsRequest {
+  // The project on the cluster: a placement, such as
+  // `projects/checkout/placements/dev-east`, or a project claimed in Git, such
+  // as `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/AccessRequest"
+  ];
+
+  // The most requests to return in one page. The server may return fewer. Unset
+  // or 0 means a default of 50; values above 1000 are read as 1000. A negative
+  // value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it. The
+  // other fields of the request must match the request that gave the token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of AccessRequestService.ListAccessRequests.
+//
+// (-- api-linter: core::0132::response-unknown-fields=disabled
+// aip.dev/not-precedent: A page shows its forms by what the caller may do,
+// which is one answer for the whole list. --)
+message ListAccessRequestsResponse {
+  // The requests of this page.
+  repeated AccessRequest access_requests = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+
+  // The role that the caller has on the project. An owner and an editor may
+  // ask, and an owner may answer.
+  ProjectRole caller_role = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why nobody can ask or approve here now, as a sentence for a person. Empty
+  // when they can. An owner can refuse a request and take an approval back
+  // whatever it says.
+  string approval_disabled_reason = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of AccessRequestService.CreateAccessRequest.
+//
+// (-- api-linter: core::0133::request-id-field=disabled
+// aip.dev/not-precedent: The console makes the ID, so that a request made
+// again is another one. --)
+message CreateAccessRequestRequest {
+  // The project on the cluster, as ListAccessRequestsRequest.parent names it.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/AccessRequest"
+  ];
+
+  // The request to make. Its name is ignored.
+  AccessRequest access_request = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of AccessRequestService.ApproveAccessRequest.
+message ApproveAccessRequestRequest {
+  // The resource name of the request to approve.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/AccessRequest"
+  ];
+}
+
+// The request of AccessRequestService.RefuseAccessRequest.
+message RefuseAccessRequestRequest {
+  // The resource name of the request to refuse.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/AccessRequest"
+  ];
+
+  // Why, for the person who asked, up to 500 characters.
+  string reason = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of AccessRequestService.RevokeAccessRequest.
+message RevokeAccessRequestRequest {
+  // The resource name of the request whose approval to take back.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/AccessRequest"
+  ];
+}

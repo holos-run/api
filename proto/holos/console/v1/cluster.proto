@@ -595,6 +595,12 @@ message ClaimPolicy {
   // them. The console then leaves the approvals out of the owner change it signs, and
   // nobody can ask for a path on the cluster.
   bool path_approvals = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the broker takes the apps of other projects and the blocks of addresses that
+  // a project's owners let in (holos.console.delegation.v1.Claims.access_approvals).
+  // False for a broker from before them. The console then leaves the approvals out of
+  // the owner change it signs, and nobody can ask for access on the cluster.
+  bool access_approvals = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

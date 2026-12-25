@@ -970,8 +970,13 @@ type ClaimPolicy struct {
 	// them. The console then leaves the approvals out of the owner change it signs, and
 	// nobody can ask for a path on the cluster.
 	PathApprovals bool `protobuf:"varint,17,opt,name=path_approvals,json=pathApprovals,proto3" json:"path_approvals,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Whether the broker takes the apps of other projects and the blocks of addresses that
+	// a project's owners let in (holos.console.delegation.v1.Claims.access_approvals).
+	// False for a broker from before them. The console then leaves the approvals out of
+	// the owner change it signs, and nobody can ask for access on the cluster.
+	AccessApprovals bool `protobuf:"varint,18,opt,name=access_approvals,json=accessApprovals,proto3" json:"access_approvals,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ClaimPolicy) Reset() {
@@ -1119,6 +1124,13 @@ func (x *ClaimPolicy) GetModelShareKinds() []string {
 func (x *ClaimPolicy) GetPathApprovals() bool {
 	if x != nil {
 		return x.PathApprovals
+	}
+	return false
+}
+
+func (x *ClaimPolicy) GetAccessApprovals() bool {
+	if x != nil {
+		return x.AccessApprovals
 	}
 	return false
 }
@@ -1732,7 +1744,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\x80\t\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xb1\t\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1752,7 +1764,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x0eobject_deletes\x18\x0e \x03(\v2+.holos.console.v1.ClaimPolicy.DeletableKindB\x04\xe2A\x01\x03R\robjectDeletes\x12-\n" +
 	"\x0fstoppable_kinds\x18\x0f \x03(\tB\x04\xe2A\x01\x03R\x0estoppableKinds\x120\n" +
 	"\x11model_share_kinds\x18\x10 \x03(\tB\x04\xe2A\x01\x03R\x0fmodelShareKinds\x12+\n" +
-	"\x0epath_approvals\x18\x11 \x01(\bB\x04\xe2A\x01\x03R\rpathApprovals\x1ar\n" +
+	"\x0epath_approvals\x18\x11 \x01(\bB\x04\xe2A\x01\x03R\rpathApprovals\x12/\n" +
+	"\x10access_approvals\x18\x12 \x01(\bB\x04\xe2A\x01\x03R\x0faccessApprovals\x1ar\n" +
 	"\rDeletableKind\x12\x1a\n" +
 	"\x05group\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x05group\x12 \n" +
 	"\bresource\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\bresource\x12#\n" +
