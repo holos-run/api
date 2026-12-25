@@ -88,8 +88,8 @@ message ObjectRef {
 //     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
-//     description, enabled_capabilities, host_approvals and limits claims when
-//     the project has any.
+//     description, enabled_capabilities, host_approvals, limits, stops and
+//     stop_lifts claims when the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -167,8 +167,8 @@ message Claims {
 
   // In an owner change only: a counter that only grows, 1 or more, for each
   // change of the project's owners, editors, viewers, name, description,
-  // enabled capabilities, host approvals or limits. The broker refuses a record whose counter is lower
-  // than the one it holds. 0 in any other record. JWT claim
+  // enabled capabilities, host approvals, limits, stops or lifts of stops. The
+  // broker refuses a record whose counter is lower than the one it holds. 0 in any other record. JWT claim
   // `holos_owners_generation`, a JSON number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
 
@@ -251,6 +251,90 @@ message Claims {
   // holos.console.v1.ClaimPolicy sets project_limits. JWT claim
   // `holos_limits`, a JSON array of objects with the fields of LimitRaise.
   repeated LimitRaise limits = 22 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: what an owner of the project or the platform team
+  // stopped on this cluster, sorted by `{kind}/{name}/{authority}` and without
+  // repeats, at most 50 of apps for each authority. It is not the whole list: a
+  // stop that the cluster holds and that is neither here nor in stop_lifts stays
+  // as it is, so nothing starts again because a record left it out. A stop in
+  // the platform's Git repository is on a list of its own, and nothing here lifts
+  // it. A broker that does not know the claim refuses the record, so the console
+  // sends it only to a broker whose holos.console.v1.ClaimPolicy names
+  // stoppable_kinds. JWT claim `holos_stops`, a JSON array of objects with the
+  // fields of Stop, where `authority` is `owner` or `platform-team`, and the
+  // time is `time`, in seconds since the epoch.
+  repeated Stop stops = 23 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: the stops that an owner of the project or the
+  // platform team lifted on this cluster, sorted as stops, without repeats and
+  // none of them in stops, at most 102. The console sends a lift until an Answer
+  // no longer has the stop. JWT claim `holos_stop_lifts`, a JSON array of objects
+  // with the fields of StopLift, in the form of `holos_stops`.
+  repeated StopLift stop_lifts = 24 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Stop is a stop of one app or agent of a project, or of everything in it, that
+// a person made. What is stopped is paused, and keeps everything. An owner of the
+// project and the platform team can each stop the same app, and it runs again
+// once neither stop is left.
+//
+// (-- api-linter: core::0123::resource-annotation=disabled
+// aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+// resource of this API. Its `name` is the object's name in its namespace. --)
+message Stop {
+  // The kind of the object that is stopped, such as `Agent` or `Workload`. For
+  // everything in the project it is `Project`.
+  string kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The object's name, whether or not it exists now: the stop holds when the
+  // object is deleted and made again. For the kind `Project` it is the project's
+  // ID.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Whose stop it is.
+  StopAuthority authority = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Why, in the person's words: 1 to 200 characters on one line.
+  string reason = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // The WorkOS user ID of the person who made it.
+  string person = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // The person's email address, in lower case, which the cluster shows to people
+  // of the project who meet the stop. Unset in an Answer.
+  string email = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the person made it.
+  google.protobuf.Timestamp stop_time = 7 [(google.api.field_behavior) = REQUIRED];
+}
+
+// StopLift is a person's lift of one stop.
+//
+// (-- api-linter: core::0123::resource-annotation=disabled
+// aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+// resource of this API. Its `name` is the object's name in its namespace. --)
+message StopLift {
+  // The kind of the object whose stop is lifted, as Stop.kind.
+  string kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The object's name, as Stop.name.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Whose stop is lifted.
+  StopAuthority authority = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // By what right the person lifts it. The platform team lifts a stop of either,
+  // and an owner one of an owner alone: the broker refuses the rest.
+  StopAuthority lifter_authority = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // The WorkOS user ID of the person who lifted it.
+  string person = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // The person's email address, in lower case.
+  string email = 6 [(google.api.field_behavior) = REQUIRED];
+
+  // When the person lifted it.
+  google.protobuf.Timestamp lift_time = 7 [(google.api.field_behavior) = REQUIRED];
 }
 
 // LimitRaise is one limit of a project on a cluster that an owner of the
@@ -504,6 +588,47 @@ message Answer {
     string maximum = 3 [(google.api.field_behavior) = OPTIONAL];
   }
 
+  // RefusedStop is a stop or a lift of a stop that the cluster did not take.
+  //
+  // (-- api-linter: core::0123::resource-annotation=disabled
+  // aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+  // resource of this API. Its `name` is the object's name in its namespace. --)
+  message RefusedStop {
+    // Reason says why. The outer enum has the reasons of a whole answer.
+    enum Reason {
+      // No reason was given.
+      REASON_UNSPECIFIED = 0;
+      // The stop is one of the platform team, which no owner lifts. Ask the
+      // platform team.
+      REASON_PLATFORM_TEAM = 1;
+      // Git claims the project, and does not name the person as an owner of it.
+      REASON_NOT_AN_OWNER = 2;
+      // Nothing on the cluster obeys a stop of this kind of object.
+      REASON_KIND = 3;
+      // The cluster holds as many stops of apps for the project as it may. A stop
+      // of everything in the project always fits.
+      REASON_LIST_FULL = 4;
+      // The cluster did not take it, such as a platform that is too old to keep
+      // it. Ask the platform team.
+      REASON_NOT_TAKEN = 5;
+    }
+
+    // The kind of the object, as Stop.kind.
+    string kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The object's name, as Stop.name.
+    string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // Whose stop it is.
+    StopAuthority authority = 3 [(google.api.field_behavior) = REQUIRED];
+
+    // Whether the lift of the stop was refused, and not the stop.
+    bool lift = 4 [(google.api.field_behavior) = OPTIONAL];
+
+    // Why.
+    Reason reason = 5 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // The request the answer is for, the record's `holos_request_id`.
   string request_id = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -581,6 +706,23 @@ message Answer {
   // each limit again with each record, so one that was held is here once the
   // platform team lowers its maximum.
   repeated RefusedLimit refused_limits = 14 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change, every stop that the cluster holds of the project after
+  // the answer, sorted as Claims.stops, with no email: also one that is not in the
+  // record. The console shows something as stopped only once it is here, and a stop
+  // as lifted only once it is gone from here. The broker takes the stops first, so
+  // an answer that refuses the rest of the record can have them too. A stop in the
+  // platform's Git repository is not here. Empty when the answer refuses the
+  // record for its counter or its signature, and from a broker whose ClaimPolicy
+  // names no stoppable_kinds: stops_known tells such an answer from an empty list.
+  repeated Stop stops = 15 [(google.api.field_behavior) = OPTIONAL];
+
+  // Whether stops is what the cluster holds. False in an answer that does not say.
+  bool stops_known = 16 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change, each stop and each lift of the record that the cluster
+  // did not take, with the reason. They hold back nothing else of the record.
+  repeated RefusedStop refused_stops = 17 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one
@@ -679,4 +821,15 @@ enum Role {
   // site of it, and change nothing. Its group is
   // `/projects/{project}/roles/viewer`.
   ROLE_VIEWER = 3;
+}
+
+// StopAuthority says whose stop one is.
+enum StopAuthority {
+  // The authority is not set.
+  STOP_AUTHORITY_UNSPECIFIED = 0;
+  // `owner`: an owner of the project.
+  STOP_AUTHORITY_OWNER = 1;
+  // `platform-team`: the platform team of the cluster. An owner does not lift its
+  // stops.
+  STOP_AUTHORITY_PLATFORM_TEAM = 2;
 }

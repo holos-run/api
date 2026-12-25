@@ -198,7 +198,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits, ClaimStops, ClaimStopLifts} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -294,6 +294,9 @@ func TestBadShapes(t *testing.T) {
 				c.HostApprovals = append(c.HostApprovals, approval("Workload", "web", fmt.Sprintf("a%03d%s.example.com", i, strings.Repeat("."+strings.Repeat("a", 60), 3))))
 			}
 		}},
+		{"a stop on a claim", PurposeClaim, func(c *Claims) { c.Stops = []Stop{aStop("Agent", "a", StopByOwner)} }},
+		{"a lift on a write", PurposeContractWrite, func(c *Claims) { c.StopLifts = []StopLift{aLift("Agent", "a", StopByOwner, StopByOwner)} }},
+		{"a stop of another project", PurposeOwnerChange, func(c *Claims) { c.Stops = []Stop{aStop(KindProject, "other", StopByOwner)} }},
 		{"a limit on a claim", PurposeClaim, func(c *Claims) { c.Limits = []LimitRaise{raise("pods", "30")} }},
 		{"a limit on a write", PurposeContractWrite, func(c *Claims) { c.Limits = []LimitRaise{raise("pods", "30")} }},
 		{"unsorted limits", PurposeOwnerChange, func(c *Claims) { c.Limits = []LimitRaise{raise("requests.cpu", "4"), raise("pods", "30")} }},
@@ -693,6 +696,8 @@ func TestMembersRoundTrip(t *testing.T) {
 	c.EnabledCapabilities = []string{"cache", "static-sites"}
 	c.HostApprovals = []HostApproval{approval("EgressPolicy", "payments", "api.example.com"), approval(KindPod, "Web_1", "api.example.com")}
 	c.Limits = []LimitRaise{raise("count/clusters.postgresql.cnpg.io", "5"), raise("limits.memory", "12Gi")}
+	c.Stops = []Stop{aStop("Agent", "a", StopByOwner), aStop(KindProject, c.Project, StopByPlatformTeam)}
+	c.StopLifts = []StopLift{aLift("Agent", "a", StopByPlatformTeam, StopByPlatformTeam)}
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)

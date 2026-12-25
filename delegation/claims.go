@@ -62,6 +62,10 @@ const (
 	// ClaimLimits lists the limits that owners of the project raised, in an
 	// owner change.
 	ClaimLimits = "holos_limits"
+	// ClaimStops lists what people of the project and the platform team stopped,
+	// and ClaimStopLifts the stops they lifted, in an owner change.
+	ClaimStops     = "holos_stops"
+	ClaimStopLifts = "holos_stop_lifts"
 	// ClaimPlacementGeneration is the counter of a claim or a release.
 	ClaimPlacementGeneration = "holos_placement_generation"
 	// ClaimAdopt marks a claim whose namespace the broker may adopt.
@@ -104,6 +108,14 @@ const (
 	MaxHostApprovalsSize = 16 << 10
 	// MaxLimitRaises is the most limits an owner change may raise.
 	MaxLimitRaises = 32
+	// MaxStops is the most stops of apps that a project has on a cluster for each
+	// StopAuthority, MaxStopLifts the most lifts in an owner change, which is as
+	// many as there can be stops, those of the whole project too, and
+	// MaxStopReason the most characters of a Stop's Reason. A cluster keeps the
+	// stops in one annotation of the project's namespace.
+	MaxStops      = 50
+	MaxStopLifts  = 2*MaxStops + 2
+	MaxStopReason = 200
 )
 
 // Purpose says what a record may be used for. It is the claim
@@ -321,6 +333,15 @@ type Claims struct {
 	// the counter OwnersGeneration. It is the whole list, so an absent one is
 	// empty. A verifier from before the claim refuses a record that carries one.
 	Limits []LimitRaise `json:"holos_limits,omitempty"`
+	// Stops are, in an owner change only, what an owner of the project or the
+	// platform team stopped on the cluster, and StopLifts the stops that one of
+	// them lifted, each sorted by StopTarget.String and without repeats, under
+	// the counter OwnersGeneration. Neither is the whole list: a stop that is in
+	// neither holds as it is on the cluster, so nothing starts again because a
+	// record left it out. A verifier from before the claims refuses a record
+	// that carries one.
+	Stops     []Stop     `json:"holos_stops,omitempty"`
+	StopLifts []StopLift `json:"holos_stop_lifts,omitempty"`
 }
 
 // Members are the people of a project by role, each by email address in
@@ -625,6 +646,9 @@ func (c Claims) validateNoMembers() error {
 	if len(c.Limits) != 0 {
 		return fmt.Errorf("a %s record raises no limit", c.Purpose)
 	}
+	if len(c.Stops) != 0 || len(c.StopLifts) != 0 {
+		return fmt.Errorf("a %s record stops nothing and lifts no stop", c.Purpose)
+	}
 	return nil
 }
 
@@ -696,6 +720,9 @@ func (c Claims) validateOwnerChange() error {
 	if err := ValidLimitRaises(c.Limits); err != nil {
 		return err
 	}
+	if err := ValidStops(c.Project, c.Stops, c.StopLifts); err != nil {
+		return err
+	}
 	role := map[string]string{}
 	for _, l := range []struct {
 		name   string
@@ -752,10 +779,10 @@ func SortOwners(owners []string) []string {
 // the error nil. Any other, an older one or one of the same generation
 // with other members, wraps ErrCounterStale, so a replayed older list never
 // brings a removed person or role back. It does not compare the name, the
-// description, the enabled capabilities, the host approvals and the limits: the
-// console raises the generation with each change of them, so one generation has
-// one of each. A broker that holds none passes 0. c must be
-// an owner change that Verify returned.
+// description, the enabled capabilities, the host approvals, the limits and the
+// stops: the console raises the generation with each change of them, so one
+// generation has one of each. A broker that holds none passes 0. c must be an
+// owner change that Verify returned.
 func (c Claims) CheckOwnerChange(heldGeneration int64, held Members) (apply bool, err error) {
 	if c.Purpose != PurposeOwnerChange {
 		return false, fmt.Errorf("%w: %s is not %s", ErrPurposeMismatch, c.Purpose, PurposeOwnerChange)

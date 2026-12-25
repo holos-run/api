@@ -462,12 +462,14 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `jti` | string | The request ID again. |
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
-| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description, enabled capabilities, host approvals or limits. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description, enabled capabilities, host approvals, limits, stops or lifts of stops. |
 | `holos_editors`, `holos_viewers` | strings | Owner change only: every editor's and every viewer's email, in the form of `holos_owners`, each address in one list alone. Absent when empty. |
 | `holos_display_name`, `holos_description` | string | Owner change only: the project's name, up to 63 characters on one line, and what it is for, up to 500. Absent when empty, and for a broker whose `ClaimPolicy.project_details` is false. |
 | `holos_enabled_capabilities` | strings | Owner change only: the ID of each capability that an owner of the project enabled on the cluster, sorted, no repeats, at most 200. Absent when empty, and for a broker whose `ClaimPolicy.project_capabilities` is false. |
 | `holos_host_approvals` | objects | Owner change only: each host outside the cluster that an owner of the project approved on the cluster, for one app or agent: its `kind`, `name` and `host`, and the `approver`, a WorkOS user id. Sorted by `{kind}/{name}/{host}`, no repeats, at most 100 and 16 KiB in that form. Absent when empty, and for a broker whose `ClaimPolicy.host_approvals` is false. |
 | `holos_limits` | objects | Owner change only: each limit that an owner of the project raised on the cluster: its `figure`, the name in the ResourceQuota, its `value`, such as `16Gi`, and the `raiser`, a WorkOS user id. Sorted by figure, no repeats, at most 32. The cluster never holds one above the maximum that the platform team sets in Git. Absent when empty, and for a broker whose `ClaimPolicy.project_limits` is false. |
+| `holos_stops` | objects | Owner change only: what an owner of the project or the platform team stopped on the cluster: the `kind` and `name` of the object, or `Project` and the project's ID for everything in it, the `authority`, `owner` or `platform-team`, the `reason`, up to 200 characters on one line, and who and when: the `person`, a WorkOS user id, their `email`, and the `time`, in seconds since the epoch. Sorted by `{kind}/{name}/{authority}`, no repeats, at most 50 of apps for each authority. It is not the whole list: a stop that the cluster holds stays until a lift of it. Absent when empty, and for a broker whose `ClaimPolicy.stoppable_kinds` is empty. |
+| `holos_stop_lifts` | objects | Owner change only: the stops that somebody lifted: the `kind`, `name` and `authority` of the stop, the `lifter_authority`, by what right the person lifts it, and their `person`, `email` and `time`. The broker refuses an owner's lift of a stop of the platform team. In the order of `holos_stops`, at most 102, and none in both. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 | `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
@@ -528,7 +530,8 @@ APPLIED, REFUSED or FAILED, a `Reason` and a message for the person, so a
 refusal reaches them. The console takes the cluster from the subject, never
 the payload. The answer to an owner change says which host approvals and
 raised limits the cluster holds, and which it does not, each with its reason,
-and a limit that is too high with the maximum.
+and a limit that is too high with the maximum. It has every stop that the
+cluster holds of the project, and each stop or lift that it did not take.
 
 The broker also sends, as Machine Room submissions, a
 `holos.console.v1.PlacementReport` with the subject
@@ -584,6 +587,11 @@ and says which kinds the broker could not count.
   `github.com/holos-run/api/brokerupdate`, which signs and verifies the
   emergency update of a broker. It uses the standard library's ed25519.
 
+- `stops/` holds the Go module `github.com/holos-run/api/stops`, which reads the
+  stops of a cluster's projects from the Kubernetes API, and says whether an app
+  is stopped and by whom. It is a module of its own, tagged `stops/v*`, so that no
+  other package here depends on Kubernetes.
+
 The generated code is checked in, so a consumer needs only:
 
 ```bash
@@ -606,6 +614,21 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.57.0
+
+An owner of a project or the platform team stops an app or an agent of the
+project, or everything in it, and the cluster holds the stop. Every change is
+additive:
+
+- In `holos.console.delegation.v1`: `Claims.stops` and `Claims.stop_lifts`, with
+  `Stop`, `StopLift` and `StopAuthority`; and `Answer.stops`, `stops_known` and
+  `refused_stops`. The console sends the claims only to a broker whose
+  `ClaimPolicy.stoppable_kinds` is not empty.
+- In `holos.console.v1`: `ClaimPolicy.stoppable_kinds`.
+- The Go module `github.com/holos-run/api/stops`, in `stops/`, with versions of
+  its own: it reads the stops that a cluster holds, from the console and from the
+  platform's Git repository.
 
 ### v0.54.0
 
