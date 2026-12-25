@@ -74,7 +74,38 @@ service ProjectObjectService {
     option (google.api.method_signature) = "name,change";
   }
 
-  // Reads what became of a change that SubmitFormChange sent. The person who
+  // Deletes one object that a project made with a capability, and its data. The
+  // cluster deletes it as the person who asked, whether the project may use the
+  // capability now or not. An owner or an editor of the project may call it,
+  // signed in as themselves with a verified email address. A viewer is refused.
+  //
+  // The response says that the deletion is on its way: call QueryFormChange with
+  // its change_id until the state is another than STATE_SAVING. STATE_SAVED says
+  // that the cluster began to delete the object, which can take minutes. The
+  // object stays in QueryProjectObjects, with deleting set, until it is gone.
+  //
+  // Nothing can take a deletion back. A client asks the person first, and names
+  // the object.
+  //
+  // It fails with FAILED_PRECONDITION when the console cannot offer the
+  // deletion: QueryProjectObjectsResponse.deletion says why for a kind, and
+  // ProjectObject.holder for one object. It fails the same way when the report
+  // does not have the object, or has another one of its name, or the broker is
+  // not connected.
+  rpc SubmitObjectDeletion(SubmitObjectDeletionRequest) returns (SubmitObjectDeletionResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*}:submitObjectDeletion"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:submitObjectDeletion"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name,deletion";
+  }
+
+  // Reads what became of a change that SubmitFormChange sent, or of a deletion
+  // that SubmitObjectDeletion sent. The person who
   // sent it alone may call it, while they are an owner or an editor of the
   // project. The console forgets a change a day after it ended.
   rpc QueryFormChange(QueryFormChangeRequest) returns (QueryFormChangeResponse) {
@@ -126,6 +157,36 @@ message ProjectObject {
     bool truncated = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 
+  // Holder is what makes an object again when it is deleted by itself.
+  message Holder {
+    // GitSource is a Git repository that Argo CD syncs to the cluster.
+    message GitSource {
+      // The Argo CD Application that syncs the object, such as `demo`.
+      string application = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+      // The URL of the repository, such as `https://github.com/my-org/demo`,
+      // with no user and no password. Empty when the broker cannot read it.
+      string repository = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+    }
+
+    // OwnerObject is another object of the project, which made this one.
+    message OwnerObject {
+      // The kind, such as `Preview`.
+      string kind = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+      // The name on the cluster.
+      string object_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+    }
+
+    // Which of them it is.
+    oneof holder {
+      // A person deletes the object in the repository.
+      GitSource git = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+      // A person deletes the other object, and this one goes with it.
+      OwnerObject object = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+    }
+  }
+
   // The name that the object has on the cluster, `metadata.name`.
   string object_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
@@ -133,6 +194,18 @@ message ProjectObject {
   // A field that is not there has no value, and a column of FORMAT_COUNT then
   // shows 0.
   repeated Field fields = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The UID that the object has on the cluster. ObjectDeletion takes it, so that
+  // a deletion is of this object and never of a newer one of its name. Empty when
+  // the cluster's broker does not say it.
+  string object_uid = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What makes the object again when it is deleted by itself, so that the
+  // console does not offer to. Unset when nothing does.
+  Holder holder = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the cluster deletes the object now.
+  bool deleting = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ProjectObjectService.QueryProjectObjects.
@@ -189,6 +262,21 @@ message QueryProjectObjectsResponse {
     STATE_CURRENT = 4;
   }
 
+  // Deletion says whether the console offers to delete the objects. It does not
+  // look at the caller's role, at the state, or at one object's holder.
+  enum Deletion {
+    // The console does not say it, which a client reads as DELETION_NOT_TAKEN.
+    DELETION_UNSPECIFIED = 0;
+    // An owner and an editor may delete one.
+    DELETION_OFFERED = 1;
+    // An owner alone may delete one.
+    DELETION_OFFERED_TO_OWNERS = 2;
+    // The cluster takes no deletion of this kind from the console.
+    DELETION_NOT_TAKEN = 3;
+    // The project is production, so only its Git repository changes it.
+    DELETION_PRODUCTION = 4;
+  }
+
   // The objects of this page.
   repeated ProjectObject objects = 1;
 
@@ -214,6 +302,29 @@ message QueryProjectObjectsResponse {
   // may send a change with SubmitFormChange, and a viewer may not. Unset from a
   // console that does not say it, which a client reads as a viewer.
   ProjectRole caller_role = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the console offers to delete the objects.
+  Deletion deletion = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ObjectDeletion is one object that a person deletes, as the lists of its
+// capability show it.
+message ObjectDeletion {
+  // The ID of the capability, such as `databases`.
+  string capability_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The API group of one of the capability's lists, such as
+  // `capabilities.holos.run`.
+  string group = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The plural name of the kind of that list, such as `databases`.
+  string resource = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The name of the object on the cluster.
+  string object_id = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // The UID of the object, ProjectObject.object_uid.
+  string object_uid = 5 [(google.api.field_behavior) = REQUIRED];
 }
 
 // FormChange is what a person filled in in one form of a capability,
@@ -319,6 +430,9 @@ message FormChangeStatus {
     REASON_INVALID_VALUE = 7;
     // The cluster refused the change. Ask the capability's contact.
     REASON_CLUSTER_REFUSED = 8;
+    // A Git repository or another object holds the object, and would make it
+    // again.
+    REASON_OBJECT_HELD = 9;
   }
 
   // The ID of the change, a UUID.
@@ -353,6 +467,24 @@ message SubmitFormChangeRequest {
 // The response of ProjectObjectService.SubmitFormChange.
 message SubmitFormChangeResponse {
   // The change, with the ID to follow it by.
+  FormChangeStatus status = 1;
+}
+
+// The request of ProjectObjectService.SubmitObjectDeletion.
+message SubmitObjectDeletionRequest {
+  // The project on the cluster, as QueryProjectObjectsRequest.name names it.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+
+  // The object to delete.
+  ObjectDeletion deletion = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ProjectObjectService.SubmitObjectDeletion.
+message SubmitObjectDeletionResponse {
+  // The deletion, with the ID to follow it by.
   FormChangeStatus status = 1;
 }
 

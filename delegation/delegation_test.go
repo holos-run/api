@@ -95,7 +95,7 @@ func claimsFor(p Purpose) Claims {
 	case PurposeRelease:
 		c.APIGroup, c.Kind, c.Name = "", "", ""
 		c.PlacementGeneration = 4
-	case PurposeFormWrite:
+	case PurposeFormWrite, PurposeObjectDelete:
 		c.APIGroup, c.Kind, c.Name = "api.holos.run", "staticsites", "docs"
 		c.Groups = []string{ProjectGroup("checkout", RoleEditor)}
 	}
@@ -1071,6 +1071,57 @@ func TestFormWrite(t *testing.T) {
 	}
 	if err := CheckEnvelope(c, nil); !errors.Is(err, ErrPurposeMismatch) {
 		t.Errorf("CheckEnvelope: %v", err)
+	}
+}
+
+func TestObjectDelete(t *testing.T) {
+	c := claimsFor(PurposeObjectDelete)
+	for _, g := range []string{OwnerGroup("checkout"), ProjectGroup("checkout", RoleEditor)} {
+		c.Groups = []string{g}
+		if err := c.ValidateShape(); err != nil {
+			t.Errorf("%s: %v", g, err)
+		}
+	}
+	for name, change := range map[string]func(*Claims){
+		"a viewer":             func(c *Claims) { c.Groups = []string{ProjectGroup("checkout", RoleViewer)} },
+		"an editor of another": func(c *Claims) { c.Groups = []string{ProjectGroup("billing", RoleEditor)} },
+		"a kind":               func(c *Claims) { c.Kind = "StaticSite" },
+		"a subresource":        func(c *Claims) { c.Kind = "staticsites/status" },
+		"no object":            func(c *Claims) { c.Name = "" },
+		"every object":         func(c *Claims) { c.Name = "*" },
+	} {
+		c := claimsFor(PurposeObjectDelete)
+		change(&c)
+		if err := c.ValidateShape(); !errors.Is(err, ErrInvalidRecord) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	key, err := c.Key()
+	// The key is in the console and in the broker, so it never changes.
+	if want := "holos.console.forms.checkout.0c605de6bf95afc01aea91bafe248397"; err != nil || key != want {
+		t.Errorf("Key: %s, %v, want %s", key, err, want)
+	}
+	if err := CheckEnvelope(c, nil); !errors.Is(err, ErrPurposeMismatch) {
+		t.Errorf("CheckEnvelope: %v", err)
+	}
+	// Neither takes the other's place.
+	if form, err := FormChangeKey(c.ObjectRef, &consolev1.FormChange{}); err != nil || form == key {
+		t.Errorf("the key of a form change is %s, %v", form, err)
+	}
+	// A record of one purpose is not one of the other.
+	k := newKey(t, "console", jose.EdDSA)
+	for _, p := range []Purpose{PurposeFormWrite, PurposeObjectDelete} {
+		token, err := Sign(claimsFor(p), k)
+		if err != nil {
+			t.Fatal(err)
+		}
+		other := PurposeFormWrite
+		if p == other {
+			other = PurposeObjectDelete
+		}
+		if _, err := Verify(token, keySet(k), opts(other)); !errors.Is(err, ErrPurposeMismatch) {
+			t.Errorf("a %s record as a %s record: %v", p, other, err)
+		}
 	}
 }
 

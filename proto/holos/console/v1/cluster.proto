@@ -553,6 +553,26 @@ message ClaimPolicy {
   // maximums. The console leaves the limits out of the owner change it signs for
   // such a broker, so a raise waits until the platform team updates the cluster.
   bool project_limits = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // DeletableKind is a kind whose objects the broker deletes for a person.
+  message DeletableKind {
+    // The API group of the kind, such as `capabilities.holos.run`.
+    string group = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // The plural name of the kind, such as `databases`.
+    string resource = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Whether the cluster lets an owner of the project alone delete one, and not
+    // an editor.
+    bool owner_only = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // The kinds whose objects the broker deletes for an owner or an editor of a
+  // project, as that person, sorted by group and resource, at most 200. The
+  // platform team's package names them. Empty for a broker from before them, and
+  // on a cluster whose platform does not let it. The console offers to delete no
+  // object of another kind.
+  repeated DeletableKind object_deletes = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

@@ -52,8 +52,8 @@ const (
 // lifetime, whatever its purpose. So the authenticator's backend and the
 // cluster's admission must enforce `holos_purpose` against the verb: no
 // backend ever accepts an owner change, a claim or a release, a delete is
-// allowed only with contract delete, and a create or update only with
-// contract write, first write or form write.
+// allowed only with contract delete or object delete, and a create or update
+// only with contract write, first write or form write.
 type Purpose int32
 
 const (
@@ -102,6 +102,13 @@ const (
 	// refuses it, so the console sends it only to a broker whose
 	// holos.console.v1.ClaimPolicy sets form_changes.
 	Purpose_PURPOSE_FORM_WRITE Purpose = 7
+	// `object-delete`: an owner or an editor of the project deletes one object
+	// that the project made with a capability, the object the record names, by the
+	// plural name of its kind. The record's one group is the group of the person's
+	// role. It travels in a holos.console.v1.FormChangeRecord, as a form write
+	// does. A broker from before it refuses it, so the console sends it only for a
+	// kind that the broker's holos.console.v1.ClaimPolicy has in object_deletes.
+	Purpose_PURPOSE_OBJECT_DELETE Purpose = 8
 )
 
 // Enum value maps for Purpose.
@@ -115,6 +122,7 @@ var (
 		5: "PURPOSE_CLAIM",
 		6: "PURPOSE_RELEASE",
 		7: "PURPOSE_FORM_WRITE",
+		8: "PURPOSE_OBJECT_DELETE",
 	}
 	Purpose_value = map[string]int32{
 		"PURPOSE_UNSPECIFIED":     0,
@@ -125,6 +133,7 @@ var (
 		"PURPOSE_CLAIM":           5,
 		"PURPOSE_RELEASE":         6,
 		"PURPOSE_FORM_WRITE":      7,
+		"PURPOSE_OBJECT_DELETE":   8,
 	}
 )
 
@@ -336,17 +345,23 @@ const (
 	// cluster.
 	Answer_REASON_NOT_A_MEMBER Answer_Reason = 16
 	// The capability on the cluster has no such form, the form has no such
-	// field, or the broker writes no object of the form's kind.
+	// field, or the broker writes no object of the form's kind. For an object
+	// delete, no list of the capability has the kind, or the broker deletes no
+	// object of it.
 	Answer_REASON_FORM_NOT_OFFERED Answer_Reason = 17
 	// The project may not use the capability on the cluster now: it is
 	// withdrawn, not available to the project or not enabled for it.
 	Answer_REASON_CAPABILITY_NOT_USABLE Answer_Reason = 18
-	// The object that the form changes is not on the cluster.
+	// The object that the form changes is not on the cluster. A deletion of an
+	// object that is gone is applied instead.
 	Answer_REASON_OBJECT_NOT_FOUND Answer_Reason = 19
 	// An object of the name that the form gives a new one is on the cluster.
 	Answer_REASON_OBJECT_EXISTS Answer_Reason = 20
 	// The list that the form adds an entry to holds as many as it may.
 	Answer_REASON_LIST_FULL Answer_Reason = 21
+	// Something on the cluster would make the object again: Argo CD, from a Git
+	// repository that holds it, or the object that made it.
+	Answer_REASON_OBJECT_HELD Answer_Reason = 22
 )
 
 // Enum value maps for Answer_Reason.
@@ -374,6 +389,7 @@ var (
 		19: "REASON_OBJECT_NOT_FOUND",
 		20: "REASON_OBJECT_EXISTS",
 		21: "REASON_LIST_FULL",
+		22: "REASON_OBJECT_HELD",
 	}
 	Answer_Reason_value = map[string]int32{
 		"REASON_UNSPECIFIED":           0,
@@ -398,6 +414,7 @@ var (
 		"REASON_OBJECT_NOT_FOUND":      19,
 		"REASON_OBJECT_EXISTS":         20,
 		"REASON_LIST_FULL":             21,
+		"REASON_OBJECT_HELD":           22,
 	}
 )
 
@@ -1634,7 +1651,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\bapprover\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\bapprover\"c\n" +
 	"\bEnvelope\x12\x1c\n" +
 	"\x06record\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06record\x129\n" +
-	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\x96\x12\n" +
+	"\binstance\x18\x02 \x01(\v2\x17.google.protobuf.StructB\x04\xe2A\x01\x01R\binstance\"\xae\x12\n" +
 	"\x06Answer\x12+\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tB\f\xe2A\x01\x02\xe2\x8c\xcf\xd7\b\x02\b\x01R\trequestId\x12E\n" +
@@ -1676,7 +1693,7 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_APPLIED\x10\x01\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x02\x12\x10\n" +
-	"\fSTATE_FAILED\x10\x03\"\xe2\x04\n" +
+	"\fSTATE_FAILED\x10\x03\"\xfa\x04\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15REASON_RECORD_EXPIRED\x10\x01\x12\x18\n" +
@@ -1700,7 +1717,8 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x1cREASON_CAPABILITY_NOT_USABLE\x10\x12\x12\x1b\n" +
 	"\x17REASON_OBJECT_NOT_FOUND\x10\x13\x12\x18\n" +
 	"\x14REASON_OBJECT_EXISTS\x10\x14\x12\x14\n" +
-	"\x10REASON_LIST_FULL\x10\x15*\xce\x01\n" +
+	"\x10REASON_LIST_FULL\x10\x15\x12\x16\n" +
+	"\x12REASON_OBJECT_HELD\x10\x16*\xe9\x01\n" +
 	"\aPurpose\x12\x17\n" +
 	"\x13PURPOSE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16PURPOSE_CONTRACT_WRITE\x10\x01\x12\x17\n" +
@@ -1709,7 +1727,8 @@ const file_holos_console_delegation_v1_delegation_proto_rawDesc = "" +
 	"\x17PURPOSE_CONTRACT_DELETE\x10\x04\x12\x11\n" +
 	"\rPURPOSE_CLAIM\x10\x05\x12\x13\n" +
 	"\x0fPURPOSE_RELEASE\x10\x06\x12\x16\n" +
-	"\x12PURPOSE_FORM_WRITE\x10\a*N\n" +
+	"\x12PURPOSE_FORM_WRITE\x10\a\x12\x19\n" +
+	"\x15PURPOSE_OBJECT_DELETE\x10\b*N\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +

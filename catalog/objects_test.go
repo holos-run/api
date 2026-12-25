@@ -117,3 +117,106 @@ func TestCheckReportedLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestHolder(t *testing.T) {
+	list := func(change func(*consolev1.ProjectObjectsReport_ReportedObject)) *consolev1.ProjectObjectsReport_ReportedList {
+		o := &consolev1.ProjectObjectsReport_ReportedObject{ObjectId: "orders", ObjectUid: "5f0c7a44-6d9c-4f0b-9b1f-0d3b5d6b7a10"}
+		change(o)
+		return &consolev1.ProjectObjectsReport_ReportedList{CapabilityId: "databases", Group: "capabilities.holos.run", Resource: "databases", ObjectCount: 1, Objects: []*consolev1.ProjectObjectsReport_ReportedObject{o}}
+	}
+	git := func(app, repository string) func(*consolev1.ProjectObjectsReport_ReportedObject) {
+		return func(o *consolev1.ProjectObjectsReport_ReportedObject) {
+			o.Holder = &consolev1.ProjectObject_Holder{Holder: &consolev1.ProjectObject_Holder_Git{Git: &consolev1.ProjectObject_Holder_GitSource{Application: app, Repository: repository}}}
+		}
+	}
+	owner := func(kind, id string) func(*consolev1.ProjectObjectsReport_ReportedObject) {
+		return func(o *consolev1.ProjectObjectsReport_ReportedObject) {
+			o.Holder = &consolev1.ProjectObject_Holder{Holder: &consolev1.ProjectObject_Holder_Object{Object: &consolev1.ProjectObject_Holder_OwnerObject{Kind: kind, ObjectId: id}}}
+		}
+	}
+	for name, c := range map[string]struct {
+		change func(*consolev1.ProjectObjectsReport_ReportedObject)
+		ok     bool
+	}{
+		"nothing":                 {func(*consolev1.ProjectObjectsReport_ReportedObject) {}, true},
+		"no UID":                  {func(o *consolev1.ProjectObjectsReport_ReportedObject) { o.ObjectUid = "" }, true},
+		"another UID":             {func(o *consolev1.ProjectObjectsReport_ReportedObject) { o.ObjectUid = "orders" }, false},
+		"a repository":            {git("demo", "https://github.com/my-org/demo.git"), true},
+		"a repository unread":     {git("demo", ""), true},
+		"no Application":          {git("", "https://github.com/my-org/demo"), false},
+		"a repository with a key": {git("demo", "https://me:secret@github.com/my-org/demo"), false},
+		"a repository over SSH":   {git("demo", "git@github.com:my-org/demo"), false},
+		"an object":               {owner("Preview", "app-pr-1"), true},
+		"an object of no kind":    {owner("", "app-pr-1"), false},
+		"an object with no name":  {owner("Preview", ""), false},
+		"an empty holder":         {func(o *consolev1.ProjectObjectsReport_ReportedObject) { o.Holder = &consolev1.ProjectObject_Holder{} }, false},
+	} {
+		if err := CheckReportedList(list(c.change)); (err == nil) != c.ok {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestNormalRepository(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://github.com/my-org/demo.git":             "https://github.com/my-org/demo.git",
+		"https://me:secret@github.com/my-org/demo?t=x#y": "https://github.com/my-org/demo",
+		"https://git.example.com:8443/a/b":               "https://git.example.com:8443/a/b",
+		"git@github.com:my-org/demo.git":                 "",
+		"ssh://git@github.com/my-org/demo":               "",
+		"http://github.com/my-org/demo":                  "",
+		"https://github.com":                             "",
+		"https://github.com/" + strings.Repeat("a", 600): "",
+	} {
+		if got := NormalRepository(in); got != want {
+			t.Errorf("%s: %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestCheckObjectDeletion(t *testing.T) {
+	good := func() *consolev1.ObjectDeletion {
+		return &consolev1.ObjectDeletion{CapabilityId: "databases", Group: "capabilities.holos.run", Resource: "databases", ObjectId: "orders", ObjectUid: "5f0c7a44-6d9c-4f0b-9b1f-0d3b5d6b7a10"}
+	}
+	if err := CheckObjectDeletion(good()); err != nil {
+		t.Fatal(err)
+	}
+	for name, change := range map[string]func(*consolev1.ObjectDeletion){
+		"no capability": func(d *consolev1.ObjectDeletion) { d.CapabilityId = "" },
+		"no group":      func(d *consolev1.ObjectDeletion) { d.Group = "" },
+		"a kind":        func(d *consolev1.ObjectDeletion) { d.Resource = "Database" },
+		"no name":       func(d *consolev1.ObjectDeletion) { d.ObjectId = "" },
+		"every name":    func(d *consolev1.ObjectDeletion) { d.ObjectId = "*" },
+		"no UID":        func(d *consolev1.ObjectDeletion) { d.ObjectUid = "" },
+	} {
+		d := good()
+		change(d)
+		if CheckObjectDeletion(d) == nil {
+			t.Errorf("%s was taken", name)
+		}
+	}
+}
+
+func TestCheckDeletableKinds(t *testing.T) {
+	kinds := func(names ...string) (list []*consolev1.ClaimPolicy_DeletableKind) {
+		for _, n := range names {
+			resource, group, _ := strings.Cut(n, ".")
+			list = append(list, &consolev1.ClaimPolicy_DeletableKind{Group: group, Resource: resource})
+		}
+		return list
+	}
+	for name, c := range map[string]struct {
+		list []*consolev1.ClaimPolicy_DeletableKind
+		ok   bool
+	}{
+		"none":     {nil, true},
+		"sorted":   {kinds("staticsites.api.holos.run", "caches.capabilities.holos.run", "databases.capabilities.holos.run"), true},
+		"repeated": {kinds("caches.capabilities.holos.run", "caches.capabilities.holos.run"), false},
+		"unsorted": {kinds("databases.capabilities.holos.run", "caches.capabilities.holos.run"), false},
+		"no group": {kinds("pods"), false},
+	} {
+		if err := CheckDeletableKinds(c.list); (err == nil) != c.ok {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
