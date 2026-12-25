@@ -52,7 +52,8 @@ jobs:
       - name: Check that go.mod is tidy
         run: |
           go mod tidy
-          git diff --exit-code go.mod go.sum
+          (cd stops && go mod tidy)
+          git diff --exit-code go.mod go.sum stops/go.mod stops/go.sum
 
       - name: Build and vet
         run: make test

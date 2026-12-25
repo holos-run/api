@@ -573,6 +573,14 @@ message ClaimPolicy {
   // on a cluster whose platform does not let it. The console offers to delete no
   // object of another kind.
   repeated DeletableKind object_deletes = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The kinds of which the broker takes a stop of one object, such as `Agent`,
+  // sorted, at most 20. A stop of everything in a project covers these kinds. They
+  // are the kinds whose controllers on the cluster obey a stop, which the platform
+  // team's package names. Empty for a broker from before stops, and on a cluster
+  // where nothing obeys one. The console then leaves the stops and their lifts out
+  // of the owner change it signs, and offers none.
+  repeated string stoppable_kinds = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.
