@@ -589,6 +589,12 @@ message ClaimPolicy {
   // budget. The console then leaves the shares out of the owner change it signs, and
   // offers none.
   repeated string model_share_kinds = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the broker takes the paths of apps that a project's owners open to programs
+  // (holos.console.delegation.v1.Claims.path_approvals). False for a broker from before
+  // them. The console then leaves the approvals out of the owner change it signs, and
+  // nobody can ask for a path on the cluster.
+  bool path_approvals = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

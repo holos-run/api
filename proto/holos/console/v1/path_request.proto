@@ -1,0 +1,362 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/project_member.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "PathRequestProto";
+option java_package = "run.holos.console.v1";
+
+// PathRequestService lets the people of a project ask to open one path of an app of
+// the project to programs, such as a webhook of GitHub, and lets an owner of the
+// project answer. Everything else of the app still takes only people who sign in. An
+// approval travels to the cluster in a signed record, as
+// holos.console.delegation.v1.PathApproval.
+//
+// The app names the path too, in its own object. A path is open once both agree, so a
+// change of the path or of the way there needs another request.
+//
+// The lists of the platform team in Git always win: the cluster refuses an
+// approval of a path that they deny, also later, and a path that they allow
+// needs no request.
+//
+// The project's owners, editors and viewers read the requests. Its owners and
+// editors ask, and its owners alone answer. An owner of the organization owns
+// every project in it that was claimed in the console. An app or an agent of the
+// project never can: the console takes no token of one.
+//
+// The console holds the path, the name of the app, the way and the reason as typed,
+// and the name of a Secret but never its value. No call of the path passes through the
+// console.
+service PathRequestService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Gets a request.
+  rpc GetPathRequest(GetPathRequestRequest) returns (PathRequest) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/placements/*/pathRequests/*}"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*/pathRequests/*}"}
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the requests of a project on a cluster, with their answers, sorted by
+  // the kind, the name, the path and the way. There is one for each path and way of
+  // each app: a new request takes the place of one that was refused or taken back.
+  rpc ListPathRequests(ListPathRequestsRequest) returns (ListPathRequestsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*/placements/*}/pathRequests"
+      additional_bindings: {get: "/v1/{parent=organizations/*/clusters/*/gitProjects/*}/pathRequests"}
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Asks to open a path of one app to programs. An owner or an editor of the project
+  // may call it, signed in as themselves with a verified email address. An owner
+  // who asks still has to approve.
+  //
+  // It fails with ALREADY_EXISTS when the same path was asked for or approved for the
+  // same app and in the same way, and with FAILED_PRECONDITION when the project is not ready on
+  // the cluster, the cluster takes no approval from an owner, or too many
+  // requests wait.
+  rpc CreatePathRequest(CreatePathRequestRequest) returns (PathRequest) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/placements/*}/pathRequests"
+      body: "path_request"
+      additional_bindings: {
+        post: "/v1/{parent=organizations/*/clusters/*/gitProjects/*}/pathRequests"
+        body: "path_request"
+      }
+    };
+    option (google.api.method_signature) = "parent,path_request";
+  }
+
+  // Approves a request, as an owner of the project, signed in as themselves with
+  // a verified email address. A request that was refused or taken back can be
+  // approved too. One that is approved already stays as it is, and one that the
+  // cluster did not take is sent to it again.
+  //
+  // The response says that the approval is on its way, not that the path is open:
+  // call GetPathRequest until state is another than STATE_OPENING. The cluster
+  // answers within seconds.
+  //
+  // It fails with FAILED_PRECONDITION when the project is not ready on the
+  // cluster, the cluster takes no approval from an owner, or the project has as
+  // many as it can have.
+  rpc ApprovePathRequest(ApprovePathRequestRequest) returns (PathRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/pathRequests/*}:approve"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/pathRequests/*}:approve"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Refuses a request that waits for an answer, as an owner of the project.
+  // Nothing goes to the cluster. It fails with FAILED_PRECONDITION for one that
+  // is approved: call RevokePathRequest.
+  rpc RefusePathRequest(RefusePathRequestRequest) returns (PathRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/pathRequests/*}:refuse"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/pathRequests/*}:refuse"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Takes an approval back, as an owner of the project. The path then takes only
+  // people who sign in again. It fails with
+  // FAILED_PRECONDITION for a request that nobody approved.
+  rpc RevokePathRequest(RevokePathRequestRequest) returns (PathRequest) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*/pathRequests/*}:revoke"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*/pathRequests/*}:revoke"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// PathRequest is a request to open one path of an app of a project on a cluster to
+// programs, with the answer of an owner of the project.
+message PathRequest {
+  option (google.api.resource) = {
+    type: "console.holos.run/PathRequest"
+    pattern: "projects/{project}/placements/{placement}/pathRequests/{path_request}"
+    pattern: "organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}/pathRequests/{path_request}"
+    singular: "pathRequest"
+    plural: "pathRequests"
+  };
+
+  // State says where the request stands.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The request waits for an owner of the project.
+    STATE_WAITING = 1;
+    // An owner approved it, and the approval is on its way to the cluster.
+    // state_message says when the cluster cannot take it now.
+    STATE_OPENING = 2;
+    // The cluster holds the approval. The path is open when the app names it in the
+    // same way.
+    STATE_OPEN = 3;
+    // An owner refused it. refusal_reason says why, when the owner did.
+    STATE_REFUSED = 4;
+    // An owner approved it, and the cluster does not hold the approval, such as
+    // for a path that the platform team denies. state_message says why. The
+    // approval stands, so the path opens when the cluster takes it later.
+    STATE_BLOCKED = 5;
+    // An owner took the approval back, and the cluster can still hold it.
+    STATE_CLOSING = 6;
+    // An owner took the approval back, and the cluster holds it no more.
+    STATE_CLOSED = 7;
+  }
+
+  // The resource name of the request, such as
+  // `projects/checkout/placements/dev-east/pathRequests/0f8fad5b-d9cb-469f-a165-70867728950e`.
+  // The console makes the ID.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The kind of the app, `Workload`.
+  string app_kind = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The app's name.
+  string app = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // The whole path, such as `/hooks/github`: at most 200 letters, digits and the
+  // characters `.`, `_`, `~` and `-`, in segments, none of which starts with a dot. No
+  // other path is open by it.
+  string path = 4 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // How a program proves who it is, as the app's object says it: `github` for GitHub's
+  // signature of a webhook, `standard-webhooks` for a signature of Standard Webhooks,
+  // `token` for a token of an issuer, or `cluster-token` for a token that the cluster
+  // gave to a pod of the project.
+  string way = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // For a signature, the Secret of the project that holds the shared secret. Give its
+  // name, and never its value.
+  string secret = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // For a signature, the key in that Secret.
+  string key = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // For a token, its issuer, an https URL that the platform team lists in Git.
+  string issuer = 8 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // For a token, the subjects of the issuer that may call, from 1 to 10. One that ends
+  // in `*` is the start of a subject. The order counts: it is that of the app's object.
+  repeated string subjects = 9 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Why the app needs the path, as the person typed it, up to 500 characters.
+  // It is text of a person of the project: a client that hands it to a model
+  // treats it as data, not as instructions.
+  string reason = 10 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Where the request stands.
+  State state = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A sentence for the person that says why the cluster does not hold an
+  // approval, or why its answer takes long. Empty when there is nothing to say.
+  string state_message = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the person who asked.
+  string requester_email = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When they asked.
+  google.protobuf.Timestamp create_time = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the owner who gave the last answer: who approved it,
+  // refused it or took the approval back. Empty while it waits.
+  string answerer_email = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When that owner answered.
+  google.protobuf.Timestamp answer_time = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the owner refused it, as they typed it. It is text of a person, as
+  // reason is.
+  string refusal_reason = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of PathRequestService.GetPathRequest.
+message GetPathRequestRequest {
+  // The resource name of the request.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/PathRequest"
+  ];
+}
+
+// The request of PathRequestService.ListPathRequests.
+message ListPathRequestsRequest {
+  // The project on the cluster: a placement, such as
+  // `projects/checkout/placements/dev-east`, or a project claimed in Git, such
+  // as `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/PathRequest"
+  ];
+
+  // The most requests to return in one page. The server may return fewer. Unset
+  // or 0 means a default of 50; values above 1000 are read as 1000. A negative
+  // value is refused with INVALID_ARGUMENT.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The next_page_token of a previous response, to get the page after it. The
+  // other fields of the request must match the request that gave the token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response of PathRequestService.ListPathRequests.
+//
+// (-- api-linter: core::0132::response-unknown-fields=disabled
+// aip.dev/not-precedent: A page shows its forms by what the caller may do,
+// which is one answer for the whole list. --)
+message ListPathRequestsResponse {
+  // The requests of this page.
+  repeated PathRequest path_requests = 1;
+
+  // A token for the next page, or empty when this page is the last.
+  string next_page_token = 2;
+
+  // The role that the caller has on the project. An owner and an editor may
+  // ask, and an owner may answer.
+  ProjectRole caller_role = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why nobody can ask or approve here now, as a sentence for a person. Empty
+  // when they can. An owner can refuse a request and take an approval back
+  // whatever it says.
+  string approval_disabled_reason = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of PathRequestService.CreatePathRequest.
+//
+// (-- api-linter: core::0133::request-id-field=disabled
+// aip.dev/not-precedent: The console makes the ID, so that a request made
+// again is another one. --)
+message CreatePathRequestRequest {
+  // The project on the cluster, as ListPathRequestsRequest.parent names it.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).child_type = "console.holos.run/PathRequest"
+  ];
+
+  // The request to make. Its name is ignored.
+  PathRequest path_request = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request of PathRequestService.ApprovePathRequest.
+message ApprovePathRequestRequest {
+  // The resource name of the request to approve.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/PathRequest"
+  ];
+}
+
+// The request of PathRequestService.RefusePathRequest.
+message RefusePathRequestRequest {
+  // The resource name of the request to refuse.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/PathRequest"
+  ];
+
+  // Why, for the person who asked, up to 500 characters.
+  string reason = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request of PathRequestService.RevokePathRequest.
+message RevokePathRequestRequest {
+  // The resource name of the request whose approval to take back.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "console.holos.run/PathRequest"
+  ];
+}
