@@ -110,6 +110,7 @@ func (c Claims) Proto() *delegationv1.Claims {
 		Limits:              LimitRaisesProto(c.Limits),
 		Stops:               StopsProto(c.Stops),
 		StopLifts:           StopLiftsProto(c.StopLifts),
+		ModelShares:         ModelSharesProto(c.ModelShares),
 	}
 }
 
@@ -147,6 +148,7 @@ func ClaimsFromProto(m *delegationv1.Claims) (Claims, error) {
 		Limits:              LimitRaisesFromProto(m.GetLimits()),
 		Stops:               StopsFromProto(m.GetStops()),
 		StopLifts:           StopLiftsFromProto(m.GetStopLifts()),
+		ModelShares:         ModelSharesFromProto(m.GetModelShares()),
 	}
 	return c, nil
 }

@@ -581,6 +581,14 @@ message ClaimPolicy {
   // where nothing obeys one. The console then leaves the stops and their lifts out
   // of the owner change it signs, and offers none.
   repeated string stoppable_kinds = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The kinds of app and agent of which the broker takes a share of a project's model
+  // budget, such as `Agent`, sorted, at most 20. They are the kinds whose names the
+  // cluster's model gateway knows at a call, which the platform team's package names.
+  // Empty for a broker from before shares, and on a cluster that counts no model
+  // budget. The console then leaves the shares out of the owner change it signs, and
+  // offers none.
+  repeated string model_share_kinds = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // The request of ClusterService.GetCluster.

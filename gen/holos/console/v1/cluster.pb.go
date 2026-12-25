@@ -958,8 +958,15 @@ type ClaimPolicy struct {
 	// where nothing obeys one. The console then leaves the stops and their lifts out
 	// of the owner change it signs, and offers none.
 	StoppableKinds []string `protobuf:"bytes,15,rep,name=stoppable_kinds,json=stoppableKinds,proto3" json:"stoppable_kinds,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The kinds of app and agent of which the broker takes a share of a project's model
+	// budget, such as `Agent`, sorted, at most 20. They are the kinds whose names the
+	// cluster's model gateway knows at a call, which the platform team's package names.
+	// Empty for a broker from before shares, and on a cluster that counts no model
+	// budget. The console then leaves the shares out of the owner change it signs, and
+	// offers none.
+	ModelShareKinds []string `protobuf:"bytes,16,rep,name=model_share_kinds,json=modelShareKinds,proto3" json:"model_share_kinds,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ClaimPolicy) Reset() {
@@ -1093,6 +1100,13 @@ func (x *ClaimPolicy) GetObjectDeletes() []*ClaimPolicy_DeletableKind {
 func (x *ClaimPolicy) GetStoppableKinds() []string {
 	if x != nil {
 		return x.StoppableKinds
+	}
+	return nil
+}
+
+func (x *ClaimPolicy) GetModelShareKinds() []string {
+	if x != nil {
+		return x.ModelShareKinds
 	}
 	return nil
 }
@@ -1706,7 +1720,7 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\rSTATE_RUNNING\x10\x02\x12\x12\n" +
 	"\x0eSTATE_DECLINED\x10\x03\x12\x11\n" +
 	"\rSTATE_REFUSED\x10\x04\x12\x14\n" +
-	"\x10STATE_NOT_NEEDED\x10\x05\"\xa1\b\n" +
+	"\x10STATE_NOT_NEEDED\x10\x05\"\xd3\b\n" +
 	"\vClaimPolicy\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12-\n" +
 	"\x0fallowed_domains\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x0eallowedDomains\x12+\n" +
@@ -1724,7 +1738,8 @@ const file_holos_console_v1_cluster_proto_rawDesc = "" +
 	"\x0ehost_approvals\x18\f \x01(\bB\x04\xe2A\x01\x03R\rhostApprovals\x12+\n" +
 	"\x0eproject_limits\x18\r \x01(\bB\x04\xe2A\x01\x03R\rprojectLimits\x12X\n" +
 	"\x0eobject_deletes\x18\x0e \x03(\v2+.holos.console.v1.ClaimPolicy.DeletableKindB\x04\xe2A\x01\x03R\robjectDeletes\x12-\n" +
-	"\x0fstoppable_kinds\x18\x0f \x03(\tB\x04\xe2A\x01\x03R\x0estoppableKinds\x1ar\n" +
+	"\x0fstoppable_kinds\x18\x0f \x03(\tB\x04\xe2A\x01\x03R\x0estoppableKinds\x120\n" +
+	"\x11model_share_kinds\x18\x10 \x03(\tB\x04\xe2A\x01\x03R\x0fmodelShareKinds\x1ar\n" +
 	"\rDeletableKind\x12\x1a\n" +
 	"\x05group\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x05group\x12 \n" +
 	"\bresource\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\bresource\x12#\n" +
