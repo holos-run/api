@@ -89,7 +89,8 @@ message ObjectRef {
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
 //     description, enabled_capabilities, host_approvals, limits, stops,
-//     stop_lifts and model_shares claims when the project has any.
+//     stop_lifts, model_shares and path_approvals claims when the project has
+//     any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -167,8 +168,8 @@ message Claims {
 
   // In an owner change only: a counter that only grows, 1 or more, for each
   // change of the project's owners, editors, viewers, name, description,
-  // enabled capabilities, host approvals, limits, stops, lifts of stops or model
-  // shares. The broker refuses a record whose counter is lower than the one it
+  // enabled capabilities, host approvals, limits, stops, lifts of stops, model
+  // shares or path approvals. The broker refuses a record whose counter is lower than the one it
   // holds. 0 in any other record. JWT claim `holos_owners_generation`, a JSON
   // number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
@@ -284,6 +285,60 @@ message Claims {
   // model_share_kinds. JWT claim `holos_model_shares`, a JSON array of objects with
   // the fields of ModelShare.
   repeated ModelShare model_shares = 25 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: each path of an app of the project that an owner of the
+  // project opened to programs on this cluster, with the way they prove who they are,
+  // sorted by the text that the cluster keeps and without repeats, at most 100 and at
+  // most 16 KiB of that text. It is the whole list: one that is gone from it is closed,
+  // and the claim is absent when there is none. What the platform team denies in Git
+  // always wins. A broker that does not know the claim refuses the record, so the
+  // console sends it only to a broker whose holos.console.v1.ClaimPolicy sets
+  // path_approvals. JWT claim `holos_path_approvals`, a JSON array of objects with the
+  // fields of PathApproval.
+  repeated PathApproval path_approvals = 26 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// PathApproval is one path of an app of a project that programs may call without a
+// person who signs in, since an owner of the project opened it. A change of the app, the
+// path, the way or what goes with the way is another approval.
+//
+// (-- api-linter: core::0123::resource-annotation=disabled
+// aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+// resource of this API. Its `name` is the object's name in its namespace. --)
+message PathApproval {
+  // The kind of the app, `Workload`.
+  string kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The object's name, whether or not it exists now.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The whole path, such as `/hooks/github`: at most 200 letters, digits and the
+  // characters `.`, `_`, `~` and `-`, in segments, none of which starts with a dot. No
+  // other path is open by it.
+  string path = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // How a program proves who it is: `github` for GitHub's signature of a webhook,
+  // `standard-webhooks` for a signature of Standard Webhooks, `token` for a token of an
+  // issuer, or `cluster-token` for a token that the cluster gave to a pod of the project.
+  string way = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // For a signature, the Secret of the project that holds the shared secret. Its name
+  // alone is here, and never its value.
+  string secret = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // For a signature, the key in that Secret.
+  string key = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // For a token, its issuer, an https URL, which the platform team lists in Git.
+  string issuer = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // For a token, the subjects of the issuer that may call, from 1 to 10. One that ends
+  // in `*` is the start of a subject.
+  repeated string subjects = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // The WorkOS user ID of the owner who approved it. Unset in an Answer, since a
+  // cluster does not keep it.
+  string approver = 9 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // ModelShare is the most that one app or agent of a project may spend on models in
@@ -687,6 +742,31 @@ message Answer {
     Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
   }
 
+  // RefusedPathApproval is an approval of an owner that the cluster does not hold.
+  message RefusedPathApproval {
+    // Reason says why. The outer enum has the reasons of a whole answer.
+    enum Reason {
+      // No reason was given.
+      REASON_UNSPECIFIED = 0;
+      // The platform team denies the path in Git. No owner can open it: ask the
+      // platform team.
+      REASON_DENIED = 1;
+      // The platform team does not list the issuer of the token.
+      REASON_ISSUER = 2;
+      // An owner cannot open a path of this kind of object on the cluster.
+      REASON_KIND = 3;
+      // The cluster did not take the approval, such as a platform that is too old to
+      // keep it. Ask the platform team.
+      REASON_NOT_TAKEN = 4;
+    }
+
+    // The approval, with no approver.
+    PathApproval approval = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Why the cluster does not hold it.
+    Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // The request the answer is for, the record's `holos_request_id`.
   string request_id = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -792,6 +872,18 @@ message Answer {
   // does not hold, in the same order, each with the reason. They hold back nothing
   // else of the record.
   repeated RefusedModelShare refused_model_shares = 19 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the path approvals that the cluster holds
+  // after the answer, sorted as Claims.path_approvals, with no approver. The console
+  // shows a path as open only once it is here. Empty for any other answer, and from a
+  // broker whose ClaimPolicy does not set path_approvals.
+  repeated PathApproval path_approvals = 20 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the path approvals of the record that the
+  // cluster does not hold, in the same order, each with the reason. They hold back
+  // nothing else of the record. The broker looks at each approval again with each
+  // record, so one that was open is here once the platform team denies it.
+  repeated RefusedPathApproval refused_path_approvals = 21 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one

@@ -198,7 +198,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits, ClaimStops, ClaimStopLifts, ClaimModelShares} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits, ClaimStops, ClaimStopLifts, ClaimModelShares, ClaimPathApprovals} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -297,6 +297,24 @@ func TestBadShapes(t *testing.T) {
 		{"a stop on a claim", PurposeClaim, func(c *Claims) { c.Stops = []Stop{aStop("Agent", "a", StopByOwner)} }},
 		{"a lift on a write", PurposeContractWrite, func(c *Claims) { c.StopLifts = []StopLift{aLift("Agent", "a", StopByOwner, StopByOwner)} }},
 		{"a stop of another project", PurposeOwnerChange, func(c *Claims) { c.Stops = []Stop{aStop(KindProject, "other", StopByOwner)} }},
+		{"a path on a claim", PurposeClaim, func(c *Claims) { c.PathApprovals = []PathApproval{openPath("web", "/a")} }},
+		{"a path on a write", PurposeContractWrite, func(c *Claims) { c.PathApprovals = []PathApproval{openPath("web", "/a")} }},
+		{"unsorted paths", PurposeOwnerChange, func(c *Claims) {
+			c.PathApprovals = []PathApproval{openPath("web", "/b"), openPath("web", "/a")}
+		}},
+		{"a path twice", PurposeOwnerChange, func(c *Claims) {
+			c.PathApprovals = []PathApproval{openPath("web", "/a"), openPath("web", "/a")}
+		}},
+		{"too many paths", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxPathApprovals + 1 {
+				c.PathApprovals = append(c.PathApprovals, openPath("web", fmt.Sprintf("/a%03d", i)))
+			}
+		}},
+		{"paths of too many bytes", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxPathApprovals {
+				c.PathApprovals = append(c.PathApprovals, openPath("web", fmt.Sprintf("/a%03d%s", i, strings.Repeat("a", 190))))
+			}
+		}},
 		{"a model share on a claim", PurposeClaim, func(c *Claims) { c.ModelShares = []ModelShare{share("Agent", "a", "1.00")} }},
 		{"a model share on a write", PurposeContractWrite, func(c *Claims) { c.ModelShares = []ModelShare{share("Agent", "a", "1.00")} }},
 		{"unsorted model shares", PurposeOwnerChange, func(c *Claims) {
@@ -712,6 +730,10 @@ func TestMembersRoundTrip(t *testing.T) {
 	c.Stops = []Stop{aStop("Agent", "a", StopByOwner), aStop(KindProject, c.Project, StopByPlatformTeam)}
 	c.StopLifts = []StopLift{aLift("Agent", "a", StopByPlatformTeam, StopByPlatformTeam)}
 	c.ModelShares = []ModelShare{share("Agent", "helper", "2.50"), share("Workload", "web", "40000.00")}
+	c.PathApprovals = []PathApproval{openPath("web", "/hooks/github"), {
+		Kind: "Workload", Name: "web", Path: "/run", Way: PathWayToken, Issuer: "https://issuer.example.com",
+		Subjects: []string{"repo:acme/web:*", "ann"}, Approver: "user_01ABC",
+	}}
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)

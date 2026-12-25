@@ -462,7 +462,7 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `jti` | string | The request ID again. |
 | `iat`, `exp` | number | Seconds since the epoch, exactly 10 minutes apart. |
 | `holos_owners` | strings | Owner change only: every owner's email, lower case, sorted, no repeats. |
-| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description, enabled capabilities, host approvals, limits, stops, lifts of stops or model shares. |
+| `holos_owners_generation` | number | Owner change only: a counter of 1 or more that only grows with each change of the owners, editors, viewers, name, description, enabled capabilities, host approvals, limits, stops, lifts of stops, model shares or path approvals. |
 | `holos_editors`, `holos_viewers` | strings | Owner change only: every editor's and every viewer's email, in the form of `holos_owners`, each address in one list alone. Absent when empty. |
 | `holos_display_name`, `holos_description` | string | Owner change only: the project's name, up to 63 characters on one line, and what it is for, up to 500. Absent when empty, and for a broker whose `ClaimPolicy.project_details` is false. |
 | `holos_enabled_capabilities` | strings | Owner change only: the ID of each capability that an owner of the project enabled on the cluster, sorted, no repeats, at most 200. Absent when empty, and for a broker whose `ClaimPolicy.project_capabilities` is false. |
@@ -471,6 +471,7 @@ RS256/384/512 and PS256/384/512; `none` and HMAC are refused.
 | `holos_stops` | objects | Owner change only: what an owner of the project or the platform team stopped on the cluster: the `kind` and `name` of the object, or `Project` and the project's ID for everything in it, the `authority`, `owner` or `platform-team`, the `reason`, up to 200 characters on one line, and who and when: the `person`, a WorkOS user id, their `email`, and the `time`, in seconds since the epoch. Sorted by `{kind}/{name}/{authority}`, no repeats, at most 50 of apps for each authority. It is not the whole list: a stop that the cluster holds stays until a lift of it. Absent when empty, and for a broker whose `ClaimPolicy.stoppable_kinds` is empty. |
 | `holos_stop_lifts` | objects | Owner change only: the stops that somebody lifted: the `kind`, `name` and `authority` of the stop, the `lifter_authority`, by what right the person lifts it, and their `person`, `email` and `time`. The broker refuses an owner's lift of a stop of the platform team. In the order of `holos_stops`, at most 102, and none in both. |
 | `holos_model_shares` | objects | Owner change only: each share of the project's model budget that an owner of the project set on the cluster, for one app or agent: its `kind` and `name`, its `amount` in US dollars for a day, such as `2.50`, and the `setter`, a WorkOS user id. Sorted by `{kind}/{name}`, no repeats, at most 50. The budget that the platform team sets in Git always holds too, so the shares may add up to more. Absent when empty, and for a broker whose `ClaimPolicy.model_share_kinds` is empty. |
+| `holos_path_approvals` | objects | Owner change only: each path of an app that an owner of the project opened to programs on the cluster: the `kind` and `name` of the app, the `path`, the `way` that callers prove themselves by, `github`, `standard-webhooks`, `token` or `cluster-token`, the `secret` and `key` of a signature or the `issuer` and `subjects` of a token, and the `approver`, a WorkOS user id. Sorted by the text that a cluster keeps (`PathApproval.String`), no repeats, at most 100. What the platform team denies in Git always wins. Absent when empty, and for a broker whose `ClaimPolicy.path_approvals` is false. |
 | `holos_placement_generation` | number | Claim and release only: a counter of 1 or more that only grows, shared by the claims and releases of one placement. |
 | `holos_adopt` | boolean | Claim only: `true` when an owner confirmed the hand over of a placement, so the broker may adopt the project's namespace. Absent otherwise. |
 
@@ -530,7 +531,7 @@ subject `holos.console.delegation.answer`: the request ID, a state,
 APPLIED, REFUSED or FAILED, a `Reason` and a message for the person, so a
 refusal reaches them. The console takes the cluster from the subject, never
 the payload. The answer to an owner change says which host approvals,
-raised limits and model shares the cluster holds, and which it does not, each with its reason,
+raised limits, model shares and path approvals the cluster holds, and which it does not, each with its reason,
 and a limit that is too high with the maximum. It has every stop that the
 cluster holds of the project, and each stop or lift that it did not take.
 
@@ -615,6 +616,17 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.59.0
+
+An owner of a project opens a path of an app to programs, such as a webhook of GitHub,
+and the cluster holds the approval. Every change is additive:
+
+- In `holos.console.delegation.v1`: `Claims.path_approvals`, `PathApproval`,
+  `Answer.path_approvals` and `Answer.refused_path_approvals`. The console sends the
+  claim only to a broker whose `ClaimPolicy.path_approvals` is true.
+- In `holos.console.v1`: `PathRequestService`, with which the people of a project ask for
+  a path and its owners answer, and `ClaimPolicy.path_approvals`.
 
 ### v0.58.0
 
