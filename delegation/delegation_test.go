@@ -198,7 +198,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits, ClaimStops, ClaimStopLifts} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits, ClaimStops, ClaimStopLifts, ClaimModelShares} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -297,6 +297,19 @@ func TestBadShapes(t *testing.T) {
 		{"a stop on a claim", PurposeClaim, func(c *Claims) { c.Stops = []Stop{aStop("Agent", "a", StopByOwner)} }},
 		{"a lift on a write", PurposeContractWrite, func(c *Claims) { c.StopLifts = []StopLift{aLift("Agent", "a", StopByOwner, StopByOwner)} }},
 		{"a stop of another project", PurposeOwnerChange, func(c *Claims) { c.Stops = []Stop{aStop(KindProject, "other", StopByOwner)} }},
+		{"a model share on a claim", PurposeClaim, func(c *Claims) { c.ModelShares = []ModelShare{share("Agent", "a", "1.00")} }},
+		{"a model share on a write", PurposeContractWrite, func(c *Claims) { c.ModelShares = []ModelShare{share("Agent", "a", "1.00")} }},
+		{"unsorted model shares", PurposeOwnerChange, func(c *Claims) {
+			c.ModelShares = []ModelShare{share("Workload", "a", "1.00"), share("Agent", "a", "1.00")}
+		}},
+		{"two model shares of one app", PurposeOwnerChange, func(c *Claims) {
+			c.ModelShares = []ModelShare{share("Agent", "a", "1.00"), share("Agent", "a", "2.00")}
+		}},
+		{"too many model shares", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxModelShares + 1 {
+				c.ModelShares = append(c.ModelShares, share("Agent", fmt.Sprintf("a%03d", i), "1.00"))
+			}
+		}},
 		{"a limit on a claim", PurposeClaim, func(c *Claims) { c.Limits = []LimitRaise{raise("pods", "30")} }},
 		{"a limit on a write", PurposeContractWrite, func(c *Claims) { c.Limits = []LimitRaise{raise("pods", "30")} }},
 		{"unsorted limits", PurposeOwnerChange, func(c *Claims) { c.Limits = []LimitRaise{raise("requests.cpu", "4"), raise("pods", "30")} }},
@@ -698,6 +711,7 @@ func TestMembersRoundTrip(t *testing.T) {
 	c.Limits = []LimitRaise{raise("count/clusters.postgresql.cnpg.io", "5"), raise("limits.memory", "12Gi")}
 	c.Stops = []Stop{aStop("Agent", "a", StopByOwner), aStop(KindProject, c.Project, StopByPlatformTeam)}
 	c.StopLifts = []StopLift{aLift("Agent", "a", StopByPlatformTeam, StopByPlatformTeam)}
+	c.ModelShares = []ModelShare{share("Agent", "helper", "2.50"), share("Workload", "web", "40000.00")}
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)

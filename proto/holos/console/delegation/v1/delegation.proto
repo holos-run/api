@@ -88,8 +88,8 @@ message ObjectRef {
 //     the whole object, whose kind is a plural name.
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
-//     description, enabled_capabilities, host_approvals, limits, stops and
-//     stop_lifts claims when the project has any.
+//     description, enabled_capabilities, host_approvals, limits, stops,
+//     stop_lifts and model_shares claims when the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -167,9 +167,10 @@ message Claims {
 
   // In an owner change only: a counter that only grows, 1 or more, for each
   // change of the project's owners, editors, viewers, name, description,
-  // enabled capabilities, host approvals, limits, stops or lifts of stops. The
-  // broker refuses a record whose counter is lower than the one it holds. 0 in any other record. JWT claim
-  // `holos_owners_generation`, a JSON number.
+  // enabled capabilities, host approvals, limits, stops, lifts of stops or model
+  // shares. The broker refuses a record whose counter is lower than the one it
+  // holds. 0 in any other record. JWT claim `holos_owners_generation`, a JSON
+  // number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
 
   // In a claim or a release only: a counter that only grows, 1 or more, for
@@ -271,6 +272,42 @@ message Claims {
   // no longer has the stop. JWT claim `holos_stop_lifts`, a JSON array of objects
   // with the fields of StopLift, in the form of `holos_stops`.
   repeated StopLift stop_lifts = 24 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: each share of the project's model budget that an owner
+  // of the project set on this cluster, for one app or agent, sorted by
+  // `{kind}/{name}` and without repeats, at most 50. It is the whole list: an app
+  // that is gone from it is held by the project's budget alone, and the claim is
+  // absent when there is none. The budget, which the platform team sets in Git,
+  // always holds too, so a share above it changes nothing, and the shares may add up
+  // to more than it. A broker that does not know the claim refuses the record, so the
+  // console sends it only to a broker whose holos.console.v1.ClaimPolicy names
+  // model_share_kinds. JWT claim `holos_model_shares`, a JSON array of objects with
+  // the fields of ModelShare.
+  repeated ModelShare model_shares = 25 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ModelShare is the most that one app or agent of a project may spend on models in
+// a day. It is a limit and not a reserve.
+//
+// (-- api-linter: core::0123::resource-annotation=disabled
+// aip.dev/not-precedent: This names a Kubernetes object on a cluster, not a
+// resource of this API. Its `name` is the object's name in its namespace. --)
+message ModelShare {
+  // The kind of the app or agent, such as `Agent` or `Workload`.
+  string kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The object's name, whether or not it exists now: a share waits for its app, and
+  // holds when the app is deleted and made again.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The share in US dollars for a day, which starts at midnight UTC: always with two
+  // digits after the point, such as `2.50`, from `0.01` to `40000.00`. The cluster
+  // counts by list prices, so it is no invoice.
+  string amount = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The WorkOS user ID of the owner who set it. Unset in an Answer, since a cluster
+  // does not keep it.
+  string setter = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Stop is a stop of one app or agent of a project, or of everything in it, that
@@ -629,6 +666,27 @@ message Answer {
     Reason reason = 5 [(google.api.field_behavior) = REQUIRED];
   }
 
+  // RefusedModelShare is a share of an owner that the cluster does not hold.
+  message RefusedModelShare {
+    // Reason says why. The outer enum has the reasons of a whole answer.
+    enum Reason {
+      // No reason was given.
+      REASON_UNSPECIFIED = 0;
+      // The cluster does not know this kind of caller at its model gateway, so
+      // nothing would hold it to the share.
+      REASON_KIND = 1;
+      // The cluster did not take the share, such as a platform that is too old to
+      // keep it. Ask the platform team.
+      REASON_NOT_TAKEN = 2;
+    }
+
+    // The share, with no setter.
+    ModelShare share = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Why the cluster does not hold it.
+    Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // The request the answer is for, the record's `holos_request_id`.
   string request_id = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -723,6 +781,17 @@ message Answer {
   // For an owner change, each stop and each lift of the record that the cluster
   // did not take, with the reason. They hold back nothing else of the record.
   repeated RefusedStop refused_stops = 17 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the shares of the project's model budget
+  // that the cluster holds after the answer, sorted as Claims.model_shares, with no
+  // setter. The console shows a share as set only once it is here. Empty for any other
+  // answer, and from a broker whose ClaimPolicy names no model_share_kinds.
+  repeated ModelShare model_shares = 18 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the shares of the record that the cluster
+  // does not hold, in the same order, each with the reason. They hold back nothing
+  // else of the record.
+  repeated RefusedModelShare refused_model_shares = 19 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one
