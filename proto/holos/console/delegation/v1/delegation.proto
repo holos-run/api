@@ -89,8 +89,8 @@ message ObjectRef {
 //   - owner change: no group, the project and placement only, the owners
 //     and owners_generation claims, and the editors, viewers, display_name,
 //     description, enabled_capabilities, host_approvals, limits, stops,
-//     stop_lifts, model_shares and path_approvals claims when the project has
-//     any.
+//     stop_lifts, model_shares, path_approvals and access_approvals claims
+//     when the project has any.
 //   - claim: no group, the project and placement only, the person who
 //     claimed, the placement_generation claim and, when the claim hands
 //     over a namespace a person made, the adopt claim.
@@ -169,8 +169,8 @@ message Claims {
   // In an owner change only: a counter that only grows, 1 or more, for each
   // change of the project's owners, editors, viewers, name, description,
   // enabled capabilities, host approvals, limits, stops, lifts of stops, model
-  // shares or path approvals. The broker refuses a record whose counter is lower than the one it
-  // holds. 0 in any other record. JWT claim `holos_owners_generation`, a JSON
+  // shares, path approvals or access approvals. The broker refuses a record whose
+  // counter is lower than the one it holds. 0 in any other record. JWT claim `holos_owners_generation`, a JSON
   // number.
   int64 owners_generation = 13 [(google.api.field_behavior) = OPTIONAL];
 
@@ -296,6 +296,55 @@ message Claims {
   // path_approvals. JWT claim `holos_path_approvals`, a JSON array of objects with the
   // fields of PathApproval.
   repeated PathApproval path_approvals = 26 [(google.api.field_behavior) = OPTIONAL];
+
+  // In an owner change only: each app of another project, and each block of addresses,
+  // that an owner of the project let in on this cluster, sorted by the text that the
+  // cluster keeps and without repeats, at most 100 and at most 16 KiB of that text. It
+  // is the whole list: one that is gone from it is let in no more, and the claim is
+  // absent when there is none. What the platform team denies in Git always wins. A
+  // broker that does not know the claim refuses the record, so the console sends it
+  // only to a broker whose holos.console.v1.ClaimPolicy sets access_approvals. JWT claim
+  // `holos_access_approvals`, a JSON array of objects with the fields of
+  // AccessApproval.
+  repeated AccessApproval access_approvals = 27 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// AccessApproval is one opening of a project that an owner of it approved: for one app of
+// another project at one service, or for a block of addresses at the project's names. The
+// cluster turns it into a policy of its mesh, an Istio AuthorizationPolicy, which the
+// people of the project can read. A change of any of it is another approval.
+message AccessApproval {
+  // The ID of the project of the app that may call. Empty for addresses.
+  string project = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The ServiceAccount that the pods of that app run as. It is never `default`, which
+  // every pod that names none shares. Empty for addresses.
+  string service_account = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The Service of the approving project that the app may call, whether or not it exists
+  // now. Empty for addresses.
+  string service = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The HTTP methods that the app may use, such as `GET`, sorted. Empty for each one.
+  repeated string methods = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // The paths that the app may call, sorted, at most 10. `/api/orders` is that path
+  // alone, and `/api/orders/*` is each path below it. Empty for each one.
+  repeated string paths = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // When the owner approved the app, in whole seconds. The cluster lets in the project
+  // that had the name then: one that took it later is somebody else. Unset for
+  // addresses. The JSON object of the claim has it as `time`, in seconds since the epoch.
+  google.protobuf.Timestamp approve_time = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // A block of addresses, such as `203.0.113.0/24`, which may reach the project's names
+  // at the cluster's ingress Gateway. The first one closes the names to every other
+  // address. Empty for an app.
+  string addresses = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // The WorkOS user ID of the owner who approved it. Unset in an Answer, since a
+  // cluster does not keep it.
+  string approver = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // PathApproval is one path of an app of a project that programs may call without a
@@ -767,6 +816,39 @@ message Answer {
     Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
   }
 
+  // RefusedAccessApproval is an approval of an owner that lets nobody in.
+  message RefusedAccessApproval {
+    // Reason says why. The outer enum has the reasons of a whole answer.
+    enum Reason {
+      // No reason was given.
+      REASON_UNSPECIFIED = 0;
+      // The platform team denies the caller or the addresses in Git. No owner can let
+      // them in: ask the platform team.
+      REASON_DENIED = 1;
+      // The calling project is not on the cluster, was released, or took its name after
+      // the approval. An owner can approve again, for the project that has the name now.
+      REASON_CALLER_GONE = 2;
+      // The service is behind the platform's sign-in, which only the project itself and
+      // the cluster's Gateway can call. An app of another project needs a Service of its
+      // own.
+      REASON_SIGN_IN = 3;
+      // The project has no Service of that name with a port that says that it speaks
+      // HTTP.
+      REASON_NO_SERVICE = 4;
+      // The block of addresses is wider than an owner may let in.
+      REASON_TOO_WIDE = 5;
+      // The cluster did not take the approval, such as a platform that is too old to
+      // keep it. Ask the platform team.
+      REASON_NOT_TAKEN = 6;
+    }
+
+    // The approval, with no approver.
+    AccessApproval approval = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Why it lets nobody in.
+    Reason reason = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // The request the answer is for, the record's `holos_request_id`.
   string request_id = 1 [
     (google.api.field_behavior) = REQUIRED,
@@ -884,6 +966,19 @@ message Answer {
   // nothing else of the record. The broker looks at each approval again with each
   // record, so one that was open is here once the platform team denies it.
   repeated RefusedPathApproval refused_path_approvals = 21 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the access approvals that hold on the cluster
+  // after the answer, sorted as Claims.access_approvals, with no approver. The console
+  // shows an app or a block as let in only once it is here. Empty for any other answer,
+  // and from a broker whose ClaimPolicy does not set access_approvals.
+  repeated AccessApproval access_approvals = 22 [(google.api.field_behavior) = OPTIONAL];
+
+  // For an owner change that was applied, the access approvals of the record that let
+  // nobody in, in the same order, each with the reason. They hold back nothing else of
+  // the record. The cluster looks at each approval again and again, so one that held is
+  // here once the platform team denies it or the calling project is released, and the
+  // other way round.
+  repeated RefusedAccessApproval refused_access_approvals = 23 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Purpose says what a record may be used for, so that a record for one

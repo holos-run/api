@@ -72,6 +72,9 @@ const (
 	// ClaimPathApprovals lists the paths of the project's apps that its owners
 	// opened to programs, in an owner change.
 	ClaimPathApprovals = "holos_path_approvals"
+	// ClaimAccessApprovals lists the apps of other projects and the blocks of
+	// addresses that the project's owners let in, in an owner change.
+	ClaimAccessApprovals = "holos_access_approvals"
 	// ClaimPlacementGeneration is the counter of a claim or a release.
 	ClaimPlacementGeneration = "holos_placement_generation"
 	// ClaimAdopt marks a claim whose namespace the broker may adopt.
@@ -134,6 +137,13 @@ const (
 	MaxPathApprovals     = 100
 	MaxPathApprovalsSize = 16 << 10
 	MaxPathSubjects      = 10
+	// MaxAccessApprovals is the most openings that an owner change may have, and
+	// MaxAccessApprovalsSize the most bytes that they may have together, each as
+	// AccessApproval.String, joined with commas, which keeps them in one annotation of
+	// the project's namespace. MaxAccessPaths is the most paths of one.
+	MaxAccessApprovals     = 100
+	MaxAccessApprovalsSize = 16 << 10
+	MaxAccessPaths         = 10
 )
 
 // Purpose says what a record may be used for. It is the claim
@@ -372,6 +382,12 @@ type Claims struct {
 	// is the whole list, so an absent one is empty. A verifier from before the claim
 	// refuses a record that carries one.
 	PathApprovals []PathApproval `json:"holos_path_approvals,omitempty"`
+	// AccessApprovals are, in an owner change only, the apps of other projects and the
+	// blocks of addresses that an owner of the project let in on the cluster, sorted by
+	// AccessApproval.String and without repeats, under the counter OwnersGeneration. It
+	// is the whole list, so an absent one is empty. A verifier from before the claim
+	// refuses a record that carries one.
+	AccessApprovals []AccessApproval `json:"holos_access_approvals,omitempty"`
 }
 
 // Members are the people of a project by role, each by email address in
@@ -685,6 +701,9 @@ func (c Claims) validateNoMembers() error {
 	if len(c.PathApprovals) != 0 {
 		return fmt.Errorf("a %s record opens no path", c.Purpose)
 	}
+	if len(c.AccessApprovals) != 0 {
+		return fmt.Errorf("a %s record lets nobody in", c.Purpose)
+	}
 	return nil
 }
 
@@ -765,6 +784,14 @@ func (c Claims) validateOwnerChange() error {
 	if err := ValidPathApprovals(c.PathApprovals); err != nil {
 		return err
 	}
+	if err := ValidAccessApprovals(c.AccessApprovals); err != nil {
+		return err
+	}
+	for _, a := range c.AccessApprovals {
+		if a.Project == c.Project {
+			return fmt.Errorf("access approval: the project %s always calls itself", a.Project)
+		}
+	}
 	role := map[string]string{}
 	for _, l := range []struct {
 		name   string
@@ -822,9 +849,9 @@ func SortOwners(owners []string) []string {
 // with other members, wraps ErrCounterStale, so a replayed older list never
 // brings a removed person or role back. It does not compare the name, the
 // description, the enabled capabilities, the host approvals, the limits, the
-// stops, the model shares and the path approvals: the console raises the generation
-// with each change of them, so one generation has one of each. A broker that holds none passes 0. c
-// must be an owner change that Verify returned.
+// stops, the model shares, the path approvals and the access approvals: the console
+// raises the generation with each change of them, so one generation has one of each. A
+// broker that holds none passes 0. c must be an owner change that Verify returned.
 func (c Claims) CheckOwnerChange(heldGeneration int64, held Members) (apply bool, err error) {
 	if c.Purpose != PurposeOwnerChange {
 		return false, fmt.Errorf("%w: %s is not %s", ErrPurposeMismatch, c.Purpose, PurposeOwnerChange)

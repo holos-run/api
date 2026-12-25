@@ -198,7 +198,7 @@ func TestClaimNames(t *testing.T) {
 	}
 	// An owner change with no editor or viewer has the bytes it had before
 	// the roles, so a broker that does not know them reads it.
-	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits, ClaimStops, ClaimStopLifts, ClaimModelShares, ClaimPathApprovals} {
+	for _, name := range []string{ClaimGroups, ClaimAPIGroup, ClaimKind, ClaimName, ClaimEditors, ClaimViewers, ClaimDisplayName, ClaimDescription, ClaimEnabledCapabilities, ClaimHostApprovals, ClaimLimits, ClaimStops, ClaimStopLifts, ClaimModelShares, ClaimPathApprovals, ClaimAccessApprovals} {
 		if _, ok := m[name]; ok {
 			t.Errorf("owner change: claim %q present in %s", name, b)
 		}
@@ -297,6 +297,27 @@ func TestBadShapes(t *testing.T) {
 		{"a stop on a claim", PurposeClaim, func(c *Claims) { c.Stops = []Stop{aStop("Agent", "a", StopByOwner)} }},
 		{"a lift on a write", PurposeContractWrite, func(c *Claims) { c.StopLifts = []StopLift{aLift("Agent", "a", StopByOwner, StopByOwner)} }},
 		{"a stop of another project", PurposeOwnerChange, func(c *Claims) { c.Stops = []Stop{aStop(KindProject, "other", StopByOwner)} }},
+		{"an opening on a claim", PurposeClaim, func(c *Claims) { c.AccessApprovals = []AccessApproval{letIn("billing", "web")} }},
+		{"an opening on a write", PurposeContractWrite, func(c *Claims) { c.AccessApprovals = []AccessApproval{letIn("billing", "web")} }},
+		{"unsorted openings", PurposeOwnerChange, func(c *Claims) {
+			c.AccessApprovals = []AccessApproval{letIn("billing", "web"), letIn("billing", "api")}
+		}},
+		{"an opening twice", PurposeOwnerChange, func(c *Claims) {
+			c.AccessApprovals = []AccessApproval{letIn("billing", "web"), letIn("billing", "web")}
+		}},
+		{"an opening for the project itself", PurposeOwnerChange, func(c *Claims) { c.AccessApprovals = []AccessApproval{letIn(c.Project, "web")} }},
+		{"too many openings", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxAccessApprovals + 1 {
+				c.AccessApprovals = append(c.AccessApprovals, letIn("billing", fmt.Sprintf("web%03d", i)))
+			}
+		}},
+		{"openings of too many bytes", PurposeOwnerChange, func(c *Claims) {
+			for i := range MaxAccessApprovals {
+				a := letIn("billing", fmt.Sprintf("web%03d", i))
+				a.Paths = []string{"/" + strings.Repeat("a", 190)}
+				c.AccessApprovals = append(c.AccessApprovals, a)
+			}
+		}},
 		{"a path on a claim", PurposeClaim, func(c *Claims) { c.PathApprovals = []PathApproval{openPath("web", "/a")} }},
 		{"a path on a write", PurposeContractWrite, func(c *Claims) { c.PathApprovals = []PathApproval{openPath("web", "/a")} }},
 		{"unsorted paths", PurposeOwnerChange, func(c *Claims) {
@@ -734,6 +755,7 @@ func TestMembersRoundTrip(t *testing.T) {
 		Kind: "Workload", Name: "web", Path: "/run", Way: PathWayToken, Issuer: "https://issuer.example.com",
 		Subjects: []string{"repo:acme/web:*", "ann"}, Approver: "user_01ABC",
 	}}
+	c.AccessApprovals = []AccessApproval{{Addresses: "203.0.113.0/24", Approver: "user_01ABC"}, letIn("billing", "web")}
 	key := newKey(t, "k1", jose.EdDSA)
 	set := keySet(key)
 	rec, err := Sign(c, key)
