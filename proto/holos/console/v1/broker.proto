@@ -573,6 +573,18 @@ message ProjectObjectsReport {
     string maximum = 5 [(google.api.field_behavior) = REQUIRED];
   }
 
+  // ReportedModelBudget is what the project may spend on models on the cluster.
+  message ReportedModelBudget {
+    // The budget for a day, from midnight UTC, in US dollars with two digits
+    // after the point, such as `10.00`. Empty when the project may use no model
+    // on the cluster.
+    string daily_amount = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // The https URL of the page on the cluster that shows the project's members
+    // what its apps spent. Empty when the cluster has none.
+    string dashboard_uri = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+
   // The number of the report, 1 or more, higher with each report of the
   // project. It is the broker's clock in seconds since the epoch, or one more
   // than the project's last number where that is higher. The console ignores a
@@ -602,6 +614,10 @@ message ProjectObjectsReport {
   // from its Git repository alone. Such a cluster refuses every deletion by a
   // person.
   bool production = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // The model budget of the project on the cluster, never what was spent of it.
+  // Unset from a broker that does not know the budgets.
+  ReportedModelBudget model_budget = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // CapabilityUsageReport is how many objects the projects of a cluster had of

@@ -1,0 +1,238 @@
+// Copyright 2026 The Holos Authors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package holos.console.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "holos/console/v1/project_member.proto";
+
+option go_package = "github.com/holos-run/api/gen/holos/console/v1;consolev1";
+option java_multiple_files = true;
+option java_outer_classname = "ModelBudgetProto";
+option java_package = "run.holos.console.v1";
+
+// ModelBudgetService reads how much a project may spend on models in a day on a
+// cluster, and lets an owner of the project split it between the project's apps
+// and agents. The platform team sets the budget in Git. It holds over all of the
+// shares together.
+//
+// The project's members alone may call it: its owners, editors and viewers. Its
+// owners alone may change a share.
+//
+// It never says what was spent. Those numbers stay on the cluster, where the
+// project's dashboard has them: QueryModelBudgetResponse.dashboard_uri.
+service ModelBudgetService {
+  option (google.api.default_host) = "console.holos.build";
+
+  // Reads the model budget of a project on a cluster, and the share of each app
+  // and agent that has one.
+  //
+  // An app or agent with no share is held by the budget alone.
+  rpc QueryModelBudget(QueryModelBudgetRequest) returns (QueryModelBudgetResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/placements/*}:queryModelBudget"
+      additional_bindings: {get: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:queryModelBudget"}
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Sets, changes and removes shares of the model budget of a project on a
+  // cluster. An owner of the project may call it, signed in as themselves with a
+  // verified email address. It works for a project claimed in Git too. All of
+  // the shares change, or none.
+  //
+  // The response says that the change is on its way, not that it is made: call
+  // QueryModelBudget until the state of the share is another than STATE_SAVING
+  // and STATE_REMOVING. The cluster answers within seconds.
+  //
+  // It fails with FAILED_PRECONDITION when the cluster's broker is not connected,
+  // or takes no share for an app of that kind, and when the project would have
+  // more than 50 shares. It fails with INVALID_ARGUMENT when an amount, a kind or a
+  // name does not have its form.
+  rpc ChangeModelShares(ChangeModelSharesRequest) returns (ChangeModelSharesResponse) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/placements/*}:changeModelShares"
+      body: "*"
+      additional_bindings: {
+        post: "/v1/{name=organizations/*/clusters/*/gitProjects/*}:changeModelShares"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name,changes";
+  }
+}
+
+// ModelShare is the most that one app or agent of a project may spend on models
+// in a day, from midnight UTC. It is a limit and not a reserve. Each amount is in
+// US dollars, at list prices, with two digits after the point, such as `2.50`.
+message ModelShare {
+  // State says what became of the share that an owner set.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The share is on its way to the cluster.
+    STATE_SAVING = 1;
+    // The cluster holds the share.
+    STATE_SAVED = 2;
+    // The cluster did not take the share. message says why.
+    STATE_REFUSED = 3;
+    // The share waits, since the cluster's broker is not connected or takes no
+    // share now. message says which.
+    STATE_WAITING = 4;
+    // An owner removed the share, and the cluster holds it until it answers.
+    STATE_REMOVING = 5;
+  }
+
+  // AppState says whether the cluster has the app or agent of the share.
+  enum AppState {
+    // The console does not know, such as before the cluster's first report.
+    APP_STATE_UNSPECIFIED = 0;
+    // The project had the app or agent in the last report.
+    APP_STATE_FOUND = 1;
+    // The project had no app or agent of that kind and name in the last report.
+    // The share waits for it.
+    APP_STATE_NOT_FOUND = 2;
+  }
+
+  // The kind of the app or agent, such as `Workload` or `Agent`.
+  string app_kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The name of the app or agent on the cluster.
+  string app = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The share that an owner set. Empty when the state is STATE_REMOVING.
+  string amount = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The share that the cluster holds now, as it last answered. Empty when it
+  // holds none. It differs from amount while a change is on its way.
+  string held_amount = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What became of the share.
+  State state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A sentence for the person that says why the cluster does not hold amount.
+  // Empty when it does.
+  string message = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The email address of the owner who set amount.
+  string setter_email = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When that owner set it.
+  google.protobuf.Timestamp set_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the cluster has the app or agent.
+  AppState app_state = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ModelBudgetService.QueryModelBudget.
+message QueryModelBudgetRequest {
+  // The project on the cluster: a placement, such as
+  // `projects/checkout/placements/dev-east`, or a project claimed in Git, such
+  // as `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+}
+
+// The response of ModelBudgetService.QueryModelBudget.
+message QueryModelBudgetResponse {
+  // State says what the console knows of the budget. The shares do not depend on
+  // it.
+  enum State {
+    // The state is not set.
+    STATE_UNSPECIFIED = 0;
+    // The cluster's broker has not reported the budget: the cluster has no
+    // broker, or one from before brokers reported it, or the project was claimed a
+    // moment ago.
+    STATE_NOT_REPORTED = 1;
+    // No report of the project arrived in the last 2 hours, twice the time
+    // between two reports. The budget is the last one reported.
+    STATE_SILENT = 2;
+    // The budget is the one that the project has.
+    STATE_CURRENT = 3;
+  }
+
+  // What the project may spend on models in a day, of all its apps and agents
+  // together, in US dollars, such as `10.00`. The platform team sets it in Git.
+  // Empty when the budget is not reported, and when the project may use no model
+  // on the cluster: state tells the two apart.
+  string daily_budget = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the console knows of daily_budget.
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The shares, sorted by kind and name.
+  repeated ModelShare shares = 3;
+
+  // What the shares add up to, in US dollars, such as `12.50`, without the ones
+  // that an owner removed.
+  string share_total = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the shares add up to more than daily_budget. That is allowed: a share
+  // is a limit and not a reserve, so the budget can be spent before each app has
+  // spent its share.
+  bool exceeds_budget = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The kinds of apps and agents that the cluster takes a share for, sorted, such
+  // as `Agent` and `Workload`.
+  repeated string app_kinds = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The page on the cluster that shows what the project's apps and agents spent.
+  // Empty when the cluster reported none.
+  string dashboard_uri = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the broker made the report, by the broker's clock. Unset when there is
+  // no report.
+  google.protobuf.Timestamp report_time = 8;
+
+  // The role that the caller has on the project itself. An owner may call
+  // ChangeModelShares.
+  ProjectRole caller_role = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why nobody can change a share here now, as a sentence for a person. Empty
+  // when an owner of the project can.
+  string change_disabled_reason = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request of ModelBudgetService.ChangeModelShares.
+message ChangeModelSharesRequest {
+  // Change is one share to set, change or remove.
+  message Change {
+    // The kind of the app or agent, one of QueryModelBudgetResponse.app_kinds.
+    string app_kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // The name of the app or agent on the cluster. The cluster takes the share of
+    // one that does not exist yet, and the share waits for it.
+    string app = 2 [(google.api.field_behavior) = REQUIRED];
+
+    // The share that the app or agent shall have for a day, in US dollars, from
+    // `0.01` to `40000`, with at most two digits after the point. Empty removes the
+    // share.
+    string amount = 3 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // The project on the cluster: a placement, such as
+  // `projects/checkout/placements/dev-east`, or a project claimed in Git, such
+  // as `organizations/my-organization/clusters/dev-east/gitProjects/checkout`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "*"
+  ];
+
+  // The shares to change, each app or agent once. One that is not here stays as
+  // it is.
+  repeated Change changes = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response of ModelBudgetService.ChangeModelShares.
+message ChangeModelSharesResponse {
+  // Every share of the project on the cluster, after the change was sent.
+  repeated ModelShare shares = 1;
+}
