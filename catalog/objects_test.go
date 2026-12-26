@@ -118,6 +118,37 @@ func TestCheckReportedLimits(t *testing.T) {
 	}
 }
 
+func TestCheckReportedModelBudget(t *testing.T) {
+	type budget = consolev1.ProjectObjectsReport_ReportedModelBudget
+	const page = "https://perses.example.com/projects/checkout/dashboards/app"
+	for _, b := range []*budget{
+		nil,
+		{},
+		{DailyAmount: "10.00", DashboardUri: page},
+		{DailyAmount: "40000.00"},
+		{DashboardUri: page + "?start=24h"},
+	} {
+		if err := CheckReportedModelBudget(b); err != nil {
+			t.Errorf("CheckReportedModelBudget(%v) = %v", b, err)
+		}
+	}
+	for _, b := range []*budget{
+		{DailyAmount: "10"},
+		{DailyAmount: "0.00"},
+		{DailyAmount: "40000.01"},
+		{DashboardUri: "http://perses.example.com/"},
+		{DashboardUri: "javascript:alert(1)"},
+		{DashboardUri: "https://someone@perses.example.com/"},
+		{DashboardUri: "https://perses.example.com/#a"},
+		{DashboardUri: "https://perses.example.com/\"onclick"},
+		{DashboardUri: page + strings.Repeat("a", MaxDashboardURI)},
+	} {
+		if err := CheckReportedModelBudget(b); err == nil {
+			t.Errorf("CheckReportedModelBudget(%v) = nil", b)
+		}
+	}
+}
+
 func TestHolder(t *testing.T) {
 	list := func(change func(*consolev1.ProjectObjectsReport_ReportedObject)) *consolev1.ProjectObjectsReport_ReportedList {
 		o := &consolev1.ProjectObjectsReport_ReportedObject{ObjectId: "orders", ObjectUid: "5f0c7a44-6d9c-4f0b-9b1f-0d3b5d6b7a10"}

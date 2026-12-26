@@ -27,6 +27,9 @@ const (
 	// MaxEntries is the most entries of a field that holds a list.
 	MaxEntries = 200
 
+	// MaxDashboardURI is the most characters of the URL of a dashboard.
+	MaxDashboardURI = 512
+
 	maxObjectID = 253
 	// maxPaths is the most fields of an object that a list and the forms can
 	// name: a path and a link for each column, and each field of each form.
@@ -45,7 +48,9 @@ var (
 	// repositoryURL is the URL of a Git repository, with no user, query or
 	// fragment.
 	repositoryURL = regexp.MustCompile(`^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%-]+$`)
-	kindName      = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,62}$`)
+	// dashboardURL is an https URL with no user and no fragment.
+	dashboardURL = regexp.MustCompile(`^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?/[A-Za-z0-9._~/%?&=+-]*$`)
+	kindName     = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,62}$`)
 )
 
 // NamedPath is one field of an object that a broker reports.
@@ -261,6 +266,27 @@ func CheckReportedLimits(list []*consolev1.ProjectObjectsReport_ReportedLimit) e
 		if i > 0 && list[i-1].GetFigure() >= f {
 			return errors.New("the limits are not sorted without repeats")
 		}
+	}
+	return nil
+}
+
+// CheckReportedModelBudget returns nil when b keeps the rules of
+// ProjectObjectsReport.model_budget. A budget is at most what a share may be.
+func CheckReportedModelBudget(b *consolev1.ProjectObjectsReport_ReportedModelBudget) error {
+	if v := b.GetDailyAmount(); v != "" {
+		if _, err := delegation.ParseModelShareAmount(v); err != nil {
+			return fmt.Errorf("the model budget: %w", err)
+		}
+	}
+	v := b.GetDashboardUri()
+	if v == "" {
+		return nil
+	}
+	if len(v) > MaxDashboardURI {
+		return fmt.Errorf("the URL of the dashboard is longer than %d characters", MaxDashboardURI)
+	}
+	if !dashboardURL.MatchString(v) {
+		return errors.New("the URL of the dashboard is not an https URL with no user and no fragment")
 	}
 	return nil
 }

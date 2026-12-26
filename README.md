@@ -83,6 +83,7 @@ The comments of the methods and requests in `static_site.proto`,
 | GitProject | `organizations/{organization}/clusters/{cluster}/gitProjects/{git_project}` | Get, List, read only |
 | ProjectObject | no name of its own: read by its project on a cluster | QueryProjectObjects (the project's members) |
 | ProjectLimit | no name of its own: read by its project on a cluster | QueryProjectLimits (the project's members), ChangeProjectLimits (an owner of the project claimed in the console) |
+| ModelShare | no name of its own: read by its project on a cluster | QueryModelBudget (the project's members), ChangeModelShares (an owner of the project, claimed in the console or in Git) |
 | CapabilityUsage | no name of its own: read by its project, or by its cluster | QueryCapabilityUsage (whoever may read the project; every project of a cluster for a Cluster Admin) |
 | Invitation | `organizations/{organization}/invitations/{invitation}` | Get, List, Create (staff) |
 | Member | `organizations/{organization}/members/{member}` | Get, List, Create (staff), Update (staff, `role` only), Delete (staff) |
@@ -555,7 +556,8 @@ them has the broker send a report that says so and holds no project.
 What each project made goes as one `holos.console.v1.ProjectObjectsReport` for
 each project, with the subject `holos.console.broker.objects`. It has the fields
 that a capability's lists and forms name, and no other. It also has the
-project's limits: what the project uses, the limit, the default and the maximum.
+project's limits: what the project uses, the limit, the default and the maximum. From
+v0.61.0 it has the project's model budget too, and never what was spent of it.
 
 How many objects the projects had goes as `holos.console.v1.CapabilityUsageReport`,
 with the subject `holos.console.broker.usage`, for each of the last seven days in
@@ -617,6 +619,17 @@ compares the protos with `main`. CI runs all of these on every pull request
 and fails if `gen/` is not up to date.
 
 ## Changes
+
+### v0.61.0
+
+An owner of a project splits its model budget in the console, and a cluster reports the
+budget that the platform team set. Every change is additive:
+
+- In `holos.console.v1`: `ModelBudgetService`, with `QueryModelBudget` and
+  `ChangeModelShares`, for a project claimed in the console or in Git; and
+  `ProjectObjectsReport.model_budget`, with the budget for a day and the URL of the page
+  that shows what the project spent.
+- In the Go package `catalog`: `CheckReportedModelBudget`.
 
 ### v0.60.0
 
